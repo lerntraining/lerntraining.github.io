@@ -1,114 +1,22 @@
 
-function doGet() {
-  return HtmlService.createHtmlOutput(`
-    <!DOCTYPE html>
-    <html>
-    <head>
-      <meta name="viewport"
-        content="width=device-width, initial-scale=1">
-      <style>
-        body {
-          font-family: Arial, sans-serif;
-          text-align: center;
-          background: #f0f4f8;
-          padding: 25px;
-        }
-        input {
-          width: 100px;
-          font-size: 30px;
-          text-align: center;
-          padding: 10px;
-          border: 2px solid #aaa;
-          border-radius: 10px;
-        }
-        button {
-          background: #2563eb;
-          color: white;
-          border: none;
-          padding: 16px 30px;
-          border-radius: 10px;
-          font-size: 22px;
-          margin-top: 25px;
-        }
-      </style>
-    </head>
-    <body>
-      <h1>Mathetrainer Test</h1>
-      <h2>43 : 6 = ?</h2>
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mathetrainer Test</title>
+</head>
+<body style="font-family:Arial;text-align:center;padding:30px;background:#f0f4f8">
 
-      <p>Ergebnis</p>
-      <input id="antwort" type="number"
-        inputmode="numeric">
+<h1>Mathetrainer Test</h1>
+<p>Funktioniert unser Lerntrainer?</p>
 
-      <p>Rest</p>
-      <input id="rest" type="number"
-        inputmode="numeric">
+<button style="font-size:24px;padding:20px;background:#2563eb;color:white;border:0;border-radius:12px"
+onclick="document.getElementById('status').textContent='Test erfolgreich!'">
+Test starten
+</button>
 
-      <br>
-      <button id="taste" onclick="pruefen()">
-        Überprüfen
-      </button>
+<h2 id="status"></h2>
 
-      <h2 id="meldung"></h2>
-
-      <script>
-        function pruefen() {
-          const a = document.getElementById("antwort").value;
-          const r = document.getElementById("rest").value;
-          const m = document.getElementById("meldung");
-          const t = document.getElementById("taste");
-
-          if (a === "" || r === "") {
-            m.innerText = "Bitte beide Felder ausfüllen.";
-            return;
-          }
-
-          t.disabled = true;
-          m.innerText = "Wird überprüft ...";
-
-          google.script.run
-            .withSuccessHandler(function(richtig) {
-              m.innerText = richtig
-                ? "Super! Richtig gerechnet!"
-                : "Versuche es noch einmal!";
-              m.style.color = richtig ? "green" : "orange";
-              t.disabled = false;
-            })
-            .withFailureHandler(function(error) {
-              m.innerText = "Fehler: " + error.message;
-              t.disabled = false;
-            })
-            .speichern(a, r);
-        }
-      </script>
-    </body>
-    </html>
-  `).setTitle("Mathetrainer Test");
-}
-
-function speichern(antwort, rest) {
-  const tabelle = SpreadsheetApp
-    .getActiveSpreadsheet()
-    .getSheets()[0];
-
-  if (tabelle.getLastRow() === 0) {
-    tabelle.appendRow([
-      "Datum", "Aufgabe", "Antwort",
-      "Rest", "Richtig"
-    ]);
-  }
-
-  const richtig =
-    Number(antwort) === 7 &&
-    Number(rest) === 1;
-
-  tabelle.appendRow([
-    new Date(),
-    "43 : 6",
-    Number(antwort),
-    Number(rest),
-    richtig
-  ]);
-
-  return richtig;
-}
+</body>
+</html>
