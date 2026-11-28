@@ -2,24 +2,96 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <meta property="og:image" content="https://lerntraining.github.io/icon.png">
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mathetrainer Test</title>
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  text-align: center;
+  padding: 25px;
+  background: #f0f4f8;
+}
+button {
+  background: #2563eb;
+  color: white;
+  border: none;
+  padding: 18px 25px;
+  border-radius: 12px;
+  font-size: 20px;
+  margin: 10px;
+}
+</style>
 </head>
-<body style="font-family:Arial;text-align:center;padding:30px;background:#f0f4f8">
+
+<body>
+
+<img src="icon.png" width="120">
 
 <h1>Mathetrainer Test</h1>
-<p>Funktioniert unser Lerntrainer?</p>
 
-<button style="font-size:24px;padding:20px;background:#2563eb;color:white;border:0;border-radius:12px"
-onclick="document.getElementById('status').textContent='Test erfolgreich!'">
-Test starten
+<button onclick="lesen()">
+  Daten aus Sheets lesen
+</button>
+
+<br>
+
+<button onclick="schreiben()">
+  Testdaten speichern
 </button>
 
 <h2 id="status"></h2>
 
+<script>
+
+const url = "https://script.google.com/macros/s/AKfycbx6F3oZPn5pFdMUbZvpFOuTuvMVMVS3vMbRLn0aKB-14H-r84Iw1GNd3iaMJr-p3_IE/exec";
+
+const statusfeld = document.getElementById("status");
+
+async function lesen() {
+  statusfeld.innerText = "Verbindung wird geprüft ...";
+
+  try {
+    const antwort = await fetch(url);
+    const daten = await antwort.json();
+
+    statusfeld.innerText =
+      "Verbindung OK! Tagesziel: " + daten.tagesziel;
+
+    statusfeld.style.color = "green";
+  } catch (fehler) {
+    statusfeld.innerText = "Lesefehler: " + fehler.message;
+    statusfeld.style.color = "red";
+  }
+}
+
+async function schreiben() {
+  statusfeld.innerText = "Testdaten werden gesendet ...";
+
+  try {
+    await fetch(url, {
+      method: "POST",
+      mode: "no-cors",
+      body: new URLSearchParams({
+        antwort: "7",
+        rest: "1"
+      })
+    });
+
+    statusfeld.innerText =
+      "Anfrage gesendet. Bitte Sheets kontrollieren.";
+
+    statusfeld.style.color = "blue";
+  } catch (fehler) {
+    statusfeld.innerText = "Sendefehler: " + fehler.message;
+    statusfeld.style.color = "red";
+  }
+}
+
+</script>
 </body>
 </html>
