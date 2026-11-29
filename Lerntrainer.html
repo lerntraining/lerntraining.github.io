@@ -1182,7 +1182,7 @@ input {
     </div>
 
     <div class="versionsText">
-      Lerntrainer · Version 1.4
+      Lerntrainer · Version 1.5
     </div>
 
   </section>
@@ -1729,7 +1729,8 @@ input {
      ==================================== -->
 
 <script src="mathe.js?v=1.4"></script>
-<script src="training.js?v=1.4"></script>
+<script src="zeitmessung.js?v=1.5"></script>
+<script src="training.js?v=1.5"></script>
 
 <script>
 
@@ -2214,6 +2215,30 @@ function seiteAnzeigen(name) {
   document.getElementById("beendenDialog")
     .hidden = true;
 
+
+  // ZEITERFASSUNG 1.5
+
+  if (Zeitmessung.aktiv) {
+
+    if (name === "faecherseite") {
+
+      Zeitmessung.menue();
+
+    } else if (
+      name === "startseite" ||
+      name === "abschlussseite"
+    ) {
+
+      Zeitmessung.menue("mathematik");
+
+    } else if (name === "anmeldung") {
+
+      Zeitmessung.unterbrechen();
+
+    }
+
+  }
+
   window.scrollTo(0, 0);
 
 }
@@ -2302,21 +2327,29 @@ async function serverDatenLaden(key) {
   }
 
   if (
-    daten.version !== "1.4" ||
+    !["1.4", "1.5"].includes(daten.version) ||
     !daten.stand ||
     !daten.stand.datum
   ) {
 
     throw new Error(
 
-      "Das Server-Update auf Version 1.4 fehlt."
+      "Die Serverversion ist nicht kompatibel."
 
     );
 
   }
 
-  einstellungen =
+    einstellungen =
     daten.einstellungen || {};
+
+  if (Zeitmessung.aktiv) {
+
+    Zeitmessung.inaktivitaetsgrenzeSetzen(
+      einstellungen.Inaktivitaetsgrenze ?? 5
+    );
+
+  }
 
   serverStandAktualisieren(
     daten.stand
@@ -2363,7 +2396,28 @@ async function verbinden(gespeichert) {
     await serverDatenLaden(key);
 
     zugang = key;
+    // ZEITERFASSUNG 1.5 STARTEN
 
+    Zeitmessung.starten(
+
+      API,
+
+      zugang,
+
+      {
+
+        inaktivitaetsgrenze:
+          einstellungen.Inaktivitaetsgrenze ?? 5,
+
+        beiInaktivitaet: () => {
+
+          Training.inaktivitaetPause();
+
+        }
+
+      }
+
+    );
     try {
 
       localStorage.setItem(
