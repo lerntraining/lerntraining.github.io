@@ -1618,3 +1618,341 @@ document.addEventListener(
   }
 
 );
+// ==========================================
+// ZEITSTEUERUNG – VERSION 1.5
+// ==========================================
+
+Training.automatischPausiert = false;
+Training.zeitBestaetigt = 0;
+Training.aufgabenZeitBestaetigt = 0;
+
+Training.zeitmodulVerfuegbar = function () {
+
+  return (
+    typeof Zeitmessung !== "undefined" &&
+    Zeitmessung.aktiv
+  );
+
+};
+
+Training.zeitstandBestaetigen = function () {
+
+  if (!this.aktiv || this.pausiert) return;
+
+  this.zeitBestaetigt = this.zeit();
+
+  this.aufgabenZeitBestaetigt = Math.max(
+    0,
+    this.zeitBestaetigt - this.aufgabenStart
+  );
+
+};
+
+
+// ==========================================
+// AUTOMATISCHE INAKTIVITÄTSPAUSE
+// ==========================================
+
+Training.inaktivitaetPause = function () {
+
+  if (!this.aktiv || this.pausiert) return;
+
+  this.pause();
+
+  this.sekunden = Math.min(
+    this.sekunden,
+    this.zeitBestaetigt
+  );
+
+  this.aufgabenStart =
+    this.sekunden -
+    this.aufgabenZeitBestaetigt;
+
+  this.automatischPausiert = true;
+
+  if (this.zeitmodulVerfuegbar()) {
+
+    Zeitmessung.automatischePause();
+
+  }
+
+  this.pauseAktivieren("automatisch");
+
+};
+
+
+// ==========================================
+// BESTEHENDE FUNKTIONEN ERWEITERN
+// ==========================================
+
+(function () {
+
+  const originalStarten = Training.starten;
+  const originalNeueAufgabe = Training.neueAufgabe;
+  const originalPauseAktivieren = Training.pauseAktivieren;
+  const originalPauseBeenden = Training.pauseBeenden;
+  const originalBeenden = Training.beenden;
+  const originalPruefen = Training.pruefen;
+
+
+  // TRAINING STARTEN
+
+  Training.starten = function (
+    modus,
+    config,
+    stand
+  ) {
+
+    this.automatischPausiert = false;
+    this.zeitBestaetigt = 0;
+    this.aufgabenZeitBestaetigt = 0;
+
+    if (this.zeitmodulVerfuegbar()) {
+
+      Zeitmessung.inaktivitaetsgrenzeSetzen(
+        config?.Inaktivitaetsgrenze ?? 5
+      );
+
+      Zeitmessung.beiInaktivitaet = () => {
+
+        this.inaktivitaetPause();
+
+      };
+
+      Zeitmessung.fortsetzen();
+
+    }
+
+    return originalStarten.call(
+      this,
+      modus,
+      config,
+      stand
+    );
+
+  };
+
+
+  // NEUE AUFGABE
+
+  Training.neueAufgabe = function () {
+
+    const vorherigeId = this.aufgabenId;
+
+    const ergebnis =
+      originalNeueAufgabe.call(this);
+
+    if (
+      this.aktiv &&
+      this.aufgabe &&
+      this.aufgabenId !== vorherigeId
+    ) {
+
+      this.aufgabenZeitBestaetigt = 0;
+
+      if (this.zeitmodulVerfuegbar()) {
+
+        Zeitmessung.training(
+          "mathematik",
+          this.aufgabe.rechenart,
+          this.modus
+        );
+
+      }
+
+    }
+
+    return ergebnis;
+
+  };
+
+
+  // PAUSE AKTIVIEREN
+
+  Training.pauseAktivieren = function (
+    grund = "manuell"
+  ) {
+
+    if (!this.aktiv || this.pausiert) return;
+
+    const automatisch =
+      grund === "automatisch" ||
+      grund === "hintergrund" ||
+      document.hidden;
+
+    this.automatischPausiert =
+      automatisch;
+
+    if (this.zeitmodulVerfuegbar()) {
+
+      if (automatisch) {
+
+        if (
+          grund !== "automatisch"
+        ) {
+
+          Zeitmessung.unterbrechen();
+
+        }
+
+        Zeitmessung.automatischePause();
+
+      } else {
+
+        Zeitmessung.pause(
+          "mathematik",
+          this.aufgabe?.rechenart || "",
+          this.modus
+        );
+
+      }
+
+    }
+
+    return originalPauseAktivieren.call(
+      this
+    );
+
+  };
+
+
+  // PAUSE BEENDEN
+
+  Training.pauseBeenden = function () {
+
+    if (
+      !this.aktiv ||
+      !this.pausiert ||
+      document.hidden
+    ) return;
+
+    this.automatischPausiert = false;
+
+    if (this.zeitmodulVerfuegbar()) {
+
+      Zeitmessung.training(
+        "mathematik",
+        this.aufgabe?.rechenart || "",
+        this.modus
+      );
+
+      Zeitmessung.fortsetzen();
+
+    }
+
+    const ergebnis =
+      originalPauseBeenden.call(this);
+
+    this.zeitstandBestaetigen();
+
+    return ergebnis;
+
+  };
+
+
+  // ANTWORT ÜBERPRÜFEN
+
+  Training.pruefen = function () {
+
+    this.zeitstandBestaetigen();
+
+    return originalPruefen.call(this);
+
+  };
+
+
+  // TRAINING BEENDEN
+
+  Training.beenden = function () {
+
+    const warAktiv = this.aktiv;
+
+    const ergebnis =
+      originalBeenden.call(this);
+
+    if (warAktiv && !this.aktiv) {
+
+      this.automatischPausiert = false;
+
+      if (this.zeitmodulVerfuegbar()) {
+
+        Zeitmessung.menue("mathematik");
+
+        Zeitmessung.fortsetzen();
+
+        Zeitmessung.speichern();
+
+      }
+
+    }
+
+    return ergebnis;
+
+  };
+
+})();
+
+
+// ==========================================
+// BENUTZERINTERAKTIONEN BESTÄTIGEN
+// ==========================================
+
+function trainingInteraktionBestaetigen() {
+
+  if (!Training.aktiv) return;
+  if (Training.pausiert) return;
+  if (document.hidden) return;
+
+  if (Training.zeitmodulVerfuegbar()) {
+
+    Zeitmessung.interaktion();
+
+  }
+
+  if (!Training.pausiert) {
+
+    Training.zeitstandBestaetigen();
+
+  }
+
+}
+
+if ("PointerEvent" in window) {
+
+  document.addEventListener(
+    "pointerdown",
+    trainingInteraktionBestaetigen,
+    true
+  );
+
+} else {
+
+  document.addEventListener(
+    "touchstart",
+    trainingInteraktionBestaetigen,
+    true
+  );
+
+  document.addEventListener(
+    "mousedown",
+    trainingInteraktionBestaetigen,
+    true
+  );
+
+}
+
+document.addEventListener(
+  "keydown",
+  trainingInteraktionBestaetigen,
+  true
+);
+
+document.addEventListener(
+  "scroll",
+  trainingInteraktionBestaetigen,
+  true
+);
+
+console.log(
+  "Training – Zeitsteuerung 1.5 geladen."
+);
