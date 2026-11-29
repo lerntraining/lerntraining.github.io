@@ -24,7 +24,7 @@
 <style>
 
 /* ========================================
-   PIRATENDESIGN – VERSION 1.3
+   PIRATENDESIGN – VERSION 1.4
    ======================================== */
 
 :root {
@@ -1182,7 +1182,7 @@ input {
     </div>
 
     <div class="versionsText">
-      Lerntrainer · Version 1.3
+      Lerntrainer · Version 1.4
     </div>
 
   </section>
@@ -1728,8 +1728,8 @@ input {
      MODULE EINBINDEN
      ==================================== -->
 
-<script src="mathe.js"></script>
-<script src="training.js?v=1.3"></script>
+<script src="mathe.js?v=1.4"></script>
+<script src="training.js?v=1.4"></script>
 
 <script>
 
@@ -2302,14 +2302,14 @@ async function serverDatenLaden(key) {
   }
 
   if (
-    daten.version !== "1.3" ||
+    daten.version !== "1.4" ||
     !daten.stand ||
     !daten.stand.datum
   ) {
 
     throw new Error(
 
-      "Das Server-Update auf Version 1.3 fehlt."
+      "Das Server-Update auf Version 1.4 fehlt."
 
     );
 
