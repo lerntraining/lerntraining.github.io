@@ -1119,6 +1119,8 @@ const Zeitmessung = {
 
     );
 
+       window.addEventListener(
+
       "online",
 
       () => this.speichern()
@@ -1126,7 +1128,6 @@ const Zeitmessung = {
     );
 
   },
-
 
   /* =====================================
      DIAGNOSE
