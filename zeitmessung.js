@@ -1,6 +1,7 @@
 
 /* =========================================
    LERNTRAINER – ZEITERFASSUNG 1.5
+   Vorläufige und bestätigte Nutzungszeit
    ========================================= */
 
 "use strict";
@@ -13,58 +14,65 @@ const Zeitmessung = {
   schluessel: "",
 
   sitzungsId: "",
+  intervallId: "",
 
   bereich: "menue",
   fach: "",
   kategorie: "",
   modus: "",
 
+  inaktivNach: 300000,
+  speicherIntervall: 30000,
+
   letzterZeitpunkt: 0,
   letzteInteraktion: 0,
 
-  inaktivNach: 300000,
-  speicherIntervall: 30000,
+  sichtbar: true,
+  angehalten: false,
+  inaktiv: false,
 
   timer: null,
   speicherTimer: null,
 
-  warteschlange: [],
-  restzeiten: new Map(),
-
   speichert: false,
-  sichtbar: true,
-  angehalten: false,
+
+  zeitbloecke: new Map(),
+  warteschlange: new Map(),
 
   letzteSpeicherung: null,
   letzterFehler: "",
+
+  beiInaktivitaet: null,
 
 
   /* =====================================
      INITIALISIERUNG
      ===================================== */
 
-  starten(api, schluessel) {
+  starten(api, schluessel, optionen = {}) {
 
     if (this.aktiv) return;
-
     if (!api || !schluessel) return;
 
     this.api = api;
     this.schluessel = schluessel;
 
     this.sitzungsId = this.idErstellen();
+    this.intervallId = this.idErstellen();
 
-    this.bereich = "menue";
-    this.fach = "";
-    this.kategorie = "";
-    this.modus = "";
+    this.inaktivitaetsgrenzeSetzen(
+      optionen.inaktivitaetsgrenze ?? 5
+    );
+
+    this.beiInaktivitaet =
+      typeof optionen.beiInaktivitaet === "function"
+        ? optionen.beiInaktivitaet
+        : null;
 
     this.letzterZeitpunkt = Date.now();
     this.letzteInteraktion = Date.now();
 
     this.sichtbar = !document.hidden;
-    this.angehalten = false;
-
     this.aktiv = true;
 
     this.ereignisseEinrichten();
@@ -82,6 +90,24 @@ const Zeitmessung = {
     console.log(
       "Zeiterfassung 1.5 gestartet."
     );
+
+  },
+
+
+  /* =====================================
+     EINSTELLUNGEN
+     ===================================== */
+
+  inaktivitaetsgrenzeSetzen(minuten) {
+
+    const wert = Number(minuten);
+
+    const grenze = Number.isFinite(wert)
+      ? Math.max(1, Math.min(15, wert))
+      : 5;
+
+    this.inaktivNach =
+      grenze * 60000;
 
   },
 
@@ -111,10 +137,10 @@ const Zeitmessung = {
 
 
   /* =====================================
-     DATUM – DEUTSCHE ZEITZONE
+     DATUM
      ===================================== */
 
-  datumText(zeitpunkt = Date.now()) {
+  datumText(zeitpunkt) {
 
     const teile = new Intl.DateTimeFormat(
       "de-DE",
@@ -143,7 +169,7 @@ const Zeitmessung = {
 
 
   /* =====================================
-     ZEITERFASSUNG
+     ZEIT ERFASSEN
      ===================================== */
 
   erfassen() {
@@ -158,41 +184,48 @@ const Zeitmessung = {
 
     if (
       !this.sichtbar ||
-      this.angehalten
+      this.angehalten ||
+      this.inaktiv
     ) return;
 
     const differenz = jetzt - vorher;
-
-    // Unplausible Zeitabstände ignorieren.
-    // Verhindert lange Zeitbuchungen nach
-    // Standby oder eingefrorenen Browsern.
-
-    if (
-      differenz <= 0 ||
-      differenz > 5000
-    ) return;
 
     const inaktivAb =
       this.letzteInteraktion +
       this.inaktivNach;
 
-    const ende = Math.min(
-      jetzt,
-      inaktivAb
-    );
+    if (
+      differenz > 0 &&
+      differenz <= 5000
+    ) {
 
-    if (ende <= vorher) return;
+      const ende = Math.min(
+        jetzt,
+        inaktivAb
+      );
 
-    this.zeitAufteilen(
-      vorher,
-      ende
-    );
+      if (ende > vorher) {
+
+        this.zeitAufteilen(
+          vorher,
+          ende
+        );
+
+      }
+
+    }
+
+    if (jetzt >= inaktivAb) {
+
+      this.inaktivitaetAusloesen();
+
+    }
 
   },
 
 
   /* =====================================
-     TAGESWECHSEL BERÜCKSICHTIGEN
+     TAGESWECHSEL
      ===================================== */
 
   zeitAufteilen(start, ende) {
@@ -213,8 +246,6 @@ const Zeitmessung = {
       return;
 
     }
-
-    // Zeitpunkt des Tageswechsels suchen.
 
     let links = start;
     let rechts = ende;
@@ -253,106 +284,270 @@ const Zeitmessung = {
 
 
   /* =====================================
-     ZEITBLÖCKE SAMMELN
+     VORLÄUFIGE ZEITBLÖCKE
      ===================================== */
 
   zeitHinzufuegen(datum, millisekunden) {
 
     if (millisekunden <= 0) return;
 
-    const daten = {
+    const key = JSON.stringify([
 
-      datum: datum,
-      fach: this.fach,
-      kategorie: this.kategorie,
-      modus: this.modus,
-      bereich: this.bereich
+      this.intervallId,
+      datum,
+      this.bereich,
+      this.fach,
+      this.kategorie,
+      this.modus
 
-    };
+    ]);
 
-    const key = JSON.stringify(daten);
+    let block = this.zeitbloecke.get(key);
 
-    const vorhanden =
-      this.restzeiten.get(key);
+    if (!block) {
 
-    if (vorhanden) {
+      block = {
 
-      vorhanden.millisekunden +=
-        millisekunden;
+        datum: datum,
 
-    } else {
+        sitzungsId: this.sitzungsId,
 
-      this.restzeiten.set(
+        intervallId: this.intervallId,
+
+        zeitblockId: this.idErstellen(),
+
+        fach: this.fach,
+
+        kategorie: this.kategorie,
+
+        modus: this.modus,
+
+        bereich: this.bereich,
+
+        millisekunden: 0,
+
+        status: "vorlaeufig",
+
+        revision: 0
+
+      };
+
+      this.zeitbloecke.set(
         key,
-        {
-          ...daten,
-          millisekunden: millisekunden
-        }
+        block
       );
 
     }
+
+    block.millisekunden += millisekunden;
+
+    this.blockVormerken(block);
 
   },
 
 
   /* =====================================
-     ZEITBLÖCKE ABSCHLIESSEN
+     SPEICHERWARTESCHLANGE
      ===================================== */
 
-  zeitbloeckeErstellen() {
+  blockVormerken(block) {
+
+    block.revision++;
+
+    const sekunden = Math.round(
+      block.millisekunden / 100
+    ) / 10;
+
+    this.warteschlange.set(
+      block.zeitblockId,
+      {
+
+        datum: block.datum,
+
+        sitzungsId: block.sitzungsId,
+
+        intervallId: block.intervallId,
+
+        zeitblockId: block.zeitblockId,
+
+        fach: block.fach,
+
+        kategorie: block.kategorie,
+
+        modus: block.modus,
+
+        bereich: block.bereich,
+
+        sekunden: sekunden,
+
+        status: block.status,
+
+        revision: block.revision
+
+      }
+    );
+
+  },
+
+
+  /* =====================================
+     ZEIT BESTÄTIGEN
+     ===================================== */
+
+  intervallBestaetigen() {
 
     for (
-      const [key, daten]
-      of this.restzeiten
+      const [key, block]
+      of this.zeitbloecke
     ) {
 
-      let sekunden = Math.floor(
-        daten.millisekunden / 1000
-      );
+      if (
+        block.intervallId !== this.intervallId
+      ) continue;
 
-      if (sekunden < 1) continue;
+      block.status = "bestaetigt";
 
-      daten.millisekunden -=
-        sekunden * 1000;
+      this.blockVormerken(block);
 
-      while (sekunden > 0) {
-
-        const blockSekunden = Math.min(
-          sekunden,
-          60
-        );
-
-        this.warteschlange.push({
-
-          datum: daten.datum,
-
-          sitzungsId: this.sitzungsId,
-
-          zeitblockId: this.idErstellen(),
-
-          fach: daten.fach,
-
-          kategorie: daten.kategorie,
-
-          modus: daten.modus,
-
-          bereich: daten.bereich,
-
-          sekunden: blockSekunden
-
-        });
-
-        sekunden -= blockSekunden;
-
-      }
-
-      if (daten.millisekunden === 0) {
-
-        this.restzeiten.delete(key);
-
-      }
+      this.zeitbloecke.delete(key);
 
     }
+
+    this.intervallId =
+      this.idErstellen();
+
+  },
+
+
+  /* =====================================
+     INAKTIVE ZEIT VERWERFEN
+     ===================================== */
+
+  intervallVerwerfen() {
+
+    let millisekunden = 0;
+    let trainingMillisekunden = 0;
+
+    for (
+      const [key, block]
+      of this.zeitbloecke
+    ) {
+
+      if (
+        block.intervallId !== this.intervallId
+      ) continue;
+
+      millisekunden += block.millisekunden;
+
+      if (block.bereich === "training") {
+
+        trainingMillisekunden +=
+          block.millisekunden;
+
+      }
+
+      block.status = "verworfen";
+
+      this.blockVormerken(block);
+
+      this.zeitbloecke.delete(key);
+
+    }
+
+    this.intervallId =
+      this.idErstellen();
+
+    return {
+
+      sekunden: millisekunden / 1000,
+
+      trainingSekunden:
+        trainingMillisekunden / 1000
+
+    };
+
+  },
+
+
+  /* =====================================
+     AUTOMATISCHE INAKTIVITÄT
+     ===================================== */
+
+  inaktivitaetAusloesen() {
+
+    if (this.inaktiv) return;
+
+    const bereich = this.bereich;
+
+    this.inaktiv = true;
+
+    const korrektur =
+      this.intervallVerwerfen();
+
+    console.log(
+
+      "Inaktivität erkannt:",
+
+      korrektur.sekunden,
+
+      "Sekunden verworfen."
+
+    );
+
+    if (
+      bereich === "training" &&
+      this.beiInaktivitaet
+    ) {
+
+      this.beiInaktivitaet(
+        korrektur.trainingSekunden
+      );
+
+    }
+
+    this.speichern();
+
+  },
+
+
+  /* =====================================
+     BENUTZERINTERAKTION
+     ===================================== */
+
+  interaktion() {
+
+    if (
+      !this.aktiv ||
+      !this.sichtbar ||
+      this.angehalten
+    ) return;
+
+    this.erfassen();
+
+    if (this.angehalten) return;
+
+    if (this.inaktiv) {
+
+      // Automatische Trainingspause
+      // darf nur bewusst beendet werden.
+
+      if (this.bereich === "training") {
+
+        return;
+
+      }
+
+      this.inaktiv = false;
+
+    } else {
+
+      this.intervallBestaetigen();
+
+    }
+
+    this.letzteInteraktion = Date.now();
+
+    this.letzterZeitpunkt = Date.now();
 
   },
 
@@ -391,13 +586,11 @@ const Zeitmessung = {
 
     this.letzterZeitpunkt = Date.now();
 
-    this.zeitbloeckeErstellen();
-
   },
 
 
   /* =====================================
-     MENÜZEIT
+     MENÜ
      ===================================== */
 
   menue(fach = "") {
@@ -413,7 +606,7 @@ const Zeitmessung = {
 
 
   /* =====================================
-     AKTIVE LERNZEIT
+     TRAINING
      ===================================== */
 
   training(
@@ -433,7 +626,7 @@ const Zeitmessung = {
 
 
   /* =====================================
-     PAUSENZEIT
+     MANUELLE PAUSE
      ===================================== */
 
   pause(
@@ -453,6 +646,37 @@ const Zeitmessung = {
 
 
   /* =====================================
+     AUTOMATISCHE PAUSE
+     ===================================== */
+
+  automatischePause() {
+
+    this.angehalten = true;
+
+  },
+
+
+  /* =====================================
+     BEWUSST FORTSETZEN
+     ===================================== */
+
+  fortsetzen() {
+
+    if (!this.aktiv) return;
+
+    this.erfassen();
+
+    this.angehalten = false;
+    this.inaktiv = false;
+
+    this.letzteInteraktion = Date.now();
+
+    this.letzterZeitpunkt = Date.now();
+
+  },
+
+
+  /* =====================================
      ERFASSUNG UNTERBRECHEN
      ===================================== */
 
@@ -462,65 +686,24 @@ const Zeitmessung = {
 
     this.erfassen();
 
+    if (!this.inaktiv) {
+
+      this.intervallBestaetigen();
+
+    }
+
     this.angehalten = true;
 
-    this.zeitbloeckeErstellen();
+    this.speichern();
 
   },
 
 
   /* =====================================
-     ERFASSUNG FORTSETZEN
+     SERVERPARAMETER
      ===================================== */
 
-  fortsetzen() {
-
-    if (!this.aktiv) return;
-
-    this.angehalten = false;
-
-    this.letzterZeitpunkt = Date.now();
-
-    this.letzteInteraktion = Date.now();
-
-  },
-
-
-  /* =====================================
-     BENUTZERINTERAKTION
-     ===================================== */
-
-  interaktion() {
-
-    if (!this.aktiv) return;
-
-    this.erfassen();
-
-    this.letzteInteraktion = Date.now();
-
-  },
-
-
-  /* =====================================
-     ZEITDATEN SPEICHERN
-     ===================================== */
-
-  async speichern() {
-
-    if (!this.aktiv) return;
-
-    this.erfassen();
-
-    this.zeitbloeckeErstellen();
-
-    if (this.speichert) return;
-
-    if (!this.warteschlange.length) return;
-
-    this.speichert = true;
-
-    const bloecke =
-      this.warteschlange.slice(0, 100);
+  parameterErstellen(bloecke) {
 
     const parameter =
       new URLSearchParams();
@@ -538,9 +721,36 @@ const Zeitmessung = {
     parameter.set(
       "daten",
       JSON.stringify({
+
         bloecke: bloecke
+
       })
     );
+
+    return parameter;
+
+  },
+
+
+  /* =====================================
+     REGELMÄSSIGE SPEICHERUNG
+     ===================================== */
+
+  async speichern() {
+
+    if (!this.aktiv) return;
+
+    this.erfassen();
+
+    if (this.speichert) return;
+
+    if (!this.warteschlange.size) return;
+
+    this.speichert = true;
+
+    const bloecke =
+      [...this.warteschlange.values()]
+        .slice(0, 100);
 
     const controller =
       new AbortController();
@@ -553,12 +763,15 @@ const Zeitmessung = {
     try {
 
       const antwort = await fetch(
+
         this.api,
+
         {
 
           method: "POST",
 
-          body: parameter,
+          body:
+            this.parameterErstellen(bloecke),
 
           cache: "no-store",
 
@@ -571,6 +784,7 @@ const Zeitmessung = {
           signal: controller.signal
 
         }
+
       );
 
       if (!antwort.ok) {
@@ -586,27 +800,38 @@ const Zeitmessung = {
       if (daten.status !== "OK") {
 
         throw new Error(
+
           daten.meldung ||
+
           "Zeitdaten nicht gespeichert."
+
         );
 
       }
 
-      // Nur bestätigte Zeitblöcke entfernen.
-      // Bei einem Fehler bleiben sie erhalten.
+      for (const block of bloecke) {
 
-      const ids = new Set(
-        bloecke.map(
-          block => block.zeitblockId
-        )
-      );
-
-      this.warteschlange =
-        this.warteschlange.filter(
-          block => !ids.has(
+        const aktuell =
+          this.warteschlange.get(
             block.zeitblockId
-          )
-        );
+          );
+
+        // Neuere Änderungen dürfen durch
+        // alte Serverantworten nicht
+        // aus der Warteschlange verschwinden.
+
+        if (
+          aktuell &&
+          aktuell.revision === block.revision
+        ) {
+
+          this.warteschlange.delete(
+            block.zeitblockId
+          );
+
+        }
+
+      }
 
       this.letzteSpeicherung =
         new Date().toISOString();
@@ -614,9 +839,11 @@ const Zeitmessung = {
       this.letzterFehler = "";
 
       console.log(
+
         "Zeitdaten gespeichert:",
-        bloecke.length,
-        "Zeitblöcke"
+
+        bloecke.length
+
       );
 
     } catch (fehler) {
@@ -625,8 +852,11 @@ const Zeitmessung = {
         fehler.message;
 
       console.warn(
+
         "Zeitdaten warten auf Übertragung:",
+
         fehler.message
+
       );
 
     } finally {
@@ -650,53 +880,49 @@ const Zeitmessung = {
 
     this.erfassen();
 
-    this.zeitbloeckeErstellen();
+    if (!this.inaktiv) {
 
-    if (!this.warteschlange.length) return;
+      this.intervallBestaetigen();
+
+    }
+
+    if (!this.warteschlange.size) return;
 
     if (
       typeof navigator.sendBeacon !==
       "function"
-    ) return;
+    ) {
 
-    const parameter =
-      new URLSearchParams();
+      this.speichern();
 
-    parameter.set(
-      "aktion",
-      "zeit_speichern"
-    );
+      return;
 
-    parameter.set(
-      "schluessel",
-      this.schluessel
-    );
+    }
 
-    parameter.set(
-      "daten",
-      JSON.stringify({
-
-        bloecke:
-          this.warteschlange.slice(0, 100)
-
-      })
-    );
+    const bloecke =
+      [...this.warteschlange.values()]
+        .slice(0, 100);
 
     try {
 
-      navigator.sendBeacon(
-        this.api,
-        parameter
-      );
+      const angenommen =
+        navigator.sendBeacon(
 
-      // Warteschlange nicht löschen:
-      // sendBeacon bestätigt nur die Übergabe,
-      // nicht die Speicherung im Backend.
+          this.api,
+
+          this.parameterErstellen(bloecke)
+
+        );
+
+      if (!angenommen) {
+
+        this.speichern();
+
+      }
 
     } catch {
 
-      // Browser unterstützt Übertragung
-      // beim Verlassen nicht zuverlässig.
+      this.speichern();
 
     }
 
@@ -712,42 +938,73 @@ const Zeitmessung = {
     const interaktion =
       () => this.interaktion();
 
-    document.addEventListener(
-      "pointerdown",
-      interaktion,
-      { passive: true }
-    );
+    if ("PointerEvent" in window) {
+
+      document.addEventListener(
+
+        "pointerdown",
+
+        interaktion,
+
+        { passive: true }
+
+      );
+
+    } else {
+
+      document.addEventListener(
+
+        "touchstart",
+
+        interaktion,
+
+        { passive: true }
+
+      );
+
+      document.addEventListener(
+
+        "mousedown",
+
+        interaktion,
+
+        { passive: true }
+
+      );
+
+    }
 
     document.addEventListener(
-      "touchstart",
-      interaktion,
-      { passive: true }
-    );
 
-    document.addEventListener(
       "keydown",
+
       interaktion
+
     );
 
     document.addEventListener(
+
       "scroll",
+
       interaktion,
+
       { passive: true }
+
     );
 
     document.addEventListener(
+
       "visibilitychange",
+
       () => {
 
         if (!this.aktiv) return;
 
         if (document.hidden) {
 
-          this.erfassen();
+          this.beimVerlassenSpeichern();
 
           this.sichtbar = false;
-
-          this.beimVerlassenSpeichern();
 
         } else {
 
@@ -764,10 +1021,13 @@ const Zeitmessung = {
         }
 
       }
+
     );
 
     window.addEventListener(
+
       "pagehide",
+
       () => {
 
         this.beimVerlassenSpeichern();
@@ -775,10 +1035,13 @@ const Zeitmessung = {
         this.sichtbar = false;
 
       }
+
     );
 
     window.addEventListener(
+
       "pageshow",
+
       () => {
 
         if (!this.aktiv) return;
@@ -791,30 +1054,38 @@ const Zeitmessung = {
         this.letzteInteraktion =
           Date.now();
 
+        this.speichern();
+
       }
+
     );
 
     window.addEventListener(
+
       "online",
+
       () => this.speichern()
+
     );
 
   },
 
 
   /* =====================================
-     DIAGNOSE UND FUNKTIONSTESTS
+     DIAGNOSE
      ===================================== */
 
   status() {
 
     this.erfassen();
 
-    const jetzt = Date.now();
-
     return {
 
       aktiv: this.aktiv,
+
+      sitzungsId: this.sitzungsId,
+
+      intervallId: this.intervallId,
 
       bereich: this.bereich,
 
@@ -828,29 +1099,36 @@ const Zeitmessung = {
 
       angehalten: this.angehalten,
 
-      inaktiv:
-        jetzt - this.letzteInteraktion >=
-        this.inaktivNach,
+      inaktiv: this.inaktiv,
+
+      inaktivitaetsgrenze:
+        this.inaktivNach / 60000,
+
+      sekundenSeitInteraktion:
+        Math.floor(
+
+          (Date.now() -
+            this.letzteInteraktion) / 1000
+
+        ),
+
+      vorlaeufigeSekunden:
+
+        [...this.zeitbloecke.values()]
+
+          .reduce(
+
+            (summe, block) =>
+
+              summe +
+              block.millisekunden / 1000,
+
+            0
+
+          ),
 
       wartendeBloecke:
-        this.warteschlange.length,
-
-      wartendeSekunden:
-        this.warteschlange.reduce(
-          (summe, block) =>
-            summe + block.sekunden,
-          0
-        ),
-
-      nochNichtGebuchteSekunden:
-        Math.floor(
-          [...this.restzeiten.values()]
-            .reduce(
-              (summe, block) =>
-                summe + block.millisekunden,
-              0
-            ) / 1000
-        ),
+        this.warteschlange.size,
 
       speichert: this.speichert,
 
@@ -865,4 +1143,3 @@ const Zeitmessung = {
   }
 
 };
-
