@@ -3,95 +3,267 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0">
+
+<title>Mathetrainer</title>
+
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
-<meta property="og:image" content="https://lerntraining.github.io/icon.png">
-<title>Mathetrainer Test</title>
+<meta property="og:image"
+      content="https://lerntraining.github.io/icon.png">
 
 <style>
+* {
+  box-sizing: border-box;
+}
+
 body {
+  margin: 0;
+  padding: 25px;
+  background: #eef5ff;
   font-family: Arial, sans-serif;
   text-align: center;
-  padding: 25px;
-  background: #f0f4f8;
+  color: #203050;
 }
+
+.container {
+  max-width: 550px;
+  margin: auto;
+}
+
+.logo {
+  width: 140px;
+  border-radius: 25px;
+  margin-top: 15px;
+}
+
+h1 {
+  font-size: 32px;
+  margin-bottom: 10px;
+}
+
+h2 {
+  font-size: 24px;
+}
+
 button {
-  background: #2563eb;
-  color: white;
+  width: 100%;
   border: none;
-  padding: 18px 25px;
+  border-radius: 20px;
+  padding: 24px 15px;
+  margin: 10px 0;
+  font-size: 24px;
+  font-weight: bold;
+  color: white;
+  cursor: pointer;
+}
+
+button small {
+  display: block;
+  font-size: 16px;
+  font-weight: normal;
+  margin-top: 8px;
+}
+
+.blau {
+  background: #2563eb;
+}
+
+.gruen {
+  background: #16a34a;
+}
+
+input {
+  width: 100%;
+  padding: 15px;
+  border: 2px solid #b7c8e0;
   border-radius: 12px;
-  font-size: 20px;
-  margin: 10px;
+  font-size: 18px;
+  text-align: center;
+}
+
+.karte {
+  background: white;
+  border-radius: 20px;
+  padding: 20px;
+  margin-top: 20px;
+  box-shadow: 0 4px 15px #00000012;
+}
+
+#meldung {
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+
+[hidden] {
+  display: none !important;
 }
 </style>
 </head>
 
 <body>
 
-<img src="icon.png" width="120">
+<div class="container">
 
-<h1>Mathetrainer Test</h1>
+  <img src="icon.png" class="logo"
+       alt="Mathetrainer">
 
-<button onclick="lesen()">
-  Daten aus Sheets lesen
-</button>
+  <h1>Mathetrainer</h1>
 
-<br>
+  <div id="anmeldung" class="karte" hidden>
 
-<button onclick="schreiben()">
-  Testdaten speichern
-</button>
+    <h2>Einmalige Einrichtung</h2>
 
-<h2 id="status"></h2>
+    <p>Bitte gib deinen Zugangsschlüssel ein.</p>
+
+    <input
+      id="schluessel"
+      type="password"
+      placeholder="Zugangsschlüssel"
+      autocomplete="off"
+      autocapitalize="off"
+      spellcheck="false">
+
+    <button class="blau"
+            onclick="verbinden()">
+      Verbinden
+    </button>
+
+  </div>
+
+  <p id="meldung">Verbindung wird geprüft...</p>
+
+  <div id="startseite" hidden>
+
+    <h2>Hallo! 👋</h2>
+
+    <p>Was möchtest du heute machen?</p>
+
+    <button class="blau"
+            onclick="training('frei')">
+      🧮 Üben
+      <small>Trainiere ohne Limit!</small>
+    </button>
+
+    <button class="gruen"
+            onclick="training('tag')">
+      🎯 Tagesziel
+      <small id="zieltext"></small>
+    </button>
+
+  </div>
+
+</div>
 
 <script>
 
-const url = "https://script.google.com/macros/s/AKfycbx6F3oZPn5pFdMUbZvpFOuTuvMVMVS3vMbRLn0aKB-14H-r84Iw1GNd3iaMJr-p3_IE/exec";
+const API =
+"https://script.google.com/macros/s/AKfycbx6F3oZPn5pFdMUbZvpFOuTuvMVMVS3vMbRLn0aKB-14H-r84Iw1GNd3iaMJr-p3_IE/exec";
 
-const statusfeld = document.getElementById("status");
+let einstellungen = {};
 
-async function lesen() {
-  statusfeld.innerText = "Verbindung wird geprüft ...";
+function meldung(text, farbe) {
+  const feld = document.getElementById("meldung");
+  feld.textContent = text;
+  feld.style.color = farbe || "#203050";
+}
+
+function anmeldungAnzeigen() {
+  document.getElementById("anmeldung").hidden = false;
+  document.getElementById("startseite").hidden = true;
+}
+
+async function verbinden(gespeichert) {
+
+  const key = gespeichert ||
+    document.getElementById("schluessel")
+      .value.trim();
+
+  if (!key) {
+    anmeldungAnzeigen();
+    meldung("Bitte Zugangsschlüssel eingeben.");
+    return;
+  }
+
+  meldung("Verbindung wird geprüft...");
 
   try {
-    const antwort = await fetch(url);
+
+    const antwort = await fetch(
+      API + "?schluessel=" +
+      encodeURIComponent(key),
+      { cache: "no-store" }
+    );
+
     const daten = await antwort.json();
 
-    statusfeld.innerText =
-      "Verbindung OK! Tagesziel: " + daten.tagesziel;
+    if (daten.status !== "OK") {
+      anmeldungAnzeigen();
+      meldung("Zugangsschlüssel ungültig.", "red");
+      return;
+    }
 
-    statusfeld.style.color = "green";
+    einstellungen = daten.einstellungen;
+
+    let gespeichertOK = true;
+
+    try {
+      localStorage.setItem("mathetrainer_key", key);
+    } catch (e) {
+      gespeichertOK = false;
+    }
+
+    document.getElementById("schluessel").value = "";
+    document.getElementById("anmeldung").hidden = true;
+    document.getElementById("startseite").hidden = false;
+
+    document.getElementById("zieltext").textContent =
+      daten.tagesziel + " Aufgaben";
+
+    meldung(
+      gespeichertOK
+        ? ""
+        : "Zugang konnte nicht dauerhaft gespeichert werden."
+    );
+
   } catch (fehler) {
-    statusfeld.innerText = "Lesefehler: " + fehler.message;
-    statusfeld.style.color = "red";
+    anmeldungAnzeigen();
+    meldung("Verbindungsfehler. Bitte erneut versuchen.",
+            "red");
   }
 }
 
-async function schreiben() {
-  statusfeld.innerText = "Testdaten werden gesendet ...";
+function training(modus) {
+
+  if (modus === "frei") {
+    alert("Freies Training – folgt im nächsten Schritt!");
+  } else {
+    alert("Tagesziel – folgt im nächsten Schritt!");
+  }
+
+}
+
+function starten() {
+
+  let key = "";
 
   try {
-    await fetch(url, {
-      method: "POST",
-      mode: "no-cors",
-      body: new URLSearchParams({
-        antwort: "7",
-        rest: "1"
-      })
-    });
+    key = localStorage.getItem("mathetrainer_key");
+  } catch (e) {}
 
-    statusfeld.innerText =
-      "Anfrage gesendet. Bitte Sheets kontrollieren.";
-
-    statusfeld.style.color = "blue";
-  } catch (fehler) {
-    statusfeld.innerText = "Sendefehler: " + fehler.message;
-    statusfeld.style.color = "red";
+  if (key) {
+    verbinden(key);
+  } else {
+    anmeldungAnzeigen();
+    meldung("");
   }
+
 }
 
+starten();
+
 </script>
+
 </body>
 </html>
