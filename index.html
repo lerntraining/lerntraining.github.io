@@ -279,10 +279,15 @@ function starten() {
   }
 
 }
-if (window.location.hash === "#test123") {
-  alert("TEST ERFOLGREICH!");
+const urlKey = new URLSearchParams(
+  window.location.hash.substring(1)
+).get("key");
+
+if (urlKey) {
+  verbinden(urlKey);
+} else {
+  starten();
 }
-starten();
 
 </script>
 
