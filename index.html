@@ -2,6 +2,7 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
+
 <meta charset="UTF-8">
 <meta name="viewport"
       content="width=device-width, initial-scale=1.0">
@@ -15,13 +16,15 @@
 
 <style>
 
+/* GRUNDDESIGN */
+
 * {
   box-sizing: border-box;
 }
 
 body {
   margin: 0;
-  padding: 18px;
+  padding: 14px;
   background: #eef5ff;
   font-family: Arial, sans-serif;
   text-align: center;
@@ -50,13 +53,19 @@ h2 {
 button {
   width: 100%;
   border: none;
-  border-radius: 18px;
-  padding: 20px 12px;
-  margin: 8px 0;
+  border-radius: 16px;
+  padding: 17px 12px;
+  margin: 6px 0;
   font-size: 22px;
   font-weight: bold;
   color: white;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:active {
+  transform: scale(0.97);
 }
 
 button:disabled {
@@ -81,14 +90,18 @@ button small {
 .grau {
   background: #64748b;
   font-size: 17px;
-  padding: 14px;
+  padding: 13px;
+}
+
+.orange {
+  background: #d97706;
 }
 
 .karte {
   background: white;
   border-radius: 20px;
-  padding: 18px;
-  margin: 14px 0;
+  padding: 14px;
+  margin: 10px 0;
   box-shadow: 0 4px 15px #00000012;
 }
 
@@ -101,47 +114,68 @@ input {
   text-align: center;
 }
 
+
+/* KOPFZEILE UND STOPPUHR */
+
 .kopfzeile {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 20px;
+  gap: 8px;
+  font-size: 19px;
   font-weight: bold;
+}
+
+.zeitbereich {
+  display: flex;
+  align-items: center;
   gap: 10px;
 }
 
 #trainingszeit {
-  font-size: 25px;
+  font-size: 24px;
   font-variant-numeric: tabular-nums;
 }
 
+.pauseTaste {
+  width: 52px;
+  height: 48px;
+  padding: 5px;
+  margin: 0;
+  background: #64748b;
+  font-size: 25px;
+}
+
+
+/* STATISTIK */
+
 .grosseZahl {
-  font-size: 52px;
+  font-size: 46px;
   font-weight: bold;
   color: #16a34a;
 }
 
 .zaehler {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  margin-top: 16px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 12px;
 }
 
 .zaehler div {
-  padding: 10px 2px;
+  padding: 8px 2px;
   background: #f5f8fc;
   border-radius: 12px;
 }
 
 .zaehler strong {
   display: block;
-  font-size: 30px;
-  margin-bottom: 5px;
+  font-size: 27px;
+  margin-bottom: 4px;
 }
 
 .zaehler span {
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .farbe1 {
@@ -156,15 +190,22 @@ input {
   color: #2563eb;
 }
 
+.farbe4 {
+  color: #9333ea;
+}
+
+
+/* RECHENAUFGABEN */
+
 #rechenart {
   color: #64748b;
-  font-size: 17px;
+  font-size: 16px;
 }
 
 #rechenaufgabe {
   font-size: clamp(32px, 7vw, 48px);
   font-weight: bold;
-  margin: 20px 0;
+  margin: 12px 0;
 }
 
 .eingaben {
@@ -174,32 +215,82 @@ input {
 }
 
 .eingabefeld {
-  width: 140px;
+  width: 145px;
 }
 
 .eingabefeld label {
   display: block;
-  margin-bottom: 8px;
-  font-size: 17px;
+  margin-bottom: 6px;
+  font-size: 16px;
 }
 
 .eingabefeld input {
   font-size: 32px;
   font-weight: bold;
-  padding: 12px 5px;
+  padding: 10px 4px;
+  background: #ffffff;
+  color: #203050;
+  cursor: pointer;
+  caret-color: transparent;
+}
+
+.eingabefeld input.aktivFeld {
+  border: 3px solid #2563eb;
+  background: #eff6ff;
+  box-shadow: 0 0 0 3px #2563eb20;
+}
+
+
+/* EIGENER ZAHLENBLOCK */
+
+.zahlenblock {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  max-width: 480px;
+  margin: 12px auto;
+}
+
+.zahlenblock button {
+  background: #e5edf8;
+  color: #203050;
+  font-size: 30px;
+  height: 64px;
+  padding: 8px;
+  margin: 0;
+  border-radius: 12px;
+  box-shadow: 0 3px 0 #c6d4e7;
+}
+
+.zahlenblock button:active {
+  background: #c9dcfa;
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+.zahlenblock .korrektur {
+  background: #d8e2f0;
+  color: #475569;
 }
 
 #feedback {
-  min-height: 28px;
-  font-size: 20px;
+  min-height: 26px;
+  font-size: 19px;
   font-weight: bold;
-  margin: 15px 0 5px;
+  margin: 10px 0 4px;
 }
+
+#pruefen {
+  max-width: 480px;
+}
+
+
+/* TAGESFORTSCHRITT */
 
 .balkenHintergrund {
   background: #dce8df;
   border-radius: 20px;
-  height: 18px;
+  height: 16px;
   overflow: hidden;
   margin: 10px 0;
 }
@@ -217,6 +308,80 @@ input {
   color: #16a34a;
 }
 
+
+/* PAUSENBILDSCHIRM */
+
+#pausenseite {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: #14243c;
+  color: white;
+  overflow-y: auto;
+  padding: 25px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pausenInhalt {
+  width: 100%;
+  max-width: 420px;
+}
+
+.pausenLogo {
+  width: 140px;
+  border-radius: 30px;
+  opacity: 0.9;
+}
+
+.pauseSymbol {
+  font-size: 48px;
+  margin: 15px 0;
+}
+
+#pausenzeit {
+  font-size: 56px;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+  margin: 25px 0 8px;
+}
+
+.pausenText {
+  color: #b9cce6;
+  margin-bottom: 30px;
+}
+
+
+/* EIGENER BESTÄTIGUNGSDIALOG */
+
+.dialogHintergrund {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background: #14243cdd;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+}
+
+.dialog {
+  width: 100%;
+  max-width: 400px;
+  background: white;
+  border-radius: 24px;
+  padding: 25px;
+  box-shadow: 0 10px 40px #00000040;
+}
+
+.dialog p {
+  line-height: 1.5;
+}
+
+
+/* ABSCHLUSS */
+
 #abschlussQuote {
   font-size: 38px;
   font-weight: bold;
@@ -231,6 +396,53 @@ input {
   display: none !important;
 }
 
+
+/* KOMPAKTE DARSTELLUNG */
+
+@media (max-height: 750px) {
+
+  body {
+    padding: 8px;
+  }
+
+  .karte {
+    padding: 10px;
+    margin: 7px 0;
+  }
+
+  .zahlenblock button {
+    height: 48px;
+    font-size: 26px;
+  }
+
+  .zahlenblock {
+    gap: 6px;
+    margin: 8px auto;
+  }
+
+  .grosseZahl {
+    font-size: 36px;
+  }
+
+  .zaehler {
+    margin-top: 6px;
+  }
+
+  .zaehler strong {
+    font-size: 23px;
+  }
+
+  #rechenaufgabe {
+    margin: 8px 0;
+  }
+
+  #feedback {
+    font-size: 17px;
+    margin: 6px 0;
+  }
+
+}
+
 </style>
 </head>
 
@@ -238,11 +450,13 @@ input {
 
 <div class="container">
 
+
   <!-- ANMELDUNG -->
 
   <section id="anmeldung" hidden>
 
-    <img src="icon.png" class="logo"
+    <img src="icon.png"
+         class="logo"
          alt="Mathetrainer">
 
     <h1>Mathetrainer</h1>
@@ -278,7 +492,8 @@ input {
 
   <section id="startseite" hidden>
 
-    <img src="icon.png" class="logo"
+    <img src="icon.png"
+         class="logo"
          alt="Mathetrainer">
 
     <h1>Mathetrainer</h1>
@@ -307,38 +522,61 @@ input {
   <section id="trainingsseite" hidden>
 
     <div class="kopfzeile">
+
       <span id="trainingTitel">
         Freies Training
       </span>
 
-      <span>
-        ⏱ <span id="trainingszeit">00:00</span>
-      </span>
+      <div class="zeitbereich">
+
+        <span>
+          ⏱ <span id="trainingszeit">00:00</span>
+        </span>
+
+        <button class="pauseTaste"
+                aria-label="Training pausieren"
+                onclick="Training.pauseAktivieren()">
+          ⏸
+        </button>
+
+      </div>
+
     </div>
+
+
+    <!-- LIVE-STATISTIK -->
 
     <div class="karte">
 
-      <div id="geloest" class="grosseZahl">
-        0
-      </div>
+      <div id="geloest"
+           class="grosseZahl">0</div>
 
       <div>Gelöste Aufgaben</div>
 
       <div class="zaehler">
 
         <div>
-          <strong id="erster" class="farbe1">0</strong>
+          <strong id="erster"
+                  class="farbe1">0</strong>
           <span>1. Versuch</span>
         </div>
 
         <div>
-          <strong id="zweiter" class="farbe2">0</strong>
+          <strong id="zweiter"
+                  class="farbe2">0</strong>
           <span>2. Versuch</span>
         </div>
 
         <div>
-          <strong id="dritter" class="farbe3">0</strong>
-          <span>3+ Versuche</span>
+          <strong id="dritter"
+                  class="farbe3">0</strong>
+          <span>3. Versuch</span>
+        </div>
+
+        <div>
+          <strong id="hilfe"
+                  class="farbe4">0</strong>
+          <span>Mit Hilfe</span>
         </div>
 
       </div>
@@ -355,6 +593,9 @@ input {
 
     </div>
 
+
+    <!-- RECHENAUFGABE -->
+
     <div class="karte">
 
       <div id="rechenart"></div>
@@ -365,39 +606,81 @@ input {
 
         <div class="eingabefeld">
 
-          <label for="antwort">Ergebnis</label>
+          <label for="antwort">
+            Ergebnis
+          </label>
 
           <input id="antwort"
                  type="text"
-                 inputmode="numeric"
-                 pattern="[0-9]*"
-                 autocomplete="off"
-                 placeholder="?">
+                 inputmode="none"
+                 readonly
+                 placeholder="?"
+                 onclick="Training.feldWaehlen('antwort')">
 
         </div>
 
         <div class="eingabefeld"
              id="restbereich" hidden>
 
-          <label for="rest">Rest</label>
+          <label for="rest">
+            Rest
+          </label>
 
           <input id="rest"
                  type="text"
-                 inputmode="numeric"
-                 pattern="[0-9]*"
-                 autocomplete="off"
-                 placeholder="?">
+                 inputmode="none"
+                 readonly
+                 placeholder="?"
+                 onclick="Training.feldWaehlen('rest')">
 
         </div>
 
       </div>
 
-      <div id="feedback"></div>
+      <div id="feedback"
+           aria-live="polite"></div>
+
+
+      <!-- ZAHLENBLOCK -->
+
+      <div id="zahlenblock"
+           class="zahlenblock">
+
+        <button onclick="Training.ziffer(1)">1</button>
+        <button onclick="Training.ziffer(2)">2</button>
+        <button onclick="Training.ziffer(3)">3</button>
+
+        <button onclick="Training.ziffer(4)">4</button>
+        <button onclick="Training.ziffer(5)">5</button>
+        <button onclick="Training.ziffer(6)">6</button>
+
+        <button onclick="Training.ziffer(7)">7</button>
+        <button onclick="Training.ziffer(8)">8</button>
+        <button onclick="Training.ziffer(9)">9</button>
+
+        <button class="korrektur"
+                aria-label="Eingabefeld leeren"
+                onclick="Training.feldLeeren()">
+          C
+        </button>
+
+        <button onclick="Training.ziffer(0)">0</button>
+
+        <button class="korrektur"
+                aria-label="Letzte Ziffer löschen"
+                onclick="Training.loeschen()">
+          ⌫
+        </button>
+
+      </div>
+
+
+      <!-- HAUPTTASTE -->
 
       <button id="pruefen"
               class="blau"
-              onclick="Training.pruefen()">
-        Überprüfen
+              onclick="Training.hauptTaste()">
+        Überprüfen ✓
       </button>
 
     </div>
@@ -410,11 +693,93 @@ input {
   </section>
 
 
+  <!-- PAUSENBILDSCHIRM -->
+
+  <section id="pausenseite" hidden>
+
+    <div class="pausenInhalt">
+
+      <img src="icon.png"
+           class="pausenLogo"
+           alt="Mathetrainer">
+
+      <div class="pauseSymbol">
+        💤
+      </div>
+
+      <h1>Kleine Pause!</h1>
+
+      <p>Dein Training wartet auf dich.</p>
+
+      <div id="pausenzeit">
+        00:00
+      </div>
+
+      <div class="pausenText">
+        Stoppuhr angehalten
+      </div>
+
+      <button class="gruen"
+              onclick="Training.pauseBeenden()">
+        ▶ Weiter trainieren
+      </button>
+
+      <button class="grau"
+              onclick="trainingBeenden()">
+        Training beenden
+      </button>
+
+    </div>
+
+  </section>
+
+
+  <!-- BESTÄTIGUNGSDIALOG -->
+
+  <div id="beendenDialog"
+       class="dialogHintergrund"
+       role="dialog"
+       aria-modal="true"
+       aria-labelledby="dialogTitel"
+       hidden>
+
+    <div class="dialog">
+
+      <img src="icon.png"
+           class="logo"
+           alt="Mathetrainer"
+           style="width:90px">
+
+      <h2 id="dialogTitel">
+        Training beenden?
+      </h2>
+
+      <p>
+        Möchtest du dein Training wirklich
+        beenden oder noch weiter üben?
+      </p>
+
+      <button class="gruen"
+              onclick="beendenAbbrechen()">
+        ▶ Weiter üben
+      </button>
+
+      <button class="grau"
+              onclick="beendenBestaetigen()">
+        Training beenden
+      </button>
+
+    </div>
+
+  </div>
+
+
   <!-- ABSCHLUSSSEITE -->
 
   <section id="abschlussseite" hidden>
 
-    <img src="icon.png" class="logo"
+    <img src="icon.png"
+         class="logo"
          alt="Mathetrainer">
 
     <h1 id="abschlussTitel"></h1>
@@ -424,7 +789,7 @@ input {
       <div id="abschlussAnzahl"
            class="grosseZahl">0</div>
 
-      <div>Gelöste Aufgaben</div>
+      <div>Selbstständig gelöste Aufgaben</div>
 
       <h3>
         ⏱ Trainingszeit:
@@ -448,7 +813,13 @@ input {
         <div>
           <strong id="abschlussDritter"
                   class="farbe3">0</strong>
-          <span>3+ Versuche</span>
+          <span>3. Versuch</span>
+        </div>
+
+        <div>
+          <strong id="abschlussHilfe"
+                  class="farbe4">0</strong>
+          <span>Mit Hilfe</span>
         </div>
 
       </div>
@@ -476,7 +847,7 @@ input {
 <!-- MODULE EINBINDEN -->
 
 <script src="mathe.js"></script>
-<script src="training.js"></script>
+<script src="training.js?v=1.1"></script>
 
 <script>
 
@@ -485,11 +856,16 @@ const API =
 
 let einstellungen = {};
 let zugang = "";
+let vorherPausiert = false;
+let dialogUnterbrochen = false;
 
+
+// MELDUNGEN
 
 function meldung(text, farbe) {
 
-  const feld = document.getElementById("meldung");
+  const feld =
+    document.getElementById("meldung");
 
   feld.textContent = text;
   feld.style.color = farbe || "#203050";
@@ -498,12 +874,15 @@ function meldung(text, farbe) {
 }
 
 
+// SEITENVERWALTUNG
+
 function seiteAnzeigen(name) {
 
   const seiten = [
     "anmeldung",
     "startseite",
     "trainingsseite",
+    "pausenseite",
     "abschlussseite"
   ];
 
@@ -514,8 +893,10 @@ function seiteAnzeigen(name) {
 
   });
 
-}
+  document.getElementById("beendenDialog")
+    .hidden = true;
 
+}
 
 function anmeldungAnzeigen() {
 
@@ -523,6 +904,8 @@ function anmeldungAnzeigen() {
 
 }
 
+
+// VERBINDUNG ZU GOOGLE SHEETS
 
 async function verbinden(gespeichert) {
 
@@ -543,9 +926,12 @@ async function verbinden(gespeichert) {
   try {
 
     const antwort = await fetch(
+
       API + "?schluessel=" +
       encodeURIComponent(key),
+
       { cache: "no-store" }
+
     );
 
     const daten = await antwort.json();
@@ -553,7 +939,12 @@ async function verbinden(gespeichert) {
     if (daten.status !== "OK") {
 
       anmeldungAnzeigen();
-      meldung("Zugangsschlüssel ungültig.", "red");
+
+      meldung(
+        "Zugangsschlüssel ungültig.",
+        "red"
+      );
+
       return;
 
     }
@@ -563,7 +954,10 @@ async function verbinden(gespeichert) {
 
     try {
 
-      localStorage.setItem("mathetrainer_key", key);
+      localStorage.setItem(
+        "mathetrainer_key",
+        key
+      );
 
       document.cookie =
         "mathetrainer_key=" +
@@ -572,12 +966,15 @@ async function verbinden(gespeichert) {
 
     } catch (e) {}
 
-    document.getElementById("schluessel").value = "";
+    document.getElementById("schluessel")
+      .value = "";
 
-    document.getElementById("zieltext").textContent =
-      daten.tagesziel + " Aufgaben";
+    document.getElementById("zieltext")
+      .textContent =
+        daten.tagesziel + " Aufgaben";
 
     meldung("");
+
     seiteAnzeigen("startseite");
 
   } catch (fehler) {
@@ -594,12 +991,16 @@ async function verbinden(gespeichert) {
 }
 
 
+// TRAINING STARTEN
+
 function training(modus) {
 
   if (modus === "tag") {
 
     const aktiv = Mathe.rechenarten.some(
+
       art => einstellungen[art] === true
+
     );
 
     if (!aktiv) {
@@ -627,7 +1028,10 @@ function training(modus) {
 
   try {
 
-    Training.starten(modus, einstellungen);
+    Training.starten(
+      modus,
+      einstellungen
+    );
 
   } catch (fehler) {
 
@@ -635,6 +1039,7 @@ function training(modus) {
     Training.beendenTimer();
 
     seiteAnzeigen("startseite");
+
     meldung(fehler.message, "red");
 
   }
@@ -642,60 +1047,123 @@ function training(modus) {
 }
 
 
+// EIGENER BESTÄTIGUNGSDIALOG
+
 function trainingBeenden() {
 
-  if (confirm("Möchtest du das Training beenden?")) {
+  if (!Training.aktiv) return;
 
-    Training.beenden();
+  vorherPausiert = Training.pausiert;
+  dialogUnterbrochen = false;
+
+  if (!Training.pausiert) {
+
+    Training.pauseAktivieren();
+
+  }
+
+  document.getElementById("beendenDialog")
+    .hidden = false;
+
+}
+
+function beendenAbbrechen() {
+
+  document.getElementById("beendenDialog")
+    .hidden = true;
+
+  if (!vorherPausiert &&
+      !dialogUnterbrochen) {
+
+    Training.pauseBeenden();
 
   }
 
 }
 
+function beendenBestaetigen() {
+
+  document.getElementById("beendenDialog")
+    .hidden = true;
+
+  Training.beenden();
+
+}
+
+document.addEventListener(
+  "visibilitychange",
+  () => {
+
+    if (
+      document.hidden &&
+      !document.getElementById("beendenDialog").hidden
+    ) {
+
+      dialogUnterbrochen = true;
+
+    }
+
+  }
+);
+
+
+// ZURÜCK ZUR STARTSEITE
 
 function zurStartseite() {
 
   meldung("");
+
   seiteAnzeigen("startseite");
 
 }
 
 
-// ENTER-TASTE UNTERSTÜTZEN
+// PHYSISCHE TASTATUR AM MAC
 
-document.getElementById("antwort")
-  .addEventListener("keydown", event => {
+document.addEventListener("keydown", event => {
 
-    if (event.key === "Enter") {
+  if (
+    !Training.aktiv ||
+    Training.pausiert
+  ) return;
 
-      event.preventDefault();
+  if (/^[0-9]$/.test(event.key)) {
 
-      if (!document.getElementById("restbereich").hidden) {
+    event.preventDefault();
 
-        document.getElementById("rest").focus();
+    Training.ziffer(event.key);
 
-      } else {
+  } else if (event.key === "Backspace") {
 
-        Training.pruefen();
+    event.preventDefault();
 
-      }
+    Training.loeschen();
+
+  } else if (event.key === "Delete") {
+
+    event.preventDefault();
+
+    Training.feldLeeren();
+
+  } else if (event.key === "Enter") {
+
+    event.preventDefault();
+
+    if (!event.repeat) {
+
+      Training.hauptTaste();
 
     }
 
-  });
+  } else if (event.key === "Escape") {
 
+    event.preventDefault();
 
-document.getElementById("rest")
-  .addEventListener("keydown", event => {
+    Training.pauseAktivieren();
 
-    if (event.key === "Enter") {
+  }
 
-      event.preventDefault();
-      Training.pruefen();
-
-    }
-
-  });
+});
 
 
 // AUTOMATISCHE ANMELDUNG
@@ -703,7 +1171,9 @@ document.getElementById("rest")
 function starten() {
 
   const urlKey = new URLSearchParams(
+
     window.location.hash.substring(1)
+
   ).get("key");
 
   if (urlKey) {
@@ -717,7 +1187,9 @@ function starten() {
 
   try {
 
-    key = localStorage.getItem("mathetrainer_key");
+    key = localStorage.getItem(
+      "mathetrainer_key"
+    );
 
   } catch (e) {}
 
@@ -734,7 +1206,11 @@ function starten() {
       if (cookie) {
 
         key = decodeURIComponent(
-          cookie.substring("mathetrainer_key=".length)
+
+          cookie.substring(
+            "mathetrainer_key=".length
+          )
+
         );
 
       }
