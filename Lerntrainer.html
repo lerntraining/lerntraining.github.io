@@ -7,7 +7,6 @@
 <meta name="viewport"
       content="width=device-width, initial-scale=1.0">
 
-
 <title>Lerntrainer</title>
 
 <link rel="icon" type="image/png" href="lerntrainer.png">
@@ -21,10 +20,11 @@
 <meta name="application-name" content="Lerntrainer">
 <meta name="apple-mobile-web-app-title" content="Lerntrainer">
 <meta name="theme-color" content="#14243c">
+
 <style>
 
 /* ========================================
-   PIRATENDESIGN – VERSION 1.2
+   PIRATENDESIGN – VERSION 1.3
    ======================================== */
 
 :root {
@@ -47,13 +47,12 @@ body {
   margin: 0;
   padding: 14px;
   min-height: 100vh;
-  background:
-    radial-gradient(
-      ellipse at top,
-      #2789a5 0%,
-      #17445f 45%,
-      #101e32 100%
-    );
+  background: radial-gradient(
+    ellipse at top,
+    #2789a5 0%,
+    #17445f 45%,
+    #101e32 100%
+  );
   background-attachment: fixed;
   font-family: Arial, sans-serif;
   text-align: center;
@@ -117,6 +116,7 @@ button:active {
 
 button:disabled {
   opacity: 0.5;
+  cursor: default;
 }
 
 button small {
@@ -227,6 +227,42 @@ input {
   color: #ffe3a0;
   text-shadow: 0 2px 4px #00000060;
   margin: 22px 0 12px;
+}
+
+
+/* ========================================
+   GOLDMÜNZE
+   ======================================== */
+
+.goldMuenze {
+  display: inline-flex;
+  width: 25px;
+  height: 25px;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  border-radius: 50%;
+  border: 2px solid #b77912;
+  background: linear-gradient(
+    135deg,
+    #fff4a8,
+    #ffc83d 50%,
+    #d99819
+  );
+  box-shadow:
+    inset 0 0 0 2px #ffe78a,
+    0 2px 3px #00000040;
+  color: #94600c;
+  font-size: 16px;
+  font-weight: 900;
+  text-shadow: none;
+}
+
+.goldMuenzeGross {
+  width: 48px;
+  height: 48px;
+  font-size: 29px;
+  border-width: 3px;
 }
 
 
@@ -422,6 +458,67 @@ input {
   margin-top: 18px;
 }
 
+.missionsKarte {
+  background: linear-gradient(
+    #243d59,
+    #14243c
+  );
+  border: 2px solid #cfa449;
+  border-radius: 20px;
+  color: white;
+  padding: 14px;
+  margin: 12px 0;
+}
+
+.missionsTitel {
+  color: #ffe4a3;
+  font-size: 20px;
+  font-weight: bold;
+}
+
+.missionsZahl {
+  font-size: 30px;
+  font-weight: bold;
+  color: var(--gold);
+  margin: 10px 0;
+}
+
+.missionsBalken {
+  height: 14px;
+  border-radius: 20px;
+  background: #091525;
+  overflow: hidden;
+  margin: 10px 0;
+}
+
+.missionsFuellung {
+  height: 100%;
+  width: 0%;
+  border-radius: 20px;
+  background: linear-gradient(
+    90deg,
+    #d99a16,
+    #ffda59
+  );
+  transition: width 0.3s;
+}
+
+.missionsText {
+  font-size: 15px;
+  color: #d3e2ef;
+  margin: 8px 0;
+}
+
+#tagesTaste.erledigt {
+  background: linear-gradient(
+    #35b957,
+    #16733a
+  );
+  color: white;
+  opacity: 1;
+  box-shadow: none;
+}
+
 
 /* ========================================
    KOPFZEILE UND STOPPUHR
@@ -510,6 +607,26 @@ input {
 
 .farbe4 {
   color: #9333ea;
+}
+
+.trainingGoldZeile {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  background: #ffe8ac;
+  border: 1px solid #d5b77b;
+  border-radius: 12px;
+  padding: 9px 12px;
+  margin-top: 12px;
+  color: #79500e;
+  font-size: 15px;
+  font-weight: bold;
+}
+
+.trainingGoldWert {
+  font-size: 21px;
+  white-space: nowrap;
 }
 
 
@@ -617,8 +734,18 @@ input {
 
 
 /* ========================================
-   TAGESFORTSCHRITT
+   FORTSCHRITTSBALKEN
    ======================================== */
+
+#fortschritt {
+  margin-top: 12px;
+}
+
+#fortschrittTitel {
+  color: #79500e;
+  font-size: 15px;
+  font-weight: bold;
+}
 
 .balkenHintergrund {
   background: #e2d4b8;
@@ -643,6 +770,12 @@ input {
 #fortschrittText {
   font-weight: bold;
   color: #896015;
+}
+
+#fortschrittHinweis {
+  font-size: 13px;
+  color: #79500e;
+  margin-top: 5px;
 }
 
 
@@ -749,6 +882,37 @@ input {
   color: #15803d;
 }
 
+.schatzKarte {
+  background: linear-gradient(
+    #243d59,
+    #14243c
+  );
+  border: 3px solid var(--gold);
+  border-radius: 20px;
+  padding: 20px;
+  margin: 12px 0;
+  color: #ffe4a3;
+  box-shadow: 0 5px 15px #00000030;
+}
+
+.schatzKarte h2 {
+  margin: 10px 0;
+}
+
+.schatzGold {
+  color: var(--gold);
+  font-size: 46px;
+  font-weight: bold;
+  margin: 12px 0;
+}
+
+.schatzGesamt {
+  border-top: 1px solid #b68b36;
+  margin-top: 15px;
+  padding-top: 15px;
+  font-size: 18px;
+}
+
 #meldung {
   overflow-wrap: anywhere;
   background: var(--pergament);
@@ -814,6 +978,20 @@ input {
   #pausenzeit {
     font-size: 42px;
     margin: 8px 0;
+  }
+
+  .trainingGoldZeile {
+    padding: 5px 9px;
+    margin-top: 6px;
+  }
+
+  #fortschritt {
+    margin-top: 7px;
+  }
+
+  .balkenHintergrund {
+    margin: 6px 0;
+    height: 12px;
   }
 
 }
@@ -939,7 +1117,11 @@ input {
         </div>
 
         <div class="goldAnzeige">
-          🪙 <span id="goldStand">0</span>
+
+          <span class="goldMuenze">★</span>
+
+          <span id="goldStand">0</span>
+
         </div>
 
       </div>
@@ -965,7 +1147,7 @@ input {
       </div>
 
       <p class="goldHinweis">
-        Belohnungssystem – demnächst verfügbar
+        Sammle Gold und steige im Piratenrang auf!
       </p>
 
     </div>
@@ -989,7 +1171,7 @@ input {
 
           🧮 Mathematik
 
-          <small>
+          <small id="fachStatus">
             Bereit für deine nächste Mission?
           </small>
 
@@ -1000,7 +1182,7 @@ input {
     </div>
 
     <div class="versionsText">
-      Lerntrainer · Version 1.2
+      Lerntrainer · Version 1.3
     </div>
 
   </section>
@@ -1026,35 +1208,107 @@ input {
         Welche Mission möchtest du starten?
       </p>
 
+      <div class="goldAnzeige">
+
+        <span class="goldMuenze">★</span>
+
+        <span id="matheGoldStand">0</span> Gold
+
+      </div>
+
     </div>
 
-    <button class="blau menuTaste"
-            onclick="training('frei')">
 
-      🧮 Üben
+    <!-- FREIES ÜBEN -->
 
-      <small>
-        Trainiere ohne Limit!
-      </small>
+    <div class="missionsKarte">
 
-      <small>
-        Ohne Goldbelohnung
-      </small>
+      <div class="missionsTitel">
+        Dein nächster Bonus-Schatz
+      </div>
 
-    </button>
+      <div id="menuUebungsZahl"
+           class="missionsZahl">
+        0 / 25
+      </div>
 
-    <button class="orange menuTaste"
-            onclick="training('tag')">
+      <div class="missionsBalken">
 
-      🎯 Tagestraining
+        <div id="menuUebungsBalken"
+             class="missionsFuellung">
+        </div>
 
-      <small id="zieltext"></small>
+      </div>
 
-      <small>
+      <div id="menuUebungsHinweis"
+           class="missionsText">
+        Noch 25 Aufgaben für 25 Gold!
+      </div>
+
+      <button id="uebungsTaste"
+              class="blau menuTaste"
+              onclick="training('frei')">
+
+        🧮 Üben
+
+        <small>
+          Trainiere ohne Limit!
+        </small>
+
+        <small id="uebungsBelohnung">
+          25 Aufgaben = 25 Gold
+        </small>
+
+      </button>
+
+    </div>
+
+
+    <!-- TAGESTRAINING -->
+
+    <div class="missionsKarte">
+
+      <div class="missionsTitel">
         Deine tägliche Mission
-      </small>
+      </div>
 
-    </button>
+      <div id="menuTagesZahl"
+           class="missionsZahl">
+        0 / 30
+      </div>
+
+      <div class="missionsBalken">
+
+        <div id="menuTagesBalken"
+             class="missionsFuellung">
+        </div>
+
+      </div>
+
+      <div id="menuTagesHinweis"
+           class="missionsText">
+        Noch 30 Aufgaben bis zum Tagesziel
+      </div>
+
+      <button id="tagesTaste"
+              class="orange menuTaste"
+              onclick="training('tag')">
+
+        <span id="tagesTasteText">
+          🎯 Tagestraining
+        </span>
+
+        <small id="zieltext">
+          30 Aufgaben
+        </small>
+
+        <small id="tagesBelohnung">
+          Sammle Gold für deine Schatzkammer!
+        </small>
+
+      </button>
+
+    </div>
 
     <button class="grau zurueckTaste"
             onclick="zurFaecherseite()">
@@ -1130,13 +1384,39 @@ input {
 
       </div>
 
+
+      <!-- VERDIENTES GOLD -->
+
+      <div class="trainingGoldZeile">
+
+        <span>In dieser Mission verdient</span>
+
+        <span class="trainingGoldWert">
+
+          <span class="goldMuenze">★</span>
+
+          <span id="trainingGold">0</span>
+
+        </span>
+
+      </div>
+
+
+      <!-- FORTSCHRITT -->
+
       <div id="fortschritt" hidden>
 
+        <div id="fortschrittTitel"></div>
+
         <div class="balkenHintergrund">
+
           <div id="balken"></div>
+
         </div>
 
         <div id="fortschrittText"></div>
+
+        <div id="fortschrittHinweis"></div>
 
       </div>
 
@@ -1308,6 +1588,11 @@ input {
         beenden oder noch weiterrechnen?
       </p>
 
+      <p>
+        Dein gespeicherter Fortschritt
+        und dein Gold bleiben erhalten.
+      </p>
+
       <button class="gruen"
               onclick="beendenAbbrechen()">
         ▶ Weiterrechnen
@@ -1334,6 +1619,45 @@ input {
          alt="Pirat mit Schatztruhe">
 
     <h1 id="abschlussTitel"></h1>
+
+
+    <!-- GOLD-BELOHNUNG -->
+
+    <div class="schatzKarte">
+
+      <span class="goldMuenze goldMuenzeGross">
+        ★
+      </span>
+
+      <h2>Deine Beute</h2>
+
+      <div class="schatzGold">
+
+        +<span id="abschlussGold">0</span> Gold
+
+      </div>
+
+      <div>
+        In dieser Mission verdient
+      </div>
+
+      <div class="schatzGesamt">
+
+        Deine Schatzkammer:
+
+        <strong>
+
+          <span id="abschlussGoldGesamt">0</span>
+          Gold
+
+        </strong>
+
+      </div>
+
+    </div>
+
+
+    <!-- TRAININGSSTATISTIK -->
 
     <div class="karte">
 
@@ -1405,7 +1729,7 @@ input {
      ==================================== -->
 
 <script src="mathe.js"></script>
-<script src="training.js?v=1.1"></script>
+<script src="training.js?v=1.3"></script>
 
 <script>
 
@@ -1414,13 +1738,18 @@ const API =
 
 let einstellungen = {};
 let zugang = "";
+let serverStand = null;
+let goldGesamt = 0;
+
 let vorherPausiert = false;
 let dialogUnterbrochen = false;
+let verbindet = false;
+let trainingStartet = false;
+let menuAktualisiert = false;
 
 
 /* =====================================
    PIRATENRÄNGE
-   VORBEREITUNG FÜR DAS GOLDSYSTEM
    ===================================== */
 
 const PiratenRaenge = [
@@ -1470,9 +1799,18 @@ const PiratenRaenge = [
 ];
 
 
-// VORERST NUR ANZEIGE, KEINE GUTSCHRIFT
+function textSetzen(id, text) {
 
-let goldGesamt = 0;
+  const feld =
+    document.getElementById(id);
+
+  if (feld) {
+
+    feld.textContent = text;
+
+  }
+
+}
 
 
 function piratenProfilAktualisieren() {
@@ -1494,17 +1832,35 @@ function piratenProfilAktualisieren() {
   const naechster =
     PiratenRaenge[rangIndex + 1];
 
-  document.getElementById("goldStand")
-    .textContent =
-      goldGesamt.toLocaleString("de-DE");
+  textSetzen(
 
-  document.getElementById("rangSymbol")
-    .textContent = rang.symbol;
+    "goldStand",
 
-  document.getElementById("piratenRang")
-    .textContent =
-      "Rang " + (rangIndex + 1) +
-      " – " + rang.name;
+    goldGesamt.toLocaleString("de-DE")
+
+  );
+
+  textSetzen(
+
+    "matheGoldStand",
+
+    goldGesamt.toLocaleString("de-DE")
+
+  );
+
+  textSetzen(
+    "rangSymbol",
+    rang.symbol
+  );
+
+  textSetzen(
+
+    "piratenRang",
+
+    "Rang " + (rangIndex + 1) +
+    " – " + rang.name
+
+  );
 
   if (naechster) {
 
@@ -1526,28 +1882,291 @@ function piratenProfilAktualisieren() {
     document.getElementById("rangBalken")
       .style.width = prozent + "%";
 
-    document.getElementById("naechsterRang")
-      .textContent =
-        "Nächster Rang: " + naechster.name;
+    textSetzen(
 
-    document.getElementById("rangFortschritt")
-      .textContent =
-        goldGesamt.toLocaleString("de-DE") +
-        " / " +
-        naechster.gold.toLocaleString("de-DE");
+      "naechsterRang",
+
+      "Nächster Rang: " + naechster.name
+
+    );
+
+    textSetzen(
+
+      "rangFortschritt",
+
+      goldGesamt.toLocaleString("de-DE") +
+      " / " +
+      naechster.gold.toLocaleString("de-DE")
+
+    );
 
   } else {
 
     document.getElementById("rangBalken")
       .style.width = "100%";
 
-    document.getElementById("naechsterRang")
-      .textContent = "Höchster Rang erreicht!";
+    textSetzen(
 
-    document.getElementById("rangFortschritt")
-      .textContent = "100 %";
+      "naechsterRang",
+
+      "Höchster Rang erreicht!"
+
+    );
+
+    textSetzen(
+      "rangFortschritt",
+      "100 %"
+    );
 
   }
+
+}
+
+
+/* =====================================
+   SERVERSTAND UND GOLD ÜBERNEHMEN
+   ===================================== */
+
+function serverStandAktualisieren(stand) {
+
+  if (!stand) return;
+
+  serverStand = stand;
+
+  goldGesamt =
+    Number(stand.goldGesamt) || 0;
+
+  piratenProfilAktualisieren();
+
+  matheMenuAktualisieren();
+
+}
+
+
+/* =====================================
+   MATHEMATIK-MENÜ AKTUALISIEREN
+   ===================================== */
+
+function matheMenuAktualisieren() {
+
+  if (!serverStand) return;
+
+  const ziel = Math.max(
+
+    1,
+    Number(serverStand.tagesziel) || 30
+
+  );
+
+  const fortschritt =
+    Number(serverStand.tagesfortschritt) || 0;
+
+  const abgeschlossen =
+    serverStand.tageszielAbgeschlossen === true;
+
+  const uebungsziel = Math.max(
+
+    1,
+    Number(serverStand.uebungsziel) || 25
+
+  );
+
+  const uebungsfortschritt =
+    Number(serverStand.uebungsfortschritt) || 0;
+
+  const bonus =
+    Number(serverStand.uebungsbonus) || 0;
+
+
+  // TAGESTRAINING
+
+  textSetzen(
+
+    "menuTagesZahl",
+
+    fortschritt + " / " + ziel
+
+  );
+
+  document.getElementById("menuTagesBalken")
+    .style.width = Math.min(
+
+      100,
+      fortschritt / ziel * 100
+
+    ) + "%";
+
+  const tagesTaste =
+    document.getElementById("tagesTaste");
+
+  const uebungsTaste =
+    document.getElementById("uebungsTaste");
+
+  tagesTaste.disabled =
+    abgeschlossen ||
+    trainingStartet ||
+    menuAktualisiert;
+
+  uebungsTaste.disabled =
+    trainingStartet ||
+    menuAktualisiert;
+
+  tagesTaste.classList.toggle(
+    "erledigt",
+    abgeschlossen
+  );
+
+  if (abgeschlossen) {
+
+    textSetzen(
+
+      "tagesTasteText",
+
+      "✓ Tagestraining geschafft!"
+
+    );
+
+    textSetzen(
+
+      "zieltext",
+
+      fortschritt + " von " +
+      ziel + " Aufgaben gelöst"
+
+    );
+
+    textSetzen(
+
+      "menuTagesHinweis",
+
+      "Deine heutige Mission ist erfüllt!"
+
+    );
+
+    textSetzen(
+
+      "tagesBelohnung",
+
+      "Morgen wartet eine neue Mission!"
+
+    );
+
+    textSetzen(
+
+      "fachStatus",
+
+      "Tagesmission geschafft! ✓"
+
+    );
+
+  } else {
+
+    textSetzen(
+
+      "tagesTasteText",
+
+      fortschritt > 0
+        ? "▶ Training fortsetzen"
+        : "🎯 Tagestraining"
+
+    );
+
+    textSetzen(
+
+      "zieltext",
+
+      ziel + " Aufgaben"
+
+    );
+
+    textSetzen(
+
+      "menuTagesHinweis",
+
+      "Noch " +
+      Math.max(0, ziel - fortschritt) +
+      " Aufgaben bis zum Tagesziel"
+
+    );
+
+    const tagesbonus =
+      einstellungen.Gold_Tagesziel === undefined
+
+        ? 50
+
+        : Math.max(
+            0,
+            Number(einstellungen.Gold_Tagesziel) || 0
+          );
+
+    textSetzen(
+
+      "tagesBelohnung",
+
+      "+" + tagesbonus +
+      " Gold für das Tagesziel"
+
+    );
+
+    textSetzen(
+
+      "fachStatus",
+
+      "Tagesmission: " +
+      fortschritt + " / " + ziel
+
+    );
+
+  }
+
+
+  // FREIES ÜBEN
+
+  textSetzen(
+
+    "menuUebungsZahl",
+
+    uebungsfortschritt +
+    " / " +
+    uebungsziel
+
+  );
+
+  document.getElementById("menuUebungsBalken")
+    .style.width = Math.min(
+
+      100,
+
+      uebungsfortschritt /
+      uebungsziel * 100
+
+    ) + "%";
+
+  textSetzen(
+
+    "menuUebungsHinweis",
+
+    "Noch " +
+    Math.max(
+      0,
+      uebungsziel - uebungsfortschritt
+    ) +
+    " Aufgaben für " +
+    bonus +
+    " Gold!"
+
+  );
+
+  textSetzen(
+
+    "uebungsBelohnung",
+
+    uebungsziel +
+    " Aufgaben = " +
+    bonus +
+    " Gold"
+
+  );
 
 }
 
@@ -1575,12 +2194,14 @@ function meldung(text, farbe) {
 function seiteAnzeigen(name) {
 
   const seiten = [
+
     "anmeldung",
     "faecherseite",
     "startseite",
     "trainingsseite",
     "pausenseite",
     "abschlussseite"
+
   ];
 
   seiten.forEach(id => {
@@ -1597,11 +2218,13 @@ function seiteAnzeigen(name) {
 
 }
 
+
 function anmeldungAnzeigen() {
 
   seiteAnzeigen("anmeldung");
 
 }
+
 
 function zurFaecherseite() {
 
@@ -1611,17 +2234,95 @@ function zurFaecherseite() {
 
   seiteAnzeigen("faecherseite");
 
+  if (zugang) {
+
+    menuStandLaden();
+
+  }
+
 }
+
 
 function fachOeffnen(fach) {
 
   if (fach === "mathe") {
 
-    meldung("");
-
-    seiteAnzeigen("startseite");
+    zurStartseite();
 
   }
+
+}
+
+
+/* =====================================
+   SERVERDATEN LADEN
+   ===================================== */
+
+async function serverDatenLaden(key) {
+
+  const antwort = await fetch(
+
+    API +
+    "?schluessel=" +
+    encodeURIComponent(key) +
+    "&zeit=" +
+    Date.now(),
+
+    { cache: "no-store" }
+
+  );
+
+  if (!antwort.ok) {
+
+    throw new Error(
+      "Server nicht erreichbar."
+    );
+
+  }
+
+  const daten = await antwort.json();
+
+  if (daten.status === "VERWEIGERT") {
+
+    throw new Error(
+      "Zugangsschlüssel ungültig."
+    );
+
+  }
+
+  if (daten.status !== "OK") {
+
+    throw new Error(
+
+      daten.meldung ||
+      "Serverfehler."
+
+    );
+
+  }
+
+  if (
+    daten.version !== "1.3" ||
+    !daten.stand ||
+    !daten.stand.datum
+  ) {
+
+    throw new Error(
+
+      "Das Server-Update auf Version 1.3 fehlt."
+
+    );
+
+  }
+
+  einstellungen =
+    daten.einstellungen || {};
+
+  serverStandAktualisieren(
+    daten.stand
+  );
+
+  return daten;
 
 }
 
@@ -1632,7 +2333,10 @@ function fachOeffnen(fach) {
 
 async function verbinden(gespeichert) {
 
+  if (verbindet) return;
+
   const key = gespeichert ||
+
     document.getElementById("schluessel")
       .value.trim();
 
@@ -1648,45 +2352,29 @@ async function verbinden(gespeichert) {
 
   }
 
-  meldung("Verbindung wird geprüft...");
+  verbindet = true;
+
+  meldung(
+    "Verbindung wird geprüft..."
+  );
 
   try {
 
-    const antwort = await fetch(
-
-      API + "?schluessel=" +
-      encodeURIComponent(key),
-
-      { cache: "no-store" }
-
-    );
-
-    const daten = await antwort.json();
-
-    if (daten.status !== "OK") {
-
-      anmeldungAnzeigen();
-
-      meldung(
-        "Zugangsschlüssel ungültig.",
-        "red"
-      );
-
-      return;
-
-    }
+    await serverDatenLaden(key);
 
     zugang = key;
-    einstellungen = daten.einstellungen || {};
 
     try {
 
       localStorage.setItem(
+
         "mathetrainer_key",
         key
+
       );
 
       document.cookie =
+
         "mathetrainer_key=" +
         encodeURIComponent(key) +
         "; max-age=31536000; path=/; SameSite=Strict; Secure";
@@ -1696,22 +2384,74 @@ async function verbinden(gespeichert) {
     document.getElementById("schluessel")
       .value = "";
 
-    document.getElementById("zieltext")
-      .textContent =
-        daten.tagesziel + " Aufgaben";
-
     meldung("");
 
-    zurFaecherseite();
+    piratenProfilAktualisieren();
+
+    seiteAnzeigen("faecherseite");
 
   } catch (fehler) {
 
     anmeldungAnzeigen();
 
     meldung(
+
+      fehler.message ||
       "Verbindungsfehler. Bitte erneut versuchen.",
+
       "red"
+
     );
+
+  } finally {
+
+    verbindet = false;
+
+  }
+
+}
+
+
+/* =====================================
+   MENÜDATEN AKTUALISIEREN
+   ===================================== */
+
+async function menuStandLaden() {
+
+  if (
+    !zugang ||
+    Training.aktiv ||
+    trainingStartet ||
+    menuAktualisiert ||
+    verbindet
+  ) return;
+
+  menuAktualisiert = true;
+
+  matheMenuAktualisieren();
+
+  try {
+
+    await serverDatenLaden(zugang);
+
+    meldung("");
+
+  } catch (fehler) {
+
+    meldung(
+
+      "Fortschritt konnte nicht aktualisiert werden. " +
+      "Bitte versuche es erneut.",
+
+      "red"
+
+    );
+
+  } finally {
+
+    menuAktualisiert = false;
+
+    matheMenuAktualisieren();
 
   }
 
@@ -1722,54 +2462,114 @@ async function verbinden(gespeichert) {
    TRAINING STARTEN
    ===================================== */
 
-function training(modus) {
+async function training(modus) {
 
-  if (modus === "tag") {
+  if (
+    Training.aktiv ||
+    trainingStartet ||
+    menuAktualisiert
+  ) return;
 
-    const aktiv = Mathe.rechenarten.some(
+  if (
+    modus !== "tag" &&
+    modus !== "frei"
+  ) return;
 
-      art => einstellungen[art] === true
+  trainingStartet = true;
 
-    );
+  matheMenuAktualisieren();
 
-    if (!aktiv) {
-
-      meldung(
-        "Für das Tagesziel ist keine Rechenart aktiviert.",
-        "red"
-      );
-
-      return;
-
-    }
-
-  }
-
-  meldung("");
-
-  document.getElementById("trainingTitel")
-    .textContent =
-      modus === "frei"
-        ? "Freies Üben"
-        : "Tagestraining";
-
-  seiteAnzeigen("trainingsseite");
+  meldung(
+    "Deine Mission wird vorbereitet..."
+  );
 
   try {
 
+    // IMMER DEN AKTUELLEN SERVERSTAND LADEN
+
+    await serverDatenLaden(zugang);
+
+
+    // TAGESTRAINING PRÜFEN
+
+    if (modus === "tag") {
+
+      if (serverStand.tageszielAbgeschlossen) {
+
+        meldung(
+
+          "Dein Tagestraining ist bereits geschafft!"
+
+        );
+
+        return;
+
+      }
+
+      const aktiv = Mathe.rechenarten.some(
+
+        art => einstellungen[art] === true
+
+      );
+
+      if (!aktiv) {
+
+        throw new Error(
+
+          "Für das Tagesziel ist keine Rechenart aktiviert."
+
+        );
+
+      }
+
+    }
+
+    meldung("");
+
+    textSetzen(
+
+      "trainingTitel",
+
+      modus === "frei"
+
+        ? "Freies Üben"
+
+        : "Tagestraining"
+
+    );
+
+    seiteAnzeigen("trainingsseite");
+
     Training.starten(
+
       modus,
-      einstellungen
+      einstellungen,
+      serverStand
+
     );
 
   } catch (fehler) {
 
     Training.aktiv = false;
+
     Training.beendenTimer();
 
     seiteAnzeigen("startseite");
 
-    meldung(fehler.message, "red");
+    meldung(
+
+      fehler.message ||
+      "Training konnte nicht gestartet werden.",
+
+      "red"
+
+    );
+
+  } finally {
+
+    trainingStartet = false;
+
+    matheMenuAktualisieren();
 
   }
 
@@ -1798,19 +2598,23 @@ function trainingBeenden() {
 
 }
 
+
 function beendenAbbrechen() {
 
   document.getElementById("beendenDialog")
     .hidden = true;
 
-  if (!vorherPausiert &&
-      !dialogUnterbrochen) {
+  if (
+    !vorherPausiert &&
+    !dialogUnterbrochen
+  ) {
 
     Training.pauseBeenden();
 
   }
 
 }
+
 
 function beendenBestaetigen() {
 
@@ -1821,8 +2625,11 @@ function beendenBestaetigen() {
 
 }
 
+
 document.addEventListener(
+
   "visibilitychange",
+
   () => {
 
     if (
@@ -1834,8 +2641,96 @@ document.addEventListener(
 
     }
 
+    if (
+      !document.hidden &&
+      !Training.aktiv &&
+      zugang &&
+      (
+        !document.getElementById("startseite").hidden ||
+        !document.getElementById("faecherseite").hidden
+      )
+    ) {
+
+      menuStandLaden();
+
+    }
+
   }
+
 );
+
+
+/* =====================================
+   TAGESWECHSEL IM MENÜ ERKENNEN
+   ===================================== */
+
+function deutscherTrainingstag() {
+
+  const teile = new Intl.DateTimeFormat(
+
+    "de-DE",
+
+    {
+      timeZone: "Europe/Berlin",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
+    }
+
+  ).formatToParts(new Date());
+
+  const datum = {};
+
+  teile.forEach(teil => {
+
+    datum[teil.type] = teil.value;
+
+  });
+
+  return datum.year +
+    "-" +
+    datum.month +
+    "-" +
+    datum.day;
+
+}
+
+
+setInterval(() => {
+
+  if (
+    document.hidden ||
+    !zugang ||
+    !serverStand ||
+    Training.aktiv ||
+    trainingStartet ||
+    menuAktualisiert
+  ) return;
+
+  if (
+    document.getElementById("startseite").hidden &&
+    document.getElementById("faecherseite").hidden
+  ) return;
+
+  try {
+
+    if (
+      deutscherTrainingstag() !==
+      serverStand.datum
+    ) {
+
+      menuStandLaden();
+
+    }
+
+  } catch (e) {
+
+    // Der Serverstand wird spätestens
+    // beim nächsten Trainingsstart geladen.
+
+  }
+
+}, 30000);
 
 
 /* =====================================
@@ -1846,7 +2741,11 @@ function zurStartseite() {
 
   meldung("");
 
+  matheMenuAktualisieren();
+
   seiteAnzeigen("startseite");
+
+  menuStandLaden();
 
 }
 
@@ -1855,50 +2754,56 @@ function zurStartseite() {
    PHYSISCHE TASTATUR AM MAC
    ===================================== */
 
-document.addEventListener("keydown", event => {
+document.addEventListener(
 
-  if (
-    !Training.aktiv ||
-    Training.pausiert
-  ) return;
+  "keydown",
 
-  if (/^[0-9]$/.test(event.key)) {
+  event => {
 
-    event.preventDefault();
+    if (
+      !Training.aktiv ||
+      Training.pausiert
+    ) return;
 
-    Training.ziffer(event.key);
+    if (/^[0-9]$/.test(event.key)) {
 
-  } else if (event.key === "Backspace") {
+      event.preventDefault();
 
-    event.preventDefault();
+      Training.ziffer(event.key);
 
-    Training.loeschen();
+    } else if (event.key === "Backspace") {
 
-  } else if (event.key === "Delete") {
+      event.preventDefault();
 
-    event.preventDefault();
+      Training.loeschen();
 
-    Training.feldLeeren();
+    } else if (event.key === "Delete") {
 
-  } else if (event.key === "Enter") {
+      event.preventDefault();
 
-    event.preventDefault();
+      Training.feldLeeren();
 
-    if (!event.repeat) {
+    } else if (event.key === "Enter") {
 
-      Training.hauptTaste();
+      event.preventDefault();
+
+      if (!event.repeat) {
+
+        Training.hauptTaste();
+
+      }
+
+    } else if (event.key === "Escape") {
+
+      event.preventDefault();
+
+      Training.pauseAktivieren();
 
     }
 
-  } else if (event.key === "Escape") {
-
-    event.preventDefault();
-
-    Training.pauseAktivieren();
-
   }
 
-});
+);
 
 
 /* =====================================
@@ -1918,6 +2823,7 @@ function starten() {
   if (urlKey) {
 
     verbinden(urlKey);
+
     return;
 
   }
@@ -1927,7 +2833,9 @@ function starten() {
   try {
 
     key = localStorage.getItem(
+
       "mathetrainer_key"
+
     );
 
   } catch (e) {}
@@ -1937,9 +2845,13 @@ function starten() {
     try {
 
       const cookie = document.cookie
+
         .split("; ")
+
         .find(row =>
+
           row.startsWith("mathetrainer_key=")
+
         );
 
       if (cookie) {
@@ -1947,7 +2859,9 @@ function starten() {
         key = decodeURIComponent(
 
           cookie.substring(
+
             "mathetrainer_key=".length
+
           )
 
         );
@@ -1965,6 +2879,7 @@ function starten() {
   } else {
 
     anmeldungAnzeigen();
+
     meldung("");
 
   }
