@@ -210,6 +210,9 @@ async function verbinden(gespeichert) {
 
     try {
       localStorage.setItem("mathetrainer_key", key);
+          document.cookie = "mathetrainer_key=" +
+  encodeURIComponent(key) +
+  "; max-age=31536000; path=/; SameSite=Strict; Secure";
     } catch (e) {
       gespeichertOK = false;
     }
@@ -251,6 +254,22 @@ function starten() {
   try {
     key = localStorage.getItem("mathetrainer_key");
   } catch (e) {}
+
+  if (!key) {
+    try {
+      const cookie = document.cookie
+        .split("; ")
+        .find(row =>
+          row.startsWith("mathetrainer_key=")
+        );
+
+      if (cookie) {
+        key = decodeURIComponent(
+          cookie.substring("mathetrainer_key=".length)
+        );
+      }
+    } catch (e) {}
+  }
 
   if (key) {
     verbinden(key);
