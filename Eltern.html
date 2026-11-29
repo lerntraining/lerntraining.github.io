@@ -1,1 +1,842 @@
 
+<!DOCTYPE html>
+<html lang="de">
+
+<head>
+
+  <meta charset="UTF-8">
+
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1.0">
+
+  <meta name="referrer" content="no-referrer">
+
+  <meta name="theme-color" content="#14243c">
+
+  <meta name="apple-mobile-web-app-capable"
+        content="yes">
+
+  <meta name="apple-mobile-web-app-title"
+        content="Elternzentrale">
+
+  <meta name="application-name"
+        content="Elternzentrale">
+
+  <title>Lerntrainer – Elternzentrale</title>
+
+  <link rel="icon" href="lerntrainer.png">
+
+  <link rel="apple-touch-icon"
+        href="lerntrainer.png">
+
+  <link rel="stylesheet"
+        href="eltern.css?v=1.5">
+
+  <script src="eltern.js?v=1.5" defer></script>
+
+</head>
+
+<body>
+
+  <!-- ================================= -->
+  <!-- ANMELDUNG                         -->
+  <!-- ================================= -->
+
+  <section id="anmeldung" class="anmeldung">
+
+    <div class="login-karte">
+
+      <img src="lerntrainer.png"
+           class="login-logo"
+           alt="Lerntrainer">
+
+      <h1>Elternzentrale</h1>
+
+      <p class="untertitel">
+        Lernfortschritt im Überblick
+      </p>
+
+      <form id="loginForm">
+
+        <label for="elternSchluessel">
+          Eltern-Zugangsschlüssel
+        </label>
+
+        <input
+          id="elternSchluessel"
+          type="password"
+          placeholder="Zugangsschlüssel eingeben"
+          autocomplete="current-password"
+          autocapitalize="off"
+          spellcheck="false"
+          required>
+
+        <label class="checkbox-zeile">
+
+          <input type="checkbox"
+                 id="zugangMerken">
+
+          Auf diesem Gerät angemeldet bleiben
+
+        </label>
+
+        <button type="submit"
+                id="loginButton"
+                class="button primaer">
+
+          Anmelden
+
+        </button>
+
+        <p id="loginMeldung"
+           class="meldung"
+           role="status"></p>
+
+      </form>
+
+      <div class="version">
+        Elternzentrale · Version 1.5
+      </div>
+
+    </div>
+
+  </section>
+
+
+  <!-- ================================= -->
+  <!-- HAUPTANWENDUNG                    -->
+  <!-- ================================= -->
+
+  <div id="elternApp" hidden>
+
+
+    <!-- KOPFZEILE -->
+
+    <header class="kopfzeile">
+
+      <div class="kopf-inhalt">
+
+        <button id="zurueckButton"
+                class="icon-button"
+                aria-label="Zurück"
+                hidden>
+
+          &#8592;
+
+        </button>
+
+        <img src="lerntrainer.png"
+             class="kopf-logo"
+             alt="">
+
+        <div class="kopf-titel">
+
+          <h1 id="seitenTitel">
+            Lerntrainer
+          </h1>
+
+          <p>Elternzentrale · Jonas</p>
+
+        </div>
+
+        <button id="aktualisierenButton"
+                class="icon-button"
+                aria-label="Aktualisieren"
+                title="Aktualisieren">
+
+          &#8635;
+
+        </button>
+
+        <button id="verwaltungButton"
+                class="icon-button"
+                aria-label="Verwaltung"
+                title="Verwaltung">
+
+          &#9881;
+
+        </button>
+
+      </div>
+
+    </header>
+
+
+    <main class="hauptinhalt">
+
+      <div id="ladeAnzeige"
+           class="ladeanzeige"
+           role="status"
+           hidden>
+
+        Daten werden geladen ...
+
+      </div>
+
+      <div id="appMeldung"
+           class="meldung"
+           role="status"
+           hidden></div>
+
+
+      <!-- ============================= -->
+      <!-- STARTSEITE                    -->
+      <!-- ============================= -->
+
+      <section id="startseite"
+               class="seite">
+
+
+        <!-- ZEITDASHBOARD -->
+
+        <article class="karte">
+
+          <div class="abschnitt-kopf">
+
+            <h2>Zeitübersicht</h2>
+
+            <span id="zeitraumAnzeige"
+                  class="kleintext"></span>
+
+          </div>
+
+          <div class="zeitraum-auswahl"
+               id="zeitraumStartseite">
+
+            <button data-zeitraum="heute"
+                    class="aktiv">
+              Heute
+            </button>
+
+            <button data-zeitraum="woche">
+              Woche
+            </button>
+
+            <button data-zeitraum="monat">
+              Monat
+            </button>
+
+            <button data-zeitraum="jahr">
+              Jahr
+            </button>
+
+            <button data-zeitraum="gesamt">
+              Gesamt
+            </button>
+
+          </div>
+
+
+          <!-- OVERALL TIME -->
+
+          <div class="overall-bereich">
+
+            <span class="wert-bezeichnung">
+              Overall Time
+            </span>
+
+            <strong id="overallTime"
+                    class="overall-wert">
+              0 Sek.
+            </strong>
+
+            <span class="kleintext">
+              Gesamte Nutzungszeit
+            </span>
+
+          </div>
+
+
+          <!-- AKTIVE LERNZEIT -->
+
+          <div class="lernzeit-kopf">
+
+            <span>Aktive Lernzeit</span>
+
+            <strong id="aktiveLernzeit">
+              0 Sek.
+            </strong>
+
+          </div>
+
+          <div id="fachZeitBalken"
+               class="balken-liste">
+
+            <p class="leertext">
+              Noch keine Nutzungsdaten vorhanden.
+            </p>
+
+          </div>
+
+
+          <!-- MENÜ UND PAUSE -->
+
+          <div class="trennlinie"></div>
+
+          <h3>Sonstige Nutzungszeit</h3>
+
+          <div class="zeit-zeile">
+
+            <span>Menüzeit</span>
+
+            <strong id="menueZeit">
+              0 Sek.
+            </strong>
+
+          </div>
+
+          <div class="zeit-zeile">
+
+            <span>Pausenzeit</span>
+
+            <strong id="pausenZeit">
+              0 Sek.
+            </strong>
+
+          </div>
+
+
+          <!-- AKTIVER ANTEIL -->
+
+          <div class="trennlinie"></div>
+
+          <div class="zeit-zeile">
+
+            <span>Anteil aktiver Lernzeit</span>
+
+            <strong id="aktivAnteil">
+              0 %
+            </strong>
+
+          </div>
+
+          <div class="fortschritt">
+
+            <div id="aktivBalken"
+                 class="fortschritt-innen gruen"
+                 style="width:0%"></div>
+
+          </div>
+
+        </article>
+
+
+        <!-- SCHULFÄCHER -->
+
+        <div class="abschnitt-kopf">
+
+          <h2>Schulfächer</h2>
+
+          <span id="fachAnzahl"
+                class="kleintext"></span>
+
+        </div>
+
+        <div id="fachKacheln"
+             class="fach-raster">
+
+          <!-- Automatisch erzeugte Fachkacheln -->
+
+        </div>
+
+      </section>
+
+
+      <!-- ============================= -->
+      <!-- FACHANSICHT                   -->
+      <!-- ============================= -->
+
+      <section id="fachseite"
+               class="seite"
+               hidden>
+
+
+        <div class="fach-kopf karte">
+
+          <img id="fachBild"
+               alt=""
+               class="fach-bild">
+
+          <div>
+
+            <h2 id="fachName"></h2>
+
+            <p class="kleintext">
+              Statistik und Einstellungen
+            </p>
+
+          </div>
+
+        </div>
+
+
+        <!-- FACHNAVIGATION -->
+
+        <nav id="fachNavigation"
+             class="fach-navigation">
+
+          <button data-fachansicht="statistik"
+                  class="aktiv">
+
+            Statistik
+
+          </button>
+
+          <button data-fachansicht="schwaechen">
+
+            Schwächen
+
+          </button>
+
+          <button data-fachansicht="einstellungen">
+
+            Einstellungen
+
+          </button>
+
+        </nav>
+
+
+        <!-- FACHSTATISTIK -->
+
+        <div id="fachStatistik"
+             class="fach-ansicht">
+
+          <article class="karte">
+
+            <h2>Lernzeit</h2>
+
+            <div class="zeitraum-auswahl"
+                 id="zeitraumFach">
+
+              <button data-zeitraum="heute"
+                      class="aktiv">
+                Heute
+              </button>
+
+              <button data-zeitraum="woche">
+                Woche
+              </button>
+
+              <button data-zeitraum="monat">
+                Monat
+              </button>
+
+              <button data-zeitraum="jahr">
+                Jahr
+              </button>
+
+              <button data-zeitraum="gesamt">
+                Gesamt
+              </button>
+
+            </div>
+
+            <div class="overall-bereich">
+
+              <span class="wert-bezeichnung">
+                Gesamte Lernzeit
+              </span>
+
+              <strong id="fachLernzeit"
+                      class="overall-wert">
+                0 Sek.
+              </strong>
+
+            </div>
+
+            <div class="kennzahlen-raster">
+
+              <div class="kennzahl">
+
+                <span>Tagestraining</span>
+
+                <strong id="fachZeitTag">
+                  0 Sek.
+                </strong>
+
+              </div>
+
+              <div class="kennzahl">
+
+                <span>Freies Üben</span>
+
+                <strong id="fachZeitFrei">
+                  0 Sek.
+                </strong>
+
+              </div>
+
+            </div>
+
+            <div class="trennlinie"></div>
+
+            <h3>Lernzeit nach Kategorie</h3>
+
+            <div id="kategorieZeitBalken"
+                 class="balken-liste"></div>
+
+          </article>
+
+
+          <!-- LEISTUNGSÜBERSICHT -->
+
+          <article class="karte">
+
+            <h2>Leistungsübersicht</h2>
+
+            <div class="kennzahlen-raster">
+
+              <div class="kennzahl">
+
+                <span>Bearbeitete Aufgaben</span>
+
+                <strong id="aufgabenGesamt">0</strong>
+
+              </div>
+
+              <div class="kennzahl">
+
+                <span>Selbstständig gelöst</span>
+
+                <strong id="aufgabenGeloest">0</strong>
+
+              </div>
+
+              <div class="kennzahl">
+
+                <span>Erster Versuch richtig</span>
+
+                <strong id="ersterVersuch">0</strong>
+
+              </div>
+
+              <div class="kennzahl">
+
+                <span>Erfolgsquote</span>
+
+                <strong id="erfolgsquote">0 %</strong>
+
+              </div>
+
+            </div>
+
+            <div class="trennlinie"></div>
+
+            <h3>Erfolgsquote nach Kategorie</h3>
+
+            <div id="erfolgsBalken"
+                 class="balken-liste"></div>
+
+          </article>
+
+
+          <!-- TAGESFORTSCHRITT -->
+
+          <article class="karte">
+
+            <h2>Heutiger Fortschritt</h2>
+
+            <div class="zeit-zeile">
+
+              <span>Tagestraining</span>
+
+              <strong id="tagesFortschritt">
+                0 / 30
+              </strong>
+
+            </div>
+
+            <div class="fortschritt">
+
+              <div id="tagesFortschrittBalken"
+                   class="fortschritt-innen"
+                   style="width:0%"></div>
+
+            </div>
+
+            <div class="zeit-zeile">
+
+              <span>Übungsbonus</span>
+
+              <strong id="uebungsFortschritt">
+                0 / 25
+              </strong>
+
+            </div>
+
+            <div class="fortschritt">
+
+              <div id="uebungsFortschrittBalken"
+                   class="fortschritt-innen gold"
+                   style="width:0%"></div>
+
+            </div>
+
+          </article>
+
+        </div>
+
+
+        <!-- SCHWÄCHENANALYSE -->
+
+        <div id="fachSchwaechen"
+             class="fach-ansicht"
+             hidden>
+
+          <article class="karte">
+
+            <h2>Schwache Kategorien</h2>
+
+            <div id="schwacheKategorien"
+                 class="balken-liste"></div>
+
+          </article>
+
+          <article class="karte">
+
+            <h2>Problemaufgaben</h2>
+
+            <p class="kleintext">
+              Nach Schwierigkeit sortiert.
+              Je höher der Wert, desto größer
+              der aktuelle Übungsbedarf.
+            </p>
+
+            <div id="problemAufgaben"
+                 class="balken-liste"></div>
+
+          </article>
+
+        </div>
+
+
+        <!-- FACHBEZOGENE EINSTELLUNGEN -->
+
+        <div id="fachEinstellungen"
+             class="fach-ansicht"
+             hidden>
+
+          <form id="einstellungenForm">
+
+            <article class="karte">
+
+              <h2>Tagestraining</h2>
+
+              <div id="einstellungenTagestraining"
+                   class="einstellungen-liste"></div>
+
+            </article>
+
+            <article class="karte">
+
+              <h2>Freies Üben</h2>
+
+              <div id="einstellungenUeben"
+                   class="einstellungen-liste"></div>
+
+            </article>
+
+            <article class="karte">
+
+              <h2>Rechenarten</h2>
+
+              <p class="kleintext">
+                Aktive Kategorien im Tagestraining
+              </p>
+
+              <div id="einstellungenRechenarten"
+                   class="einstellungen-liste"></div>
+
+            </article>
+
+            <article class="karte">
+
+              <h2>Zahlenräume</h2>
+
+              <div id="einstellungenZahlenraeume"
+                   class="einstellungen-liste"></div>
+
+            </article>
+
+            <article class="karte">
+
+              <h2>Goldbelohnungen</h2>
+
+              <div id="einstellungenGold"
+                   class="einstellungen-liste"></div>
+
+            </article>
+
+            <article class="karte">
+
+              <h2>Schwächenbewertung</h2>
+
+              <p class="kleintext">
+                Die Gewichtung muss insgesamt
+                100 Prozent ergeben.
+              </p>
+
+              <div id="einstellungenGewichtung"
+                   class="einstellungen-liste"></div>
+
+              <div class="zeit-zeile">
+
+                <span>Gesamtgewichtung</span>
+
+                <strong id="gewichtungSumme">
+                  100 %
+                </strong>
+
+              </div>
+
+            </article>
+
+            <div class="speicher-bereich">
+
+              <p id="speicherMeldung"
+                 class="meldung"
+                 role="status"></p>
+
+              <button type="submit"
+                      id="speichernButton"
+                      class="button primaer">
+
+                Einstellungen speichern
+
+              </button>
+
+              <button type="button"
+                      id="verwerfenButton"
+                      class="button sekundaer">
+
+                Änderungen verwerfen
+
+              </button>
+
+            </div>
+
+          </form>
+
+        </div>
+
+      </section>
+
+
+      <!-- ============================= -->
+      <!-- ALLGEMEINE VERWALTUNG          -->
+      <!-- ============================= -->
+
+      <section id="verwaltungsseite"
+               class="seite"
+               hidden>
+
+        <article class="karte">
+
+          <h2>Benutzerprofil</h2>
+
+          <div class="zeit-zeile">
+
+            <span>Name</span>
+
+            <strong>Jonas</strong>
+
+          </div>
+
+          <div class="zeit-zeile">
+
+            <span>Goldbestand</span>
+
+            <strong id="goldBestand">0</strong>
+
+          </div>
+
+        </article>
+
+        <article class="karte">
+
+          <h2>Zugangssicherheit</h2>
+
+          <p class="kleintext">
+            Die Elternzentrale besitzt einen
+            separaten geschützten Zugang.
+          </p>
+
+          <button id="abmeldenButton"
+                  class="button sekundaer">
+
+            Abmelden
+
+          </button>
+
+        </article>
+
+        <article class="karte">
+
+          <h2>Datenverwaltung</h2>
+
+          <button class="button sekundaer"
+                  disabled>
+
+            Datensicherung – demnächst
+
+          </button>
+
+          <button class="button gefahr"
+                  disabled>
+
+            Lerndaten zurücksetzen – demnächst
+
+          </button>
+
+        </article>
+
+        <article class="karte">
+
+          <h2>Systeminformationen</h2>
+
+          <div class="zeit-zeile">
+
+            <span>Eltern-App</span>
+
+            <strong>1.5</strong>
+
+          </div>
+
+          <div class="zeit-zeile">
+
+            <span>Eltern-Backend</span>
+
+            <strong id="backendVersion">–</strong>
+
+          </div>
+
+          <div class="zeit-zeile">
+
+            <span>Letzte Aktualisierung</span>
+
+            <strong id="letzteAktualisierung">–</strong>
+
+          </div>
+
+        </article>
+
+      </section>
+
+    </main>
+
+
+    <!-- FUSSZEILE -->
+
+    <footer class="fusszeile">
+
+      Lerntrainer · Elternzentrale · Version 1.5
+
+    </footer>
+
+  </div>
+
+</body>
+
+</html>
+
