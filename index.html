@@ -14,13 +14,14 @@
       content="https://lerntraining.github.io/icon.png">
 
 <style>
+
 * {
   box-sizing: border-box;
 }
 
 body {
   margin: 0;
-  padding: 25px;
+  padding: 18px;
   background: #eef5ff;
   font-family: Arial, sans-serif;
   text-align: center;
@@ -28,19 +29,18 @@ body {
 }
 
 .container {
-  max-width: 550px;
+  max-width: 650px;
   margin: auto;
 }
 
 .logo {
-  width: 140px;
+  width: 130px;
   border-radius: 25px;
-  margin-top: 15px;
 }
 
 h1 {
-  font-size: 32px;
-  margin-bottom: 10px;
+  font-size: 30px;
+  margin: 10px 0;
 }
 
 h2 {
@@ -50,13 +50,17 @@ h2 {
 button {
   width: 100%;
   border: none;
-  border-radius: 20px;
-  padding: 24px 15px;
-  margin: 10px 0;
-  font-size: 24px;
+  border-radius: 18px;
+  padding: 20px 12px;
+  margin: 8px 0;
+  font-size: 22px;
   font-weight: bold;
   color: white;
   cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.5;
 }
 
 button small {
@@ -74,31 +78,159 @@ button small {
   background: #16a34a;
 }
 
-input {
-  width: 100%;
-  padding: 15px;
-  border: 2px solid #b7c8e0;
-  border-radius: 12px;
-  font-size: 18px;
-  text-align: center;
+.grau {
+  background: #64748b;
+  font-size: 17px;
+  padding: 14px;
 }
 
 .karte {
   background: white;
   border-radius: 20px;
-  padding: 20px;
-  margin-top: 20px;
+  padding: 18px;
+  margin: 14px 0;
   box-shadow: 0 4px 15px #00000012;
 }
 
-#meldung {
+input {
+  width: 100%;
+  padding: 15px;
+  border: 2px solid #b7c8e0;
+  border-radius: 12px;
+  font-size: 20px;
+  text-align: center;
+}
+
+.kopfzeile {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 20px;
+  font-weight: bold;
+  gap: 10px;
+}
+
+#trainingszeit {
+  font-size: 25px;
+  font-variant-numeric: tabular-nums;
+}
+
+.grosseZahl {
+  font-size: 52px;
+  font-weight: bold;
+  color: #16a34a;
+}
+
+.zaehler {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.zaehler div {
+  padding: 10px 2px;
+  background: #f5f8fc;
+  border-radius: 12px;
+}
+
+.zaehler strong {
+  display: block;
+  font-size: 30px;
+  margin-bottom: 5px;
+}
+
+.zaehler span {
+  font-size: 13px;
+}
+
+.farbe1 {
+  color: #16a34a;
+}
+
+.farbe2 {
+  color: #d97706;
+}
+
+.farbe3 {
+  color: #2563eb;
+}
+
+#rechenart {
+  color: #64748b;
   font-size: 17px;
+}
+
+#rechenaufgabe {
+  font-size: clamp(32px, 7vw, 48px);
+  font-weight: bold;
+  margin: 20px 0;
+}
+
+.eingaben {
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+}
+
+.eingabefeld {
+  width: 140px;
+}
+
+.eingabefeld label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 17px;
+}
+
+.eingabefeld input {
+  font-size: 32px;
+  font-weight: bold;
+  padding: 12px 5px;
+}
+
+#feedback {
+  min-height: 28px;
+  font-size: 20px;
+  font-weight: bold;
+  margin: 15px 0 5px;
+}
+
+.balkenHintergrund {
+  background: #dce8df;
+  border-radius: 20px;
+  height: 18px;
+  overflow: hidden;
+  margin: 10px 0;
+}
+
+#balken {
+  background: #16a34a;
+  height: 100%;
+  width: 0%;
+  border-radius: 20px;
+  transition: width 0.3s;
+}
+
+#fortschrittText {
+  font-weight: bold;
+  color: #16a34a;
+}
+
+#abschlussQuote {
+  font-size: 38px;
+  font-weight: bold;
+  color: #16a34a;
+}
+
+#meldung {
   overflow-wrap: anywhere;
 }
 
 [hidden] {
   display: none !important;
 }
+
 </style>
 </head>
 
@@ -106,35 +238,50 @@ input {
 
 <div class="container">
 
-  <img src="icon.png" class="logo"
-       alt="Mathetrainer">
+  <!-- ANMELDUNG -->
 
-  <h1>Mathetrainer</h1>
+  <section id="anmeldung" hidden>
 
-  <div id="anmeldung" class="karte" hidden>
+    <img src="icon.png" class="logo"
+         alt="Mathetrainer">
 
-    <h2>Einmalige Einrichtung</h2>
+    <h1>Mathetrainer</h1>
 
-    <p>Bitte gib deinen Zugangsschlüssel ein.</p>
+    <div class="karte">
 
-    <input
-      id="schluessel"
-      type="password"
-      placeholder="Zugangsschlüssel"
-      autocomplete="off"
-      autocapitalize="off"
-      spellcheck="false">
+      <h2>Einmalige Einrichtung</h2>
 
-    <button class="blau"
-            onclick="verbinden()">
-      Verbinden
-    </button>
+      <p>Bitte gib deinen Zugangsschlüssel ein.</p>
 
-  </div>
+      <input id="schluessel"
+             type="password"
+             placeholder="Zugangsschlüssel"
+             autocomplete="off"
+             autocapitalize="off"
+             spellcheck="false">
 
-  <p id="meldung">Verbindung wird geprüft...</p>
+      <button class="blau"
+              onclick="verbinden()">
+        Verbinden
+      </button>
 
-  <div id="startseite" hidden>
+    </div>
+
+  </section>
+
+  <p id="meldung">
+    Verbindung wird geprüft...
+  </p>
+
+
+  <!-- STARTSEITE -->
+
+  <section id="startseite" hidden>
+
+    <img src="icon.png" class="logo"
+         alt="Mathetrainer">
+
+    <h1>Mathetrainer</h1>
 
     <h2>Hallo! 👋</h2>
 
@@ -152,9 +299,184 @@ input {
       <small id="zieltext"></small>
     </button>
 
-  </div>
+  </section>
+
+
+  <!-- TRAININGSSEITE -->
+
+  <section id="trainingsseite" hidden>
+
+    <div class="kopfzeile">
+      <span id="trainingTitel">
+        Freies Training
+      </span>
+
+      <span>
+        ⏱ <span id="trainingszeit">00:00</span>
+      </span>
+    </div>
+
+    <div class="karte">
+
+      <div id="geloest" class="grosseZahl">
+        0
+      </div>
+
+      <div>Gelöste Aufgaben</div>
+
+      <div class="zaehler">
+
+        <div>
+          <strong id="erster" class="farbe1">0</strong>
+          <span>1. Versuch</span>
+        </div>
+
+        <div>
+          <strong id="zweiter" class="farbe2">0</strong>
+          <span>2. Versuch</span>
+        </div>
+
+        <div>
+          <strong id="dritter" class="farbe3">0</strong>
+          <span>3+ Versuche</span>
+        </div>
+
+      </div>
+
+      <div id="fortschritt" hidden>
+
+        <div class="balkenHintergrund">
+          <div id="balken"></div>
+        </div>
+
+        <div id="fortschrittText"></div>
+
+      </div>
+
+    </div>
+
+    <div class="karte">
+
+      <div id="rechenart"></div>
+
+      <div id="rechenaufgabe"></div>
+
+      <div class="eingaben">
+
+        <div class="eingabefeld">
+
+          <label for="antwort">Ergebnis</label>
+
+          <input id="antwort"
+                 type="text"
+                 inputmode="numeric"
+                 pattern="[0-9]*"
+                 autocomplete="off"
+                 placeholder="?">
+
+        </div>
+
+        <div class="eingabefeld"
+             id="restbereich" hidden>
+
+          <label for="rest">Rest</label>
+
+          <input id="rest"
+                 type="text"
+                 inputmode="numeric"
+                 pattern="[0-9]*"
+                 autocomplete="off"
+                 placeholder="?">
+
+        </div>
+
+      </div>
+
+      <div id="feedback"></div>
+
+      <button id="pruefen"
+              class="blau"
+              onclick="Training.pruefen()">
+        Überprüfen
+      </button>
+
+    </div>
+
+    <button class="grau"
+            onclick="trainingBeenden()">
+      Training beenden
+    </button>
+
+  </section>
+
+
+  <!-- ABSCHLUSSSEITE -->
+
+  <section id="abschlussseite" hidden>
+
+    <img src="icon.png" class="logo"
+         alt="Mathetrainer">
+
+    <h1 id="abschlussTitel"></h1>
+
+    <div class="karte">
+
+      <div id="abschlussAnzahl"
+           class="grosseZahl">0</div>
+
+      <div>Gelöste Aufgaben</div>
+
+      <h3>
+        ⏱ Trainingszeit:
+        <span id="abschlussZeit">00:00</span>
+      </h3>
+
+      <div class="zaehler">
+
+        <div>
+          <strong id="abschlussErster"
+                  class="farbe1">0</strong>
+          <span>1. Versuch</span>
+        </div>
+
+        <div>
+          <strong id="abschlussZweiter"
+                  class="farbe2">0</strong>
+          <span>2. Versuch</span>
+        </div>
+
+        <div>
+          <strong id="abschlussDritter"
+                  class="farbe3">0</strong>
+          <span>3+ Versuche</span>
+        </div>
+
+      </div>
+
+    </div>
+
+    <div class="karte">
+
+      <div id="abschlussQuote">0 %</div>
+
+      <p>Auf Anhieb richtig gelöst</p>
+
+    </div>
+
+    <button class="blau"
+            onclick="zurStartseite()">
+      Zurück zur Startseite
+    </button>
+
+  </section>
 
 </div>
+
+
+<!-- MODULE EINBINDEN -->
+
+<script src="mathe.js"></script>
+<script src="training.js"></script>
 
 <script>
 
@@ -162,17 +484,45 @@ const API =
 "https://script.google.com/macros/s/AKfycbx6F3oZPn5pFdMUbZvpFOuTuvMVMVS3vMbRLn0aKB-14H-r84Iw1GNd3iaMJr-p3_IE/exec";
 
 let einstellungen = {};
+let zugang = "";
+
 
 function meldung(text, farbe) {
+
   const feld = document.getElementById("meldung");
+
   feld.textContent = text;
   feld.style.color = farbe || "#203050";
+  feld.hidden = !text;
+
 }
 
-function anmeldungAnzeigen() {
-  document.getElementById("anmeldung").hidden = false;
-  document.getElementById("startseite").hidden = true;
+
+function seiteAnzeigen(name) {
+
+  const seiten = [
+    "anmeldung",
+    "startseite",
+    "trainingsseite",
+    "abschlussseite"
+  ];
+
+  seiten.forEach(id => {
+
+    document.getElementById(id).hidden =
+      id !== name;
+
+  });
+
 }
+
+
+function anmeldungAnzeigen() {
+
+  seiteAnzeigen("anmeldung");
+
+}
+
 
 async function verbinden(gespeichert) {
 
@@ -181,9 +531,11 @@ async function verbinden(gespeichert) {
       .value.trim();
 
   if (!key) {
+
     anmeldungAnzeigen();
     meldung("Bitte Zugangsschlüssel eingeben.");
     return;
+
   }
 
   meldung("Verbindung wird geprüft...");
@@ -199,64 +551,180 @@ async function verbinden(gespeichert) {
     const daten = await antwort.json();
 
     if (daten.status !== "OK") {
+
       anmeldungAnzeigen();
       meldung("Zugangsschlüssel ungültig.", "red");
       return;
+
     }
 
-    einstellungen = daten.einstellungen;
-
-    let gespeichertOK = true;
+    zugang = key;
+    einstellungen = daten.einstellungen || {};
 
     try {
+
       localStorage.setItem("mathetrainer_key", key);
-          document.cookie = "mathetrainer_key=" +
-  encodeURIComponent(key) +
-  "; max-age=31536000; path=/; SameSite=Strict; Secure";
-    } catch (e) {
-      gespeichertOK = false;
-    }
+
+      document.cookie =
+        "mathetrainer_key=" +
+        encodeURIComponent(key) +
+        "; max-age=31536000; path=/; SameSite=Strict; Secure";
+
+    } catch (e) {}
 
     document.getElementById("schluessel").value = "";
-    document.getElementById("anmeldung").hidden = true;
-    document.getElementById("startseite").hidden = false;
 
     document.getElementById("zieltext").textContent =
       daten.tagesziel + " Aufgaben";
 
-    meldung(
-      gespeichertOK
-        ? ""
-        : "Zugang konnte nicht dauerhaft gespeichert werden."
-    );
+    meldung("");
+    seiteAnzeigen("startseite");
 
   } catch (fehler) {
+
     anmeldungAnzeigen();
-    meldung("Verbindungsfehler. Bitte erneut versuchen.",
-            "red");
+
+    meldung(
+      "Verbindungsfehler. Bitte erneut versuchen.",
+      "red"
+    );
+
   }
+
 }
+
 
 function training(modus) {
 
-  if (modus === "frei") {
-    alert("Freies Training – folgt im nächsten Schritt!");
-  } else {
-    alert("Tagesziel – folgt im nächsten Schritt!");
+  if (modus === "tag") {
+
+    const aktiv = Mathe.rechenarten.some(
+      art => einstellungen[art] === true
+    );
+
+    if (!aktiv) {
+
+      meldung(
+        "Für das Tagesziel ist keine Rechenart aktiviert.",
+        "red"
+      );
+
+      return;
+
+    }
+
+  }
+
+  meldung("");
+
+  document.getElementById("trainingTitel")
+    .textContent =
+      modus === "frei"
+        ? "Freies Training"
+        : "Tagesziel";
+
+  seiteAnzeigen("trainingsseite");
+
+  try {
+
+    Training.starten(modus, einstellungen);
+
+  } catch (fehler) {
+
+    Training.aktiv = false;
+    Training.beendenTimer();
+
+    seiteAnzeigen("startseite");
+    meldung(fehler.message, "red");
+
   }
 
 }
 
+
+function trainingBeenden() {
+
+  if (confirm("Möchtest du das Training beenden?")) {
+
+    Training.beenden();
+
+  }
+
+}
+
+
+function zurStartseite() {
+
+  meldung("");
+  seiteAnzeigen("startseite");
+
+}
+
+
+// ENTER-TASTE UNTERSTÜTZEN
+
+document.getElementById("antwort")
+  .addEventListener("keydown", event => {
+
+    if (event.key === "Enter") {
+
+      event.preventDefault();
+
+      if (!document.getElementById("restbereich").hidden) {
+
+        document.getElementById("rest").focus();
+
+      } else {
+
+        Training.pruefen();
+
+      }
+
+    }
+
+  });
+
+
+document.getElementById("rest")
+  .addEventListener("keydown", event => {
+
+    if (event.key === "Enter") {
+
+      event.preventDefault();
+      Training.pruefen();
+
+    }
+
+  });
+
+
+// AUTOMATISCHE ANMELDUNG
+
 function starten() {
+
+  const urlKey = new URLSearchParams(
+    window.location.hash.substring(1)
+  ).get("key");
+
+  if (urlKey) {
+
+    verbinden(urlKey);
+    return;
+
+  }
 
   let key = "";
 
   try {
+
     key = localStorage.getItem("mathetrainer_key");
+
   } catch (e) {}
 
   if (!key) {
+
     try {
+
       const cookie = document.cookie
         .split("; ")
         .find(row =>
@@ -264,30 +732,31 @@ function starten() {
         );
 
       if (cookie) {
+
         key = decodeURIComponent(
           cookie.substring("mathetrainer_key=".length)
         );
+
       }
+
     } catch (e) {}
+
   }
 
   if (key) {
+
     verbinden(key);
+
   } else {
+
     anmeldungAnzeigen();
     meldung("");
+
   }
 
 }
-const urlKey = new URLSearchParams(
-  window.location.hash.substring(1)
-).get("key");
 
-if (urlKey) {
-  verbinden(urlKey);
-} else {
-  starten();
-}
+starten();
 
 </script>
 
