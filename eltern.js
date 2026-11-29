@@ -554,9 +554,281 @@ function designEinrichten() {
     speicherLesen(STORAGE.design) || "dark",
     false
   );
+  inaktivitaetsreglerEinrichten(karte);
+}
+function inaktivitaetsreglerEinrichten(designKarte) {
+
+  const karte = elementErstellen(
+    "article",
+    "karte"
+  );
+
+  karte.appendChild(
+    elementErstellen(
+      "h2",
+      "",
+      "Zeiterfassung"
+    )
+  );
+
+  const zeile = elementErstellen(
+    "div",
+    "einstellung-kopf"
+  );
+
+  const name = elementErstellen(
+    "label",
+    "einstellung-name",
+    "Inaktivitätsgrenze"
+  );
+
+  name.htmlFor = "inaktivitaetsregler";
+
+  const anzeige = elementErstellen(
+    "span",
+    "einstellung-wert",
+    "5 Min."
+  );
+
+  zeile.appendChild(name);
+  zeile.appendChild(anzeige);
+
+  karte.appendChild(zeile);
+
+  const regler = document.createElement("input");
+
+  regler.type = "range";
+  regler.id = "inaktivitaetsregler";
+  regler.min = "1";
+  regler.max = "15";
+  regler.step = "1";
+  regler.value = "5";
+  regler.style.width = "100%";
+  regler.disabled = true;
+
+  karte.appendChild(regler);
+
+  const grenzen = elementErstellen(
+    "div",
+    "einstellung-grenzen"
+  );
+
+  grenzen.appendChild(
+    elementErstellen("span", "", "1 Min.")
+  );
+
+  grenzen.appendChild(
+    elementErstellen("span", "", "15 Min.")
+  );
+
+  karte.appendChild(grenzen);
+
+  const hinweis = elementErstellen(
+    "p",
+    "einstellung-beschreibung",
+    ""
+  );
+
+  karte.appendChild(hinweis);
+
+  const speichern = elementErstellen(
+    "button",
+    "",
+    "Einstellung speichern"
+  );
+
+  speichern.type = "button";
+  speichern.disabled = true;
+
+  karte.appendChild(speichern);
+
+  const meldung = elementErstellen(
+    "p",
+    "meldung",
+    ""
+  );
+
+  karte.appendChild(meldung);
+
+  let gespeicherterWert = null;
+  let speichert = false;
+
+  function anzeigeAktualisieren() {
+
+    anzeige.textContent =
+      regler.value + " Min.";
+
+    hinweis.textContent =
+      "Nach " + regler.value +
+      " Minuten ohne Interaktion wird " +
+      "die Inaktivitätszeit rückwirkend " +
+      "aus der Statistik entfernt. " +
+      "Ein laufendes Training wird " +
+      "automatisch pausiert.";
+
+    speichern.disabled =
+      speichert ||
+      Eltern.beschaeftigt ||
+      gespeicherterWert === null ||
+      Number(regler.value) ===
+        gespeicherterWert;
+
+  }
+
+  regler.addEventListener(
+    "input",
+    anzeigeAktualisieren
+  );
+
+  function wertAktualisieren() {
+
+    if (speichert) return;
+
+    const wert = Number(
+      Eltern.daten?.einstellungen
+        ?.Inaktivitaetsgrenze
+    );
+
+    if (
+      !Number.isInteger(wert) ||
+      wert < 1 ||
+      wert > 15
+    ) {
+
+      regler.disabled = true;
+      speichern.disabled = true;
+      gespeicherterWert = null;
+
+      return;
+
+    }
+
+    if (wert !== gespeicherterWert) {
+
+      gespeicherterWert = wert;
+      regler.value = String(wert);
+
+    }
+
+    regler.disabled =
+      Eltern.beschaeftigt;
+
+    anzeigeAktualisieren();
+
+  }
+
+  speichern.addEventListener(
+    "click",
+    async () => {
+
+      if (
+        speichert ||
+        Eltern.beschaeftigt ||
+        !Eltern.schluessel
+      ) return;
+
+      const wert = Number(regler.value);
+
+      if (
+        !Number.isInteger(wert) ||
+        wert < 1 ||
+        wert > 15
+      ) return;
+
+      speichert = true;
+      Eltern.beschaeftigt = true;
+
+      regler.disabled = true;
+      speichern.disabled = true;
+
+      meldung.className = "meldung hinweis";
+
+      meldung.textContent =
+        "Einstellung wird gespeichert ...";
+
+      try {
+
+        const antwort = await apiAnfrage(
+
+          "eltern_einstellungen",
+
+          "POST",
+
+          {
+            Inaktivitaetsgrenze: wert
+          }
+
+        );
+
+        if (antwort.status !== "OK") {
+
+          throw new Error(
+            antwort.meldung ||
+            "Speicherung fehlgeschlagen."
+          );
+
+        }
+
+        gespeicherterWert = wert;
+
+        Eltern.daten.einstellungen
+          .Inaktivitaetsgrenze = wert;
+
+        meldung.className =
+          "meldung erfolg";
+
+        meldung.textContent =
+          "Gespeichert: " + wert +
+          " Minuten. Gilt für alle Lerngeräte.";
+
+      } catch (fehler) {
+
+        meldung.className =
+          "meldung fehler";
+
+        meldung.textContent =
+          fehler.message;
+
+      } finally {
+
+        speichert = false;
+        Eltern.beschaeftigt = false;
+
+        wertAktualisieren();
+
+      }
+
+    }
+  );
+
+  designKarte.insertAdjacentElement(
+    "afterend",
+    karte
+  );
+
+  const beobachter = new MutationObserver(
+    wertAktualisieren
+  );
+
+  beobachter.observe(
+    $("verwaltungsseite"),
+    {
+      attributes: true,
+      attributeFilter: ["hidden"]
+    }
+  );
+
+  $("verwaltungButton").addEventListener(
+    "click",
+    () => setTimeout(
+      wertAktualisieren,
+      0
+    )
+  );
+
+  anzeigeAktualisieren();
 
 }
-
 
 /* =========================================
    BACKEND-KOMMUNIKATION
