@@ -1897,62 +1897,6 @@ Training.inaktivitaetPause = function () {
 // BENUTZERINTERAKTIONEN BESTÄTIGEN
 // ==========================================
 
-function trainingInteraktionBestaetigen() {
-
-  if (!Training.aktiv) return;
-  if (Training.pausiert) return;
-  if (document.hidden) return;
-
-  if (Training.zeitmodulVerfuegbar()) {
-
-    Zeitmessung.interaktion();
-
-  }
-
-  if (!Training.pausiert) {
-
-    Training.zeitstandBestaetigen();
-
-  }
-
-}
-
-if ("PointerEvent" in window) {
-
-  document.addEventListener(
-    "pointerdown",
-    trainingInteraktionBestaetigen,
-    true
-  );
-
-} else {
-
-  document.addEventListener(
-    "touchstart",
-    trainingInteraktionBestaetigen,
-    true
-  );
-
-  document.addEventListener(
-    "mousedown",
-    trainingInteraktionBestaetigen,
-    true
-  );
-
-}
-
-document.addEventListener(
-  "keydown",
-  trainingInteraktionBestaetigen,
-  true
-);
-
-document.addEventListener(
-  "scroll",
-  trainingInteraktionBestaetigen,
-  true
-);
-
 console.log(
   "Training – Zeitsteuerung 1.5 geladen."
 );
