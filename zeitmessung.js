@@ -964,7 +964,7 @@ const Zeitmessung = {
 
         interaktion,
 
-        { passive: true }
+        { passive: true, capture: true }
 
       );
 
@@ -976,7 +976,7 @@ const Zeitmessung = {
 
         interaktion,
 
-        { passive: true }
+        { passive: true, capture: true }
 
       );
 
@@ -986,7 +986,7 @@ const Zeitmessung = {
 
         interaktion,
 
-        { passive: true }
+        { passive: true, capture: true }
 
       );
 
@@ -996,7 +996,9 @@ const Zeitmessung = {
 
       "keydown",
 
-      interaktion
+      interaktion,
+
+      { capture: true }
 
     );
 
@@ -1006,9 +1008,78 @@ const Zeitmessung = {
 
       interaktion,
 
-      { passive: true }
+      { passive: true, capture: true }
 
     );
+
+         // APP VERLÄSST DEN VORDERGRUND
+
+    const hintergrund = () => {
+
+      if (!this.aktiv || !this.sichtbar) return;
+
+      this.beimVerlassenSpeichern();
+
+      this.sichtbar = false;
+
+      if (
+        typeof Training !== "undefined" &&
+        Training.aktiv
+      ) {
+
+        if (!Training.pausiert) {
+
+          Training.pauseAktivieren(
+            "hintergrund"
+          );
+
+        }
+
+        Training.automatischPausiert = true;
+
+        this.automatischePause();
+
+      }
+
+    };
+
+
+    // APP KEHRT IN DEN VORDERGRUND ZURÜCK
+
+    const vordergrund = () => {
+
+      if (!this.aktiv || document.hidden) return;
+
+      if (this.sichtbar) return;
+
+      this.sichtbar = true;
+
+      this.letzterZeitpunkt = Date.now();
+
+      this.letzteInteraktion = Date.now();
+
+      if (
+        typeof Training !== "undefined" &&
+        Training.aktiv
+      ) {
+
+        // Training bleibt pausiert,
+        // bis bewusst fortgesetzt wird.
+
+        this.automatischePause();
+
+      } else {
+
+        // Menü darf wieder erfasst werden.
+
+        this.fortsetzen();
+
+      }
+
+      this.speichern();
+
+    };
+
 
     document.addEventListener(
 
@@ -1016,25 +1087,13 @@ const Zeitmessung = {
 
       () => {
 
-        if (!this.aktiv) return;
-
         if (document.hidden) {
 
-          this.beimVerlassenSpeichern();
-
-          this.sichtbar = false;
+          hintergrund();
 
         } else {
 
-          this.sichtbar = true;
-
-          this.letzterZeitpunkt =
-            Date.now();
-
-          this.letzteInteraktion =
-            Date.now();
-
-          this.speichern();
+          vordergrund();
 
         }
 
@@ -1042,43 +1101,23 @@ const Zeitmessung = {
 
     );
 
+
     window.addEventListener(
 
       "pagehide",
 
-      () => {
-
-        this.beimVerlassenSpeichern();
-
-        this.sichtbar = false;
-
-      }
+      hintergrund
 
     );
+
 
     window.addEventListener(
 
       "pageshow",
 
-      () => {
-
-        if (!this.aktiv) return;
-
-        this.sichtbar = !document.hidden;
-
-        this.letzterZeitpunkt =
-          Date.now();
-
-        this.letzteInteraktion =
-          Date.now();
-
-        this.speichern();
-
-      }
+      vordergrund
 
     );
-
-    window.addEventListener(
 
       "online",
 
