@@ -935,8 +935,26 @@ const Zeitmessung = {
 
   ereignisseEinrichten() {
 
-    const interaktion =
-      () => this.interaktion();
+        const interaktion = event => {
+
+      if (!event.isTrusted) return;
+
+      this.interaktion();
+
+      if (
+        typeof Training !== "undefined" &&
+        Training.aktiv &&
+        !Training.pausiert &&
+        !this.inaktiv &&
+        !this.angehalten &&
+        !document.hidden
+      ) {
+
+        Training.zeitstandBestaetigen();
+
+      }
+
+    };
 
     if ("PointerEvent" in window) {
 
@@ -984,7 +1002,7 @@ const Zeitmessung = {
 
     document.addEventListener(
 
-      "scroll",
+      "wheel",
 
       interaktion,
 
