@@ -1,6 +1,7 @@
 
 // ==========================================
-// TRAININGSMODUL – VERSION 1.3
+// TRAININGSMODUL – VERSION 1.4
+// Intelligentes Schwächentraining
 // ==========================================
 
 const Training = {
@@ -28,7 +29,7 @@ const Training = {
   pausiert: false,
   naechsteAusstehend: false,
 
-  // NEU IN VERSION 1.3
+  // SPEICHERUNG UND GOLD
 
   trainingsId: "",
   aufgabenId: "",
@@ -42,6 +43,20 @@ const Training = {
   offeneSpeicherung: null,
   serverStand: null,
   tagesende: false,
+
+  // NEU IN VERSION 1.4
+
+  statistik: {
+    aufgaben: [],
+    rechenarten: []
+  },
+
+  letzteAufgaben: [],
+  schwaechenanteil: 0,
+  schwaechenPuffer: 0,
+  aufgabenAnzahl: 0,
+  schwaechenAnzahl: 0,
+  zufallsAnzahl: 0,
 
 
   // EINDEUTIGE ID ERSTELLEN
@@ -81,6 +96,78 @@ const Training = {
   },
 
 
+  // SCHWÄCHENANTEIL AUS EINSTELLUNGEN
+
+  schwaechenanteilLesen() {
+
+    const name = this.modus === "tag"
+      ? "Schwaechenanteil"
+      : "Schwaechenanteil_Ueben";
+
+    const standard = this.modus === "tag"
+      ? 40
+      : 20;
+
+    const wert = this.config[name];
+
+    if (
+      wert === undefined ||
+      wert === null ||
+      wert === ""
+    ) {
+
+      return standard;
+
+    }
+
+    const zahl = Number(wert);
+
+    if (!Number.isFinite(zahl)) {
+
+      return standard;
+
+    }
+
+    return Math.max(
+      0,
+      Math.min(100, zahl)
+    );
+
+  },
+
+
+  // SCHWÄCHENAUFGABEN GLEICHMÄSSIG VERTEILEN
+
+  schwaecheEinplanen() {
+
+    if (this.schwaechenanteil <= 0) {
+
+      return false;
+
+    }
+
+    if (this.schwaechenanteil >= 100) {
+
+      return true;
+
+    }
+
+    this.schwaechenPuffer +=
+      this.schwaechenanteil;
+
+    if (this.schwaechenPuffer >= 100) {
+
+      this.schwaechenPuffer -= 100;
+
+      return true;
+
+    }
+
+    return false;
+
+  },
+
+
   // SERVERSTAND ÜBERNEHMEN
 
   standUebernehmen(stand) {
@@ -107,6 +194,34 @@ const Training = {
 
     this.uebungsbonus =
       Number(stand.uebungsbonus) || 0;
+
+
+    // AKTUELLE SCHWÄCHENSTATISTIK
+
+    if (
+      stand.statistik &&
+      typeof stand.statistik === "object"
+    ) {
+
+      this.statistik = {
+
+        aufgaben: Array.isArray(
+          stand.statistik.aufgaben
+        )
+
+          ? stand.statistik.aufgaben
+          : [],
+
+        rechenarten: Array.isArray(
+          stand.statistik.rechenarten
+        )
+
+          ? stand.statistik.rechenarten
+          : []
+
+      };
+
+    }
 
     if (
       typeof serverStandAktualisieren === "function"
@@ -169,7 +284,40 @@ const Training = {
     this.offeneSpeicherung = null;
     this.tagesende = false;
 
+
+    // SCHWÄCHENTRAINING VORBEREITEN
+
+    this.statistik = {
+
+      aufgaben: [],
+      rechenarten: []
+
+    };
+
+    this.aufgabenAnzahl = 0;
+    this.schwaechenAnzahl = 0;
+    this.zufallsAnzahl = 0;
+
+    this.schwaechenanteil =
+      this.schwaechenanteilLesen();
+
+    // Zufälliger Startpunkt verhindert,
+    // dass kurze Übungseinheiten immer
+    // mit demselben Aufgabentyp beginnen.
+
+    this.schwaechenPuffer =
+      Math.floor(Math.random() * 100);
+
     this.standUebernehmen(stand);
+
+    console.log(
+
+      "Training gestartet:",
+      this.modus,
+      "Schwächenanteil:",
+      this.schwaechenanteil + "%"
+
+    );
 
     document.getElementById("pausenseite")
       .hidden = true;
@@ -575,10 +723,80 @@ const Training = {
 
     this.aufgabenId = this.idErstellen();
 
+
+    // INTELLIGENTE AUFGABENAUSWAHL
+
+    const schwaeche =
+      this.schwaecheEinplanen();
+
     this.aufgabe = Mathe.aufgabeErstellen(
+
       this.modus,
-      this.config
+
+      this.config,
+
+      {
+
+        schwaeche: schwaeche,
+
+        statistik: this.statistik,
+
+        letzteAufgaben:
+          this.letzteAufgaben.slice(-3)
+
+      }
+
     );
+
+
+    // WIEDERHOLUNGEN VERMEIDEN
+
+    const schluessel =
+      Mathe.aufgabenSchluessel(
+        this.aufgabe
+      );
+
+    this.letzteAufgaben.push(schluessel);
+
+    this.letzteAufgaben =
+      this.letzteAufgaben.slice(-3);
+
+
+    // INTERNE AUSWAHLSTATISTIK
+
+    this.aufgabenAnzahl++;
+
+    if (
+      this.aufgabe.auswahl === "schwaeche"
+    ) {
+
+      this.schwaechenAnzahl++;
+
+    } else {
+
+      this.zufallsAnzahl++;
+
+    }
+
+    console.log(
+
+      "Aufgabe " + this.aufgabenAnzahl,
+
+      this.aufgabe.aufgabe,
+
+      "Auswahl:",
+      this.aufgabe.auswahl,
+
+      "Schwächen:",
+      this.schwaechenAnzahl,
+
+      "Zufall:",
+      this.zufallsAnzahl
+
+    );
+
+
+    // AUFGABE ANZEIGEN
 
     this.versuch = 0;
     this.wartet = false;
@@ -815,6 +1033,9 @@ const Training = {
     this.speichert = false;
     this.offeneSpeicherung = null;
 
+    // Enthält jetzt auch die neu berechnete
+    // Schwächenstatistik des Servers.
+
     this.standUebernehmen(ergebnis.stand);
 
 
@@ -858,7 +1079,9 @@ const Training = {
 
         richtig: richtig,
         loesungAngezeigt: hilfeNoetig,
-        gold: goldNeu
+        gold: goldNeu,
+
+        auswahl: this.aufgabe.auswahl
 
       })
 
@@ -1184,6 +1407,46 @@ const Training = {
   },
 
 
+  // INTERNE SCHWÄCHENSTATISTIK
+  // Für Funktionstests in der Browserkonsole
+
+  auswahlStatistik() {
+
+    return {
+
+      modus: this.modus,
+
+      vorgabe: this.schwaechenanteil,
+
+      aufgaben: this.aufgabenAnzahl,
+
+      schwaechen: this.schwaechenAnzahl,
+
+      zufall: this.zufallsAnzahl,
+
+      tatsaechlicherAnteil:
+        this.aufgabenAnzahl > 0
+
+          ? Math.round(
+
+              this.schwaechenAnzahl /
+              this.aufgabenAnzahl * 100
+
+            )
+
+          : 0,
+
+      bekannteSchwaechen:
+        this.statistik.aufgaben.length,
+
+      schwacheRechenarten:
+        this.statistik.rechenarten
+
+    };
+
+  },
+
+
   // TRAINING BEENDEN
 
   beenden() {
@@ -1316,6 +1579,17 @@ const Training = {
     this.textSetzen(
       "abschlussQuote",
       quote + " %"
+    );
+
+
+    // AUSWAHLSTATISTIK FÜR FUNKTIONSTESTS
+
+    console.log(
+
+      "Training beendet – Auswahlstatistik:",
+
+      this.auswahlStatistik()
+
     );
 
   }
