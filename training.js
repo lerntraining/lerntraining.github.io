@@ -3,12 +3,10 @@
    LERNTRAINER – TRAININGSMODUL
    VERSION 1.5.1
 
-   INHALTSVERZEICHNIS
-
    01 – Variablen und Programmzustände
    02 – Hilfsfunktionen
    03 – Intelligentes Schwächentraining
-   04 – Serverstand
+   04 – Serverstand und lokaler Fortschritt
    05 – Training starten
    06 – Zeitmessung
    07 – Automatische Inaktivität
@@ -18,8 +16,8 @@
    11 – Haupttaste
    12 – Neue Aufgabe
    13 – Antwortprüfung
-   14 – Serverkoordination
-   15 – Antwort speichern
+   14 – Speicherwarteschlange
+   15 – Serverbestätigungen
    16 – Ergebnisverarbeitung
    17 – Aufgabenwechsel
    18 – Live-Statistik
@@ -86,6 +84,18 @@ const Training = {
   serverStand: null,
   tagesende: false,
 
+  maxOffeneAntworten: 5,
+
+  speicherBlockiert: false,
+  speicherWartezeit: false,
+  speicherFehler: "",
+
+  beendenAngefordert: false,
+
+  wechselDauer: 350,
+
+  bestaetigteAntworten: new Set(),
+
   // Zeitsteuerung
 
   zeitBestaetigt: 0,
@@ -108,10 +118,6 @@ const Training = {
 
   // Performance
 
-  serverAnfragen: 0,
-  serverFehler: 0,
-  serverMillisekunden: 0,
-  letzteServerDauer: 0,
   letzteRueckmeldungDauer: 0,
 
 
@@ -151,6 +157,8 @@ const Training = {
     const feedback =
       document.getElementById("feedback");
 
+    if (!feedback) return;
+
     feedback.textContent = text;
     feedback.style.color = farbe;
 
@@ -161,6 +169,56 @@ const Training = {
     return (
       typeof Zeitmessung !== "undefined" &&
       Zeitmessung.aktiv
+    );
+
+  },
+
+  speichermodulVerfuegbar() {
+
+    return (
+      typeof Speicherung !== "undefined"
+    );
+
+  },
+
+  offeneAntworten() {
+
+    return this.speichermodulVerfuegbar()
+
+      ? Speicherung.offeneAntworten()
+
+      : 0;
+
+  },
+
+  speicherLeer() {
+
+    return this.speichermodulVerfuegbar()
+
+      ? Speicherung.istLeer()
+
+      : true;
+
+  },
+
+  maxOffenLesen() {
+
+    const wert =
+      this.config.Max_Offene_Antworten;
+
+    if (
+      wert === undefined ||
+      wert === null ||
+      wert === ""
+    ) return 5;
+
+    const zahl = Number(wert);
+
+    if (!Number.isFinite(zahl)) return 5;
+
+    return Math.max(
+      1,
+      Math.min(10, Math.floor(zahl))
     );
 
   },
@@ -227,7 +285,7 @@ const Training = {
 
 
   /* =======================================================
-     04 – SERVERSTAND
+     04 – SERVERSTAND UND LOKALER FORTSCHRITT
      ======================================================= */
 
   standUebernehmen(stand) {
@@ -288,6 +346,59 @@ const Training = {
 
   },
 
+  lokalerTagesfortschritt() {
+
+    const offen =
+      this.speichermodulVerfuegbar()
+
+        ? Speicherung.offeneRichtigeAntworten(
+            "tag"
+          )
+
+        : 0;
+
+    return Math.min(
+
+      this.ziel,
+
+      this.tagesfortschritt + offen
+
+    );
+
+  },
+
+  lokalerUebungsfortschritt() {
+
+    const offen =
+      this.speichermodulVerfuegbar()
+
+        ? Speicherung.offeneRichtigeAntworten(
+            "frei"
+          )
+
+        : 0;
+
+    return (
+
+      this.uebungsfortschritt + offen
+
+    ) % this.uebungsziel;
+
+  },
+
+  tageszielLokalErreicht() {
+
+    return (
+
+      this.modus === "tag" &&
+
+      this.lokalerTagesfortschritt() >=
+        this.ziel
+
+    );
+
+  },
+
 
   /* =======================================================
      05 – TRAINING STARTEN
@@ -299,6 +410,22 @@ const Training = {
 
       throw new Error(
         "Der Lernfortschritt konnte nicht geladen werden."
+      );
+
+    }
+
+    if (!this.speichermodulVerfuegbar()) {
+
+      throw new Error(
+        "Das Speichermodul konnte nicht geladen werden."
+      );
+
+    }
+
+    if (!Speicherung.istLeer()) {
+
+      throw new Error(
+        "Es sind noch Antworten offen."
       );
 
     }
@@ -344,6 +471,17 @@ const Training = {
     this.offeneSpeicherung = null;
     this.tagesende = false;
 
+    this.speicherBlockiert = false;
+    this.speicherWartezeit = false;
+    this.speicherFehler = "";
+
+    this.beendenAngefordert = false;
+
+    this.bestaetigteAntworten = new Set();
+
+    this.maxOffeneAntworten =
+      this.maxOffenLesen();
+
     this.zeitBestaetigt = 0;
     this.aufgabenZeitBestaetigt = 0;
 
@@ -356,6 +494,8 @@ const Training = {
     this.schwaechenAnzahl = 0;
     this.zufallsAnzahl = 0;
 
+    this.letzteRueckmeldungDauer = 0;
+
     this.schwaechenanteil =
       this.schwaechenanteilLesen();
 
@@ -363,6 +503,69 @@ const Training = {
       Math.floor(Math.random() * 100);
 
     this.standUebernehmen(stand);
+
+    // Speicherwarteschlange vorbereiten
+
+    Speicherung.starten(
+
+      API,
+
+      zugang,
+
+      {
+
+        maxOffen:
+          this.maxOffeneAntworten,
+
+        beiBestaetigung:
+          (antworten, stand) => {
+
+            this.serverBestaetigung(
+              antworten,
+              stand
+            );
+
+          },
+
+        beiStatus:
+          status => {
+
+            this.speicherStatusAktualisieren(
+              status
+            );
+
+          },
+
+        beiFehler:
+          (fehler, status) => {
+
+            this.speicherFehlerBehandeln(
+              fehler,
+              status
+            );
+
+          },
+
+        beiAblehnung:
+          (ergebnis, antworten) => {
+
+            this.speicherAblehnungBehandeln(
+              ergebnis,
+              antworten
+            );
+
+          },
+
+        beiLeer:
+          () => {
+
+            this.speicherungAbgeschlossen();
+
+          }
+
+      }
+
+    );
 
     // Zeiterfassung vorbereiten
 
@@ -387,9 +590,6 @@ const Training = {
       ? null
       : Date.now();
 
-    // Nur die Uhr regelmäßig aktualisieren.
-    // Die Statistik wird bei Änderungen aktualisiert.
-
     this.timer = setInterval(() => {
 
       if (!this.pausiert) {
@@ -405,10 +605,19 @@ const Training = {
     }
 
     console.log(
+
       "[Training] Gestartet:",
+
       this.modus,
+
       "Schwächenanteil:",
-      this.schwaechenanteil + "%"
+
+      this.schwaechenanteil + "%",
+
+      "Maximal offene Antworten:",
+
+      this.maxOffeneAntworten
+
     );
 
   },
@@ -421,7 +630,9 @@ const Training = {
   zeit() {
 
     const laufend = this.zeitStart === null
+
       ? 0
+
       : (Date.now() - this.zeitStart) / 1000;
 
     return this.sekunden + laufend;
@@ -463,12 +674,21 @@ const Training = {
   fortsetzen() {
 
     if (
+
       this.aktiv &&
+
       !this.pausiert &&
-      !this.speichert &&
-      !this.offeneSpeicherung &&
+
+      !this.speicherWartezeit &&
+
+      !this.speicherBlockiert &&
+
+      !this.beendenAngefordert &&
+
       !document.hidden &&
+
       this.zeitStart === null
+
     ) {
 
       this.zeitStart = Date.now();
@@ -492,18 +712,87 @@ const Training = {
   zeitstandBestaetigen() {
 
     if (
+
       !this.aktiv ||
+
       this.pausiert ||
-      this.speichert ||
-      this.offeneSpeicherung
+
+      this.speicherWartezeit ||
+
+      this.speicherBlockiert ||
+
+      this.beendenAngefordert
+
     ) return;
 
     this.zeitBestaetigt = this.zeit();
 
     this.aufgabenZeitBestaetigt = Math.max(
+
       0,
-      this.zeitBestaetigt - this.aufgabenStart
+
+      this.zeitBestaetigt -
+        this.aufgabenStart
+
     );
+
+  },
+
+  lernzeitAnhalten() {
+
+    this.pause();
+
+    if (this.zeitmodulVerfuegbar()) {
+
+      Zeitmessung.erfassen();
+
+      if (!Zeitmessung.inaktiv) {
+        Zeitmessung.intervallBestaetigen();
+      }
+
+      Zeitmessung.automatischePause();
+
+    }
+
+  },
+
+  lernzeitFortsetzen() {
+
+    if (
+
+      !this.aktiv ||
+
+      this.pausiert ||
+
+      this.speicherWartezeit ||
+
+      this.speicherBlockiert ||
+
+      this.beendenAngefordert ||
+
+      document.hidden
+
+    ) return;
+
+    if (this.zeitmodulVerfuegbar()) {
+
+      Zeitmessung.training(
+
+        "mathematik",
+
+        this.aufgabe?.rechenart || "",
+
+        this.modus
+
+      );
+
+      Zeitmessung.fortsetzen();
+
+    }
+
+    this.fortsetzen();
+
+    this.zeitstandBestaetigen();
 
   },
 
@@ -514,17 +803,34 @@ const Training = {
 
   inaktivitaetPause() {
 
-    if (!this.aktiv || this.pausiert) return;
+    if (
+
+      !this.aktiv ||
+
+      this.pausiert ||
+
+      this.beendenAngefordert ||
+
+      this.speicherWartezeit ||
+
+      this.speicherBlockiert
+
+    ) return;
 
     this.pause();
 
     this.sekunden = Math.min(
+
       this.sekunden,
+
       this.zeitBestaetigt
+
     );
 
     this.aufgabenStart =
+
       this.sekunden -
+
       this.aufgabenZeitBestaetigt;
 
     this.automatischPausiert = true;
@@ -544,11 +850,22 @@ const Training = {
 
   pauseAktivieren(grund = "manuell") {
 
-    if (!this.aktiv || this.pausiert) return;
+    if (
+
+      !this.aktiv ||
+
+      this.pausiert ||
+
+      this.beendenAngefordert
+
+    ) return;
 
     const automatisch =
+
       grund === "automatisch" ||
+
       grund === "hintergrund" ||
+
       document.hidden;
 
     this.automatischPausiert = automatisch;
@@ -569,9 +886,13 @@ const Training = {
       } else {
 
         Zeitmessung.pause(
+
           "mathematik",
+
           this.aufgabe?.rechenart || "",
+
           this.modus
+
         );
 
         Zeitmessung.fortsetzen();
@@ -585,13 +906,17 @@ const Training = {
       clearTimeout(this.wechselTimer);
 
       this.wechselTimer = null;
+
       this.naechsteAusstehend = true;
 
     }
 
     this.textSetzen(
+
       "pausenzeit",
+
       this.zeitText()
+
     );
 
     document.getElementById("trainingsseite")
@@ -605,9 +930,13 @@ const Training = {
   pauseBeenden() {
 
     if (
+
       !this.aktiv ||
+
       !this.pausiert ||
+
       document.hidden
+
     ) return;
 
     this.pausiert = false;
@@ -619,48 +948,54 @@ const Training = {
     document.getElementById("trainingsseite")
       .hidden = false;
 
-    if (this.tagesende) {
+    if (
+
+      this.tagesende ||
+
+      this.beendenAngefordert
+
+    ) {
 
       this.beenden();
       return;
 
     }
 
-    if (this.zeitmodulVerfuegbar()) {
+    if (this.speicherBlockiert) {
 
-      Zeitmessung.training(
-        "mathematik",
-        this.aufgabe?.rechenart || "",
-        this.modus
+      this.lernzeitAnhalten();
+
+      this.feedbackSetzen(
+
+        "Speicherung angehalten. " +
+        "Bitte einen Erwachsenen holen.",
+
+        "#b91c1c"
+
       );
 
-      if (
-        !this.speichert &&
-        !this.offeneSpeicherung
-      ) {
+      this.tasteAktualisieren();
 
-        Zeitmessung.fortsetzen();
-
-      } else {
-
-        Zeitmessung.automatischePause();
-
-      }
+      return;
 
     }
-
-    this.fortsetzen();
 
     if (this.naechsteAusstehend) {
 
       this.naechsteAusstehend = false;
+
       this.aufgabeAbschliessen();
+
+    } else {
+
+      this.lernzeitFortsetzen();
 
     }
 
     if (this.aktiv) {
 
       this.zeitstandBestaetigen();
+      this.tasteAktualisieren();
       this.anzeigen();
 
     }
@@ -674,22 +1009,22 @@ const Training = {
 
   feldWaehlen(feld) {
 
-    if (
-      !this.aktiv ||
-      this.wartet ||
-      this.pausiert ||
-      this.speichert ||
-      this.offeneSpeicherung
-    ) return;
+    if (!this.eingabeErlaubt()) return;
 
     if (
+
       feld !== "antwort" &&
+
       feld !== "rest"
+
     ) return;
 
     if (
+
       feld === "rest" &&
+
       !this.aufgabe.restEingabe
+
     ) return;
 
     this.eingabefeld = feld;
@@ -702,14 +1037,20 @@ const Training = {
 
     document.getElementById("antwort")
       .classList.toggle(
+
         "aktivFeld",
+
         this.eingabefeld === "antwort"
+
       );
 
     document.getElementById("rest")
       .classList.toggle(
+
         "aktivFeld",
+
         this.eingabefeld === "rest"
+
       );
 
     this.tasteAktualisieren();
@@ -721,28 +1062,61 @@ const Training = {
     const taste =
       document.getElementById("pruefen");
 
-    if (this.speichert) {
+    if (!taste) return;
+
+    if (this.speicherBlockiert) {
+
+      taste.textContent = "Erneut speichern";
+
+      taste.disabled = this.speichert;
+
+    } else if (this.beendenAngefordert) {
 
       taste.textContent = "Wird gespeichert ...";
 
-    } else if (this.offeneSpeicherung) {
-
-      taste.textContent = "Erneut speichern";
+      taste.disabled = true;
 
     } else if (this.loesungSichtbar) {
 
       taste.textContent = "Nächste Aufgabe →";
 
+      taste.disabled = false;
+
+    } else if (this.wartet) {
+
+      taste.textContent = "Richtig! ✓";
+
+      taste.disabled = true;
+
     } else if (
-      this.aufgabe.restEingabe &&
+
+      this.aufgabe?.restEingabe &&
+
       this.eingabefeld === "antwort"
+
     ) {
 
       taste.textContent = "Weiter zum Rest →";
 
+      taste.disabled = false;
+
+    } else if (
+
+      this.speichermodulVerfuegbar() &&
+
+      Speicherung.istVoll()
+
+    ) {
+
+      taste.textContent = "Speicherung läuft ...";
+
+      taste.disabled = false;
+
     } else {
 
       taste.textContent = "Überprüfen ✓";
+
+      taste.disabled = false;
 
     }
 
@@ -756,11 +1130,17 @@ const Training = {
   eingabeErlaubt() {
 
     return (
+
       this.aktiv &&
+
       !this.wartet &&
+
       !this.pausiert &&
-      !this.speichert &&
-      !this.offeneSpeicherung
+
+      !this.speicherBlockiert &&
+
+      !this.beendenAngefordert
+
     );
 
   },
@@ -811,21 +1191,27 @@ const Training = {
   hauptTaste() {
 
     if (
+
       !this.aktiv ||
-      this.pausiert ||
-      this.speichert
+
+      this.pausiert
+
     ) return;
 
-    if (this.offeneSpeicherung) {
+    if (this.speicherBlockiert) {
 
-      this.antwortSpeichern();
+      Speicherung.erneutVersuchen();
+
       return;
 
     }
 
+    if (this.beendenAngefordert) return;
+
     if (this.loesungSichtbar) {
 
       this.aufgabeAbschliessen();
+
       return;
 
     }
@@ -833,8 +1219,11 @@ const Training = {
     if (this.wartet) return;
 
     if (
+
       this.aufgabe.restEingabe &&
+
       this.eingabefeld === "antwort"
+
     ) {
 
       const antwort = document
@@ -843,8 +1232,11 @@ const Training = {
       if (antwort === "") {
 
         this.feedbackSetzen(
+
           "Gib zuerst das Ergebnis ein.",
+
           "#d97706"
+
         );
 
         return;
@@ -869,18 +1261,21 @@ const Training = {
   neueAufgabe() {
 
     if (
+
       !this.aktiv ||
+
       this.pausiert ||
-      this.speichert ||
-      this.offeneSpeicherung
+
+      this.speicherBlockiert ||
+
+      this.beendenAngefordert
+
     ) return;
 
-    if (
-      this.modus === "tag" &&
-      this.tagesfortschritt >= this.ziel
-    ) {
+    if (this.tageszielLokalErreicht()) {
 
       this.beenden();
+
       return;
 
     }
@@ -892,20 +1287,26 @@ const Training = {
 
     this.aufgabenId = this.idErstellen();
 
-    // Intelligente Aufgabenauswahl
-
     const schwaeche =
       this.schwaecheEinplanen();
 
     this.aufgabe = Mathe.aufgabeErstellen(
+
       this.modus,
+
       this.config,
+
       {
+
         schwaeche: schwaeche,
+
         statistik: this.statistik,
+
         letzteAufgaben:
           this.letzteAufgaben.slice(-3)
+
       }
+
     );
 
     // Wiederholungen vermeiden
@@ -937,8 +1338,11 @@ const Training = {
     this.loesungSichtbar = false;
 
     this.aufgabenStart = this.zeit();
+
     this.aufgabenZeitBestaetigt = 0;
-    this.zeitBestaetigt = this.aufgabenStart;
+
+    this.zeitBestaetigt =
+      this.aufgabenStart;
 
     document.getElementById("rechenaufgabe")
       .textContent = this.aufgabe.aufgabe + " = ?";
@@ -959,39 +1363,29 @@ const Training = {
     document.getElementById("feedback")
       .textContent = "";
 
-    document.getElementById("pruefen")
-      .disabled = false;
-
     document.getElementById("zahlenblock")
       .hidden = false;
 
-    this.feldWaehlen("antwort");
+    this.eingabefeld = "antwort";
 
-    // Zeiterfassung der neuen Aufgabe
+    this.feldAnzeigeAktualisieren();
 
-    if (this.zeitmodulVerfuegbar()) {
+    this.lernzeitFortsetzen();
 
-      Zeitmessung.training(
-        "mathematik",
-        this.aufgabe.rechenart,
-        this.modus
-      );
-
-      if (!document.hidden) {
-        Zeitmessung.fortsetzen();
-      }
-
-    }
-
-    this.fortsetzen();
     this.anzeigen();
 
     console.log(
+
       "[Training] Aufgabe",
+
       this.aufgabenAnzahl,
+
       this.aufgabe.aufgabe,
+
       "Auswahl:",
+
       this.aufgabe.auswahl
+
     );
 
   },
@@ -1003,13 +1397,9 @@ const Training = {
 
   pruefen() {
 
-    if (
-      !this.aktiv ||
-      this.wartet ||
-      this.pausiert ||
-      this.speichert ||
-      this.offeneSpeicherung
-    ) return;
+    if (!this.eingabeErlaubt()) return;
+
+    if (this.speicherWartezeit) return;
 
     const startzeit = performance.now();
 
@@ -1017,381 +1407,170 @@ const Training = {
       .getElementById("antwort").value.trim();
 
     const rest = this.aufgabe.restEingabe
+
       ? document.getElementById("rest")
           .value.trim()
+
       : "0";
 
     if (
+
       !/^\d+$/.test(antwort) ||
-      !/^\d+$/.test(rest)
+
+      !/^\d+$/.test(rest) ||
+
+      Number(antwort) > 999999 ||
+
+      Number(rest) > 999999
+
     ) {
 
       this.feedbackSetzen(
-        "Bitte gib eine Zahl ein.",
+
+        "Bitte gib eine gültige Zahl ein.",
+
         "#d97706"
+
       );
 
       return;
 
     }
 
-    // Rechenzeit vor Serveranfrage beenden.
+    // Keine Antwort annehmen, wenn die
+    // Warteschlange bereits voll ist.
+
+    if (!Speicherung.kannAufnehmen()) {
+
+      this.zeitstandBestaetigen();
+
+      this.speicherWartezeit = true;
+
+      this.lernzeitAnhalten();
+
+      this.feedbackSetzen(
+
+        "Einen Moment, deine Antworten " +
+        "werden gespeichert.",
+
+        "#d97706"
+
+      );
+
+      this.tasteAktualisieren();
+
+      Speicherung.speichern();
+
+      return;
+
+    }
 
     this.zeitstandBestaetigen();
-    this.pause();
 
-    this.offeneSpeicherung = {
+    const daten = {
 
       trainingsId: this.trainingsId,
+
       aufgabenId: this.aufgabenId,
+
       trainingstag: this.trainingstag,
 
       datum: new Date().toISOString(),
 
       modus: this.modus,
+
       fach: this.aufgabe.fach,
+
       rechenart: this.aufgabe.rechenart,
+
       aufgabe: this.aufgabe.aufgabe,
 
       soll: this.aufgabe.ergebnis,
-      sollRest: this.aufgabe.rest,
+
+      sollRest: this.aufgabe.rest ?? 0,
 
       antwort: Number(antwort),
+
       rest: Number(rest),
 
       versuch: this.versuch + 1,
 
       zeit: Math.round(
+
         Math.max(
+
           0,
-          this.zeit() - this.aufgabenStart
+
+          this.zeit() -
+            this.aufgabenStart
+
         ) * 10
+
       ) / 10
 
     };
 
-    // Sofortige lokale Rückmeldung
-
-    this.lokaleRueckmeldung(
-      this.offeneSpeicherung
-    );
-
-    this.letzteRueckmeldungDauer =
-      performance.now() - startzeit;
-
-    this.antwortSpeichern();
-
-  },
-
-  lokaleRueckmeldung(daten) {
-
     const richtig =
-      Number(daten.antwort) ===
-        Number(daten.soll) &&
-      Number(daten.rest) ===
-        Number(daten.sollRest ?? 0);
 
-    if (richtig) {
+      daten.antwort === Number(daten.soll) &&
 
-      this.feedbackSetzen(
-        "Richtig! ⭐",
-        "#16a34a"
+      daten.rest === Number(daten.sollRest);
+
+    const aufgenommen =
+
+      Speicherung.hinzufuegen(
+
+        daten,
+
+        richtig
+
       );
 
-    } else {
+    if (!aufgenommen) {
 
       this.feedbackSetzen(
-        "Leider nicht richtig.",
+
+        "Bitte versuche es erneut.",
+
         "#d97706"
+
       );
-
-    }
-
-    return richtig;
-
-  },
-
-
-  /* =======================================================
-     14 – SERVERKOORDINATION
-     ======================================================= */
-
-  serverSpeicherungBeginnen() {
-
-    if (!this.zeitmodulVerfuegbar()) return;
-
-    Zeitmessung.antwortSpeicherungBeginnen();
-
-    // Bisherige Lernzeit erfassen und bestätigen.
-    // Die anschließende Serverwartezeit ausschließen.
-
-    Zeitmessung.erfassen();
-
-    if (!Zeitmessung.inaktiv) {
-      Zeitmessung.intervallBestaetigen();
-    }
-
-    Zeitmessung.automatischePause();
-
-  },
-
-  serverSpeicherungBeenden() {
-
-    if (!this.zeitmodulVerfuegbar()) return;
-
-    Zeitmessung.antwortSpeicherungBeenden();
-
-  },
-
-  lernzeitFortsetzen() {
-
-    if (
-      !this.aktiv ||
-      this.pausiert ||
-      this.speichert ||
-      this.offeneSpeicherung ||
-      document.hidden
-    ) return;
-
-    if (this.zeitmodulVerfuegbar()) {
-
-      Zeitmessung.training(
-        "mathematik",
-        this.aufgabe?.rechenart || "",
-        this.modus
-      );
-
-      Zeitmessung.fortsetzen();
-
-    }
-
-    this.fortsetzen();
-    this.zeitstandBestaetigen();
-
-  },
-
-
-  /* =======================================================
-     15 – ANTWORT SPEICHERN
-     ======================================================= */
-
-  async antwortSpeichern() {
-
-    if (
-      !this.aktiv ||
-      this.speichert ||
-      !this.offeneSpeicherung
-    ) return;
-
-    const daten = this.offeneSpeicherung;
-
-    const taste =
-      document.getElementById("pruefen");
-
-    this.speichert = true;
-    this.wartet = true;
-
-    this.pause();
-
-    taste.disabled = true;
-
-    this.tasteAktualisieren();
-
-    // Auch beim erneuten Speichern sofort
-    // die lokale Rückmeldung anzeigen.
-
-    this.lokaleRueckmeldung(daten);
-
-    this.serverSpeicherungBeginnen();
-
-    const startzeit = performance.now();
-
-    this.serverAnfragen++;
-
-    const controller = new AbortController();
-
-    const timeout = setTimeout(
-      () => controller.abort(),
-      45000
-    );
-
-    let ergebnis;
-
-    try {
-
-      const body = new URLSearchParams();
-
-      body.set("schluessel", zugang);
-
-      body.set(
-        "daten",
-        JSON.stringify(daten)
-      );
-
-      const antwort = await fetch(API, {
-
-        method: "POST",
-        body: body,
-        cache: "no-store",
-        credentials: "omit",
-        referrerPolicy: "no-referrer",
-        signal: controller.signal
-
-      });
-
-      if (!antwort.ok) {
-
-        throw new Error(
-          "Server nicht erreichbar."
-        );
-
-      }
-
-      ergebnis = await antwort.json();
-
-      if (
-        ![
-          "OK",
-          "TAGESZIEL_ERLEDIGT",
-          "NEUER_TAG"
-        ].includes(ergebnis.status)
-      ) {
-
-        throw new Error(
-          ergebnis.meldung ||
-          "Speicherung fehlgeschlagen."
-        );
-
-      }
-
-      if (!ergebnis.stand) {
-
-        throw new Error(
-          "Serverstand fehlt."
-        );
-
-      }
-
-      if (
-        ergebnis.status === "OK" &&
-        typeof ergebnis.richtig !== "boolean"
-      ) {
-
-        throw new Error(
-          "Ungültige Serverantwort."
-        );
-
-      }
-
-    } catch (fehler) {
-
-      this.serverFehler++;
-
-      this.feedbackSetzen(
-        "Verbindung unterbrochen. " +
-        "Bitte erneut speichern.",
-        "#b91c1c"
-      );
-
-      taste.disabled = false;
-
-      console.error(
-        "[Training] Speicherfehler:",
-        fehler
-      );
-
-      // Offene Speicherung bleibt erhalten.
-      // Kein Gold und kein Aufgabenwechsel.
-
-      return;
-
-    } finally {
-
-      clearTimeout(timeout);
-
-      this.speichert = false;
-
-      this.letzteServerDauer =
-        performance.now() - startzeit;
-
-      this.serverMillisekunden +=
-        this.letzteServerDauer;
-
-      this.serverSpeicherungBeenden();
-
-      this.tasteAktualisieren();
-
-      console.log(
-        "[Training] Serverantwort:",
-        Math.round(this.letzteServerDauer),
-        "ms"
-      );
-
-    }
-
-    // Erst jetzt ist die Antwort bestätigt.
-
-    this.offeneSpeicherung = null;
-
-    this.ergebnisVerarbeiten(
-      daten,
-      ergebnis
-    );
-
-  },
-
-
-  /* =======================================================
-     16 – ERGEBNISVERARBEITUNG
-     ======================================================= */
-
-  ergebnisVerarbeiten(daten, ergebnis) {
-
-    this.standUebernehmen(ergebnis.stand);
-
-    // Tageswechsel oder bereits erreichtes Tagesziel
-
-    if (
-      ergebnis.status === "NEUER_TAG" ||
-      ergebnis.status === "TAGESZIEL_ERLEDIGT"
-    ) {
-
-      this.tagesende = true;
-
-      if (!this.pausiert) {
-        this.beenden();
-      }
 
       return;
 
     }
+
+    // Antwort ist lokal angenommen.
+    // Serverbestätigung folgt im Hintergrund.
 
     this.versuch = daten.versuch;
 
-    const richtig = ergebnis.richtig;
-
-    const hilfeNoetig =
-      !richtig && this.versuch === 3;
-
-    const goldNeu =
-      Number(ergebnis.goldNeu) || 0;
-
-    this.goldVerdient += goldNeu;
-
     this.ergebnisse.push(
+
       Object.assign({}, daten, {
+
         richtig: richtig,
-        loesungAngezeigt: hilfeNoetig,
-        gold: goldNeu,
+
+        loesungAngezeigt:
+
+          !richtig &&
+          daten.versuch === 3,
+
+        gold: 0,
+
+        bestaetigt: false,
+
         auswahl: this.aufgabe.auswahl
+
       })
+
     );
 
     if (richtig) {
 
-      this.richtigeAntwort(goldNeu);
+      this.richtigeAntwort();
 
-    } else if (hilfeNoetig) {
+    } else if (this.versuch === 3) {
 
       this.loesungAnzeigen();
 
@@ -1401,14 +1580,457 @@ const Training = {
 
     }
 
+    this.letzteRueckmeldungDauer =
+
+      performance.now() - startzeit;
+
   },
 
+
+  /* =======================================================
+     14 – SPEICHERWARTESCHLANGE
+     ======================================================= */
+
+  speicherStatusAktualisieren(status) {
+
+    this.speichert = status.speichert;
+
+    // Kompatibilität mit bisherigen Modulen
+
+    this.offeneSpeicherung =
+
+      status.offen > 0
+
+        ? { anzahl: status.offen }
+
+        : null;
+
+    if (!this.aktiv) return;
+
+    if (this.zeitmodulVerfuegbar()) {
+
+      if (status.speichert) {
+
+        Zeitmessung.antwortSpeicherungBeginnen();
+
+      } else {
+
+        Zeitmessung.antwortSpeicherungBeenden();
+
+      }
+
+    }
+
+    this.speicherBlockiert =
+      status.blockiert;
+
+    if (status.blockiert) {
+
+      this.lernzeitAnhalten();
+
+    }
+
+    // Sobald wieder Platz vorhanden ist,
+    // darf weitergerechnet werden.
+
+    if (
+
+      this.speicherWartezeit &&
+
+      !status.voll &&
+
+      !status.blockiert
+
+    ) {
+
+      this.speicherWartezeit = false;
+
+      if (!this.beendenAngefordert) {
+
+        this.feedbackSetzen(
+
+          "Weiter geht's! ✓",
+
+          "#16a34a"
+
+        );
+
+        this.lernzeitFortsetzen();
+
+      }
+
+    }
+
+    this.speicherAnzeigeAktualisieren();
+
+    this.tasteAktualisieren();
+
+  },
+
+  speicherAnzeigeAktualisieren() {
+
+    if (!this.speichermodulVerfuegbar()) {
+      return;
+    }
+
+    const status = Speicherung.status();
+
+    let text = "";
+
+    if (status.blockiert) {
+
+      text = "Speicherung angehalten";
+
+    } else if (status.offen > 0) {
+
+      text =
+
+        "Speicherung: " +
+
+        status.offen +
+
+        " / " +
+
+        status.maximum;
+
+      if (status.fehlerInFolge > 0) {
+
+        text += " – Verbindung wird geprüft";
+
+      }
+
+    } else {
+
+      text = "Alles gespeichert ✓";
+
+    }
+
+    // Optionales neues HTML-Element.
+    // Wird später ergänzt.
+
+    this.textSetzen(
+
+      "speicherStatus",
+
+      text
+
+    );
+
+  },
+
+  speicherFehlerBehandeln(fehler, status) {
+
+    this.speicherFehler = fehler;
+
+    if (!this.aktiv) return;
+
+    if (status.blockiert) {
+
+      this.speicherBlockiert = true;
+
+      this.lernzeitAnhalten();
+
+      this.feedbackSetzen(
+
+        "Speicherung angehalten. " +
+        "Bitte einen Erwachsenen holen.",
+
+        "#b91c1c"
+
+      );
+
+    } else if (
+
+      this.beendenAngefordert ||
+
+      status.voll
+
+    ) {
+
+      this.feedbackSetzen(
+
+        "Keine Verbindung. " +
+        "Wir versuchen es automatisch erneut.",
+
+        "#d97706"
+
+      );
+
+    }
+
+    this.speicherAnzeigeAktualisieren();
+
+    this.tasteAktualisieren();
+
+    console.error(
+
+      "[Training] Speicherfehler:",
+
+      fehler
+
+    );
+
+  },
+
+  speicherAblehnungBehandeln(
+    ergebnis,
+    antworten
+  ) {
+
+    this.speicherBlockiert = true;
+
+    this.speicherFehler =
+
+      ergebnis.meldung ||
+
+      ergebnis.status;
+
+    this.lernzeitAnhalten();
+
+    clearTimeout(this.wechselTimer);
+
+    if (this.wechselTimer !== null) {
+
+      this.naechsteAusstehend = true;
+
+    }
+
+    this.wechselTimer = null;
+
+    let meldung =
+
+      "Speicherung angehalten. " +
+      "Bitte einen Erwachsenen holen.";
+
+    if (ergebnis.status === "NEUER_TAG") {
+
+      meldung =
+
+        "Ein neuer Trainingstag hat begonnen. " +
+        "Es sind noch alte Antworten offen.";
+
+    } else if (
+
+      ergebnis.status === "TAGESZIEL_ERLEDIGT"
+
+    ) {
+
+      meldung =
+
+        "Das Tagesziel wurde bereits erreicht. " +
+        "Offene Antworten müssen geprüft werden.";
+
+    }
+
+    this.feedbackSetzen(
+
+      meldung,
+
+      "#b91c1c"
+
+    );
+
+    this.speicherAnzeigeAktualisieren();
+
+    this.tasteAktualisieren();
+
+    console.error(
+
+      "[Training] Paket abgelehnt:",
+
+      ergebnis.status,
+
+      "Antworten:",
+
+      antworten.length
+
+    );
+
+  },
+
+
+  /* =======================================================
+     15 – SERVERBESTÄTIGUNGEN
+     ======================================================= */
+
+  serverBestaetigung(antworten, stand) {
+
+    if (!this.aktiv) return;
+
+    let goldNeuGesamt = 0;
+
+    for (const bestaetigung of antworten) {
+
+      const id = bestaetigung.id;
+
+      if (
+        this.bestaetigteAntworten.has(id)
+      ) continue;
+
+      this.bestaetigteAntworten.add(id);
+
+      const daten = bestaetigung.daten;
+
+      const ergebnis = bestaetigung.ergebnis;
+
+      const goldNeu =
+
+        Number(ergebnis.goldNeu) || 0;
+
+      this.goldVerdient += goldNeu;
+
+      goldNeuGesamt += goldNeu;
+
+      const lokal = this.ergebnisse.find(
+
+        eintrag =>
+
+          eintrag.aufgabenId ===
+            daten.aufgabenId &&
+
+          eintrag.versuch ===
+            daten.versuch
+
+      );
+
+      if (lokal) {
+
+        lokal.bestaetigt = true;
+
+        lokal.gold = goldNeu;
+
+        lokal.richtig = ergebnis.richtig;
+
+        lokal.loesungAngezeigt =
+          ergebnis.hilfe;
+
+      }
+
+    }
+
+    this.standUebernehmen(stand);
+
+    this.speicherFehler = "";
+
+    this.speicherBlockiert = false;
+
+    // Gold anzeigen, ohne die Rückmeldung
+    // der aktuellen Aufgabe zu überschreiben.
+
+    if (goldNeuGesamt > 0) {
+
+      console.log(
+
+        "[Training] Gold bestätigt:",
+
+        goldNeuGesamt
+
+      );
+
+    }
+
+    if (
+
+      this.modus === "tag" &&
+
+      stand.datum !== this.trainingstag
+
+    ) {
+
+      this.tagesende = true;
+
+      this.beenden();
+
+      return;
+
+    }
+
+    this.anzeigen();
+
+    if (
+
+      this.tageszielLokalErreicht() &&
+
+      !this.beendenAngefordert &&
+
+      this.wechselTimer === null
+
+    ) {
+
+      this.beenden();
+
+    }
+
+  },
+
+  speicherungAbgeschlossen() {
+
+    if (!this.aktiv) return;
+
+    this.speichert = false;
+
+    this.offeneSpeicherung = null;
+
+    this.speicherFehler = "";
+
+    this.speicherBlockiert = false;
+
+    this.speicherWartezeit = false;
+
+    if (this.beendenAngefordert) {
+
+      this.abschlussAnzeigen();
+
+      return;
+
+    }
+
+    if (this.tageszielLokalErreicht()) {
+
+      this.beenden();
+
+      return;
+
+    }
+
+    if (
+
+      this.naechsteAusstehend &&
+
+      !this.pausiert &&
+
+      !document.hidden
+
+    ) {
+
+      this.naechsteAusstehend = false;
+
+      this.aufgabeAbschliessen();
+
+    } else {
+
+      this.lernzeitFortsetzen();
+
+    }
+
+    this.speicherAnzeigeAktualisieren();
+
+    this.tasteAktualisieren();
+
+    this.anzeigen();
+
+  },
+
+
+  /* =======================================================
+     16 – ERGEBNISVERARBEITUNG
+     ======================================================= */
 
   // -------------------------------------------------------
   // 16.1 – Richtige Antwort
   // -------------------------------------------------------
 
-  richtigeAntwort(goldNeu) {
+  richtigeAntwort() {
 
     this.geloest++;
 
@@ -1428,6 +2050,16 @@ const Training = {
 
     this.wartet = true;
 
+    this.feedbackSetzen(
+
+      "Richtig! ⭐",
+
+      "#16a34a"
+
+    );
+
+    this.tasteAktualisieren();
+
     this.anzeigen();
 
     if (this.pausiert || document.hidden) {
@@ -1442,19 +2074,24 @@ const Training = {
 
     }
 
-    // Kein zusätzlicher Wechsel-Timer.
-    // Sofort nach bestätigter Speicherung wechseln.
+    // Kurze sichtbare Rückmeldung.
+    // Kein Warten auf die Serverbestätigung.
 
-    this.aufgabeAbschliessen();
+    clearTimeout(this.wechselTimer);
 
-    if (this.aktiv && goldNeu > 0) {
+    this.wechselTimer = setTimeout(
 
-      this.feedbackSetzen(
-        "Super! +" + goldNeu + " Gold! ⭐",
-        "#16a34a"
-      );
+      () => {
 
-    }
+        this.wechselTimer = null;
+
+        this.aufgabeAbschliessen();
+
+      },
+
+      this.wechselDauer
+
+    );
 
   },
 
@@ -1487,9 +2124,6 @@ const Training = {
 
     this.eingabefeld = "antwort";
 
-    document.getElementById("pruefen")
-      .disabled = false;
-
     this.feldAnzeigeAktualisieren();
 
     this.lernzeitFortsetzen();
@@ -1506,37 +2140,45 @@ const Training = {
   loesungAnzeigen() {
 
     this.hilfe++;
+
     this.wartet = true;
+
     this.loesungSichtbar = true;
 
     let loesung =
+
       this.aufgabe.aufgabe +
+
       " = " +
+
       this.aufgabe.ergebnis;
 
     if (this.aufgabe.restEingabe) {
 
       loesung +=
-        " Rest " + this.aufgabe.rest;
+
+        " Rest " +
+
+        this.aufgabe.rest;
 
     }
 
     this.feedbackSetzen(
+
       "Die richtige Lösung ist: " + loesung,
+
       "#2563eb"
+
     );
 
     document.getElementById("antwort")
       .value = this.aufgabe.ergebnis;
 
     document.getElementById("rest")
-      .value = this.aufgabe.rest;
+      .value = this.aufgabe.rest ?? 0;
 
     document.getElementById("zahlenblock")
       .hidden = true;
-
-    document.getElementById("pruefen")
-      .disabled = false;
 
     this.tasteAktualisieren();
 
@@ -1555,17 +2197,25 @@ const Training = {
 
     if (!this.aktiv) return;
 
-    if (this.pausiert) {
+    if (this.beendenAngefordert) return;
+
+    if (
+
+      this.pausiert ||
+
+      this.speicherBlockiert ||
+
+      document.hidden
+
+    ) {
 
       this.naechsteAusstehend = true;
+
       return;
 
     }
 
-    if (
-      this.modus === "tag" &&
-      this.tagesfortschritt >= this.ziel
-    ) {
+    if (this.tageszielLokalErreicht()) {
 
       this.beenden();
 
@@ -1592,9 +2242,14 @@ const Training = {
     this.textSetzen("dritter", this.dritter);
     this.textSetzen("hilfe", this.hilfe);
 
+    // Ausschließlich bestätigtes Gold
+
     this.textSetzen(
+
       "trainingGold",
+
       this.goldVerdient
+
     );
 
     const fortschritt =
@@ -1609,78 +2264,130 @@ const Training = {
 
     if (this.modus === "tag") {
 
+      const lokal =
+        this.lokalerTagesfortschritt();
+
       const prozent = Math.min(
+
         100,
-        this.tagesfortschritt /
-        this.ziel * 100
+
+        lokal / this.ziel * 100
+
       );
 
       balken.style.width = prozent + "%";
 
       this.textSetzen(
+
         "fortschrittText",
-        this.tagesfortschritt +
+
+        lokal +
+
         " von " +
+
         this.ziel +
+
         " Tagesaufgaben"
+
       );
 
       this.textSetzen(
+
         "fortschrittTitel",
+
         "Deine tägliche Mission"
+
       );
 
       this.textSetzen(
+
         "fortschrittHinweis",
 
-        this.tagesfortschritt >= this.ziel
+        lokal >= this.ziel
 
-          ? "Tagesziel geschafft!"
+          ? (
+
+              this.speicherLeer()
+
+                ? "Tagesziel geschafft!"
+
+                : "Tagesziel geschafft! " +
+                  "Wird gespeichert ..."
+
+            )
 
           : "Noch " +
-            (this.ziel - this.tagesfortschritt) +
+
+            (this.ziel - lokal) +
+
             " Aufgaben!"
+
       );
 
     // Freies Üben
 
     } else {
 
+      const lokal =
+        this.lokalerUebungsfortschritt();
+
       const prozent = Math.min(
+
         100,
-        this.uebungsfortschritt /
-        this.uebungsziel * 100
+
+        lokal / this.uebungsziel * 100
+
       );
 
       balken.style.width = prozent + "%";
 
       this.textSetzen(
+
         "fortschrittText",
-        this.uebungsfortschritt +
+
+        lokal +
+
         " von " +
+
         this.uebungsziel +
+
         " Aufgaben"
+
       );
 
       this.textSetzen(
+
         "fortschrittTitel",
+
         "Dein nächster Bonus-Schatz"
+
       );
 
       this.textSetzen(
+
         "fortschrittHinweis",
+
         "Noch " +
+
         Math.max(
+
           0,
-          this.uebungsziel -
-          this.uebungsfortschritt
+
+          this.uebungsziel - lokal
+
         ) +
+
         " Aufgaben für " +
+
         this.uebungsbonus +
+
         " Gold!"
+
       );
 
     }
+
+    this.speicherAnzeigeAktualisieren();
 
   },
 
@@ -1708,8 +2415,11 @@ const Training = {
         this.aufgabenAnzahl > 0
 
           ? Math.round(
+
               this.schwaechenAnzahl /
+
               this.aufgabenAnzahl * 100
+
             )
 
           : 0,
@@ -1726,35 +2436,49 @@ const Training = {
 
   performanceStatistik() {
 
+    const speicherStatistik =
+
+      this.speichermodulVerfuegbar()
+
+        ? Speicherung.performanceStatistik()
+
+        : {};
+
     return {
 
       version: this.version,
 
-      serverAnfragen: this.serverAnfragen,
-
-      serverFehler: this.serverFehler,
-
-      durchschnittServerMillisekunden:
-
-        this.serverAnfragen > 0
-
-          ? Math.round(
-              this.serverMillisekunden /
-              this.serverAnfragen
-            )
-
-          : 0,
-
-      letzteServerMillisekunden:
-        Math.round(this.letzteServerDauer),
+      ...speicherStatistik,
 
       letzteRueckmeldungMillisekunden:
-        Math.round(this.letzteRueckmeldungDauer),
+
+        Math.round(
+          this.letzteRueckmeldungDauer
+        ),
+
+      lokalGeloest:
+        this.geloest,
+
+      bestaetigteAntworten:
+        this.bestaetigteAntworten.size,
+
+      goldVerdient:
+        this.goldVerdient,
 
       offeneSpeicherung:
-        this.offeneSpeicherung !== null,
+        this.offeneAntworten(),
 
-      speichert: this.speichert
+      speichert:
+        this.speichert,
+
+      speicherBlockiert:
+        this.speicherBlockiert,
+
+      speicherWartezeit:
+        this.speicherWartezeit,
+
+      beendenAngefordert:
+        this.beendenAngefordert
 
     };
 
@@ -1769,30 +2493,71 @@ const Training = {
 
     if (!this.aktiv) return;
 
-    if (
-      this.speichert ||
-      this.offeneSpeicherung
-    ) {
+    this.beendenAngefordert = true;
 
-      if (this.pausiert && !document.hidden) {
-        this.pauseBeenden();
+    this.beendenTimer();
+
+    this.lernzeitAnhalten();
+
+    document.getElementById("beendenDialog")
+      .hidden = true;
+
+    this.pausiert = false;
+
+    document.getElementById("pausenseite")
+      .hidden = true;
+
+    document.getElementById("trainingsseite")
+      .hidden = false;
+
+    document.getElementById("zahlenblock")
+      .hidden = true;
+
+    if (!this.speicherLeer()) {
+
+      if (this.speicherBlockiert) {
+
+        this.feedbackSetzen(
+
+          "Es sind noch Antworten offen. " +
+          "Bitte einen Erwachsenen holen.",
+
+          "#b91c1c"
+
+        );
+
+      } else {
+
+        this.feedbackSetzen(
+
+          "Deine Antworten werden gespeichert. " +
+          "Gleich hast du es geschafft!",
+
+          "#16a34a"
+
+        );
+
+        Speicherung.speichern();
+
       }
 
-      this.textSetzen(
-
-        "feedback",
-
-        this.speichert
-
-          ? "Bitte warte, bis gespeichert wurde."
-
-          : "Bitte speichere zuerst deine Antwort."
-
-      );
+      this.tasteAktualisieren();
 
       return;
 
     }
+
+    this.abschlussAnzeigen();
+
+  },
+
+  abschlussAnzeigen() {
+
+    if (!this.aktiv) return;
+
+    if (!this.speicherLeer()) return;
+
+    if (!Speicherung.abschliessen()) return;
 
     this.aktiv = false;
 
@@ -1801,6 +2566,8 @@ const Training = {
     this.pausiert = false;
     this.automatischPausiert = false;
     this.naechsteAusstehend = false;
+
+    this.beendenAngefordert = false;
 
     document.getElementById("pausenseite")
       .hidden = true;
@@ -1817,57 +2584,84 @@ const Training = {
     let titel = "⭐ Super gemacht!";
 
     if (
-      this.modus === "tag" &&
-      this.tagesfortschritt >= this.ziel
-    ) {
 
-      titel = "🏆 Tagesziel geschafft!";
-
-    } else if (
       this.modus === "tag" &&
-      this.serverStand &&
-      this.serverStand.datum !== this.trainingstag
+
+      this.serverStand?.datum !==
+        this.trainingstag
+
     ) {
 
       titel = "Ein neuer Trainingstag beginnt!";
+
+    } else if (
+
+      this.modus === "tag" &&
+
+      this.tagesfortschritt >= this.ziel
+
+    ) {
+
+      titel = "🏆 Tagesziel geschafft!";
 
     }
 
     this.textSetzen("abschlussTitel", titel);
 
     this.textSetzen(
+
       "abschlussAnzahl",
+
       this.geloest
+
     );
 
     this.textSetzen(
+
       "abschlussZeit",
+
       this.zeitText()
+
     );
 
     this.textSetzen(
+
       "abschlussErster",
+
       this.erster
+
     );
 
     this.textSetzen(
+
       "abschlussZweiter",
+
       this.zweiter
+
     );
 
     this.textSetzen(
+
       "abschlussDritter",
+
       this.dritter
+
     );
 
     this.textSetzen(
+
       "abschlussHilfe",
+
       this.hilfe
+
     );
 
     this.textSetzen(
+
       "abschlussGold",
+
       this.goldVerdient
+
     );
 
     this.textSetzen(
@@ -1875,30 +2669,40 @@ const Training = {
       "abschlussGoldGesamt",
 
       this.serverStand
+
         ? this.serverStand.goldGesamt
+
         : 0
 
     );
 
     const gesamt =
+
       this.geloest + this.hilfe;
 
     const quote = gesamt > 0
 
       ? Math.round(
+
           this.erster / gesamt * 100
+
         )
 
       : 0;
 
     this.textSetzen(
+
       "abschlussQuote",
+
       quote + " %"
+
     );
 
     // Abschlussseite zählt zur Menüzeit.
 
     if (this.zeitmodulVerfuegbar()) {
+
+      Zeitmessung.antwortSpeicherungBeenden();
 
       Zeitmessung.menue("mathematik");
 
@@ -1911,13 +2715,19 @@ const Training = {
     }
 
     console.log(
+
       "[Training] Auswahlstatistik:",
+
       this.auswahlStatistik()
+
     );
 
     console.log(
+
       "[Training] Performance:",
+
       this.performanceStatistik()
+
     );
 
   }
@@ -1948,7 +2758,10 @@ document.addEventListener(
 );
 
 console.log(
-  "Training – Version 1.5.1 geladen."
+
+  "Training – Version 1.5.1 " +
+  "mit Speicherwarteschlange geladen."
+
 );
 
 
