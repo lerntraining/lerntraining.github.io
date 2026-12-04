@@ -1,1 +1,1784 @@
 
+/* =========================================================
+   LERNTRAINER – PROGRAMMSTEUERUNG
+   VERSION 1.5.1
+
+   INHALTSVERZEICHNIS
+
+   01 – Konfiguration
+   02 – Globale Variablen
+   03 – Piratenränge
+   04 – Allgemeine Hilfsfunktionen
+   05 – Piratenprofil und Gold
+   06 – Serverstand übernehmen
+   07 – Mathematik-Menü
+   08 – Meldungen
+   09 – Seitenverwaltung
+   10 – Serverkommunikation
+   11 – Anmeldung
+   12 – Menüaktualisierung
+   13 – Training starten
+   14 – Bestätigungsdialog
+   15 – Sichtbarkeit und Hintergrund
+   16 – Tageswechsel
+   17 – Physische Tastatur
+   18 – Automatische Anmeldung
+   19 – Programmstart
+
+   ========================================================= */
+
+
+/* =========================================================
+   01 – KONFIGURATION
+   ========================================================= */
+
+const LERNTRAINER_VERSION = "1.5.1";
+
+const API =
+  "https://script.google.com/macros/s/AKfycbx6F3oZPn5pFdMUbZvpFOuTuvMVMVS3vMbRLn0aKB-14H-r84Iw1GNd3iaMJr-p3_IE/exec";
+
+const SERVER_VERSIONEN = [
+  "1.4",
+  "1.5"
+];
+
+// Gültigkeitsdauer der geladenen Einstellungen.
+// 60.000 Millisekunden = 60 Sekunden.
+
+const SERVER_CACHE_DAUER = 60000;
+
+// Intervall zur Prüfung des Tageswechsels.
+
+const TAGESWECHSEL_INTERVALL = 30000;
+
+
+/* =========================================================
+   02 – GLOBALE VARIABLEN
+   ========================================================= */
+
+// Einstellungen und Trainingsfortschritt
+
+let einstellungen = {};
+let zugang = "";
+let serverStand = null;
+let goldGesamt = 0;
+
+// Programmzustände
+
+let vorherPausiert = false;
+let dialogUnterbrochen = false;
+let verbindet = false;
+let trainingStartet = false;
+let menuAktualisiert = false;
+
+// Serverkommunikation
+
+let letzteServerAktualisierung = 0;
+let laufendeServerAnfrage = null;
+let laufenderAnfrageKey = "";
+
+let serverDatenGueltig = false;
+
+
+/* =========================================================
+   03 – PIRATENRÄNGE
+   ========================================================= */
+
+const PiratenRaenge = [
+
+  {
+    name: "Schiffsjunge",
+    symbol: "🛶",
+    gold: 0
+  },
+
+  {
+    name: "Matrose",
+    symbol: "⚓",
+    gold: 1000
+  },
+
+  {
+    name: "Schatzjäger",
+    symbol: "🗺️",
+    gold: 2500
+  },
+
+  {
+    name: "Steuermann",
+    symbol: "⛵",
+    gold: 5000
+  },
+
+  {
+    name: "Kapitän",
+    symbol: "🏴‍☠️",
+    gold: 10000
+  },
+
+  {
+    name: "Piratenlegende",
+    symbol: "⚔️",
+    gold: 25000
+  },
+
+  {
+    name: "Piratenkönig",
+    symbol: "👑",
+    gold: 50000
+  }
+
+];
+
+
+/* =========================================================
+   04 – ALLGEMEINE HILFSFUNKTIONEN
+   ========================================================= */
+
+function textSetzen(id, text) {
+
+  const feld = document.getElementById(id);
+
+  if (feld) {
+    feld.textContent = text;
+  }
+
+}
+
+
+function seiteSichtbar(id) {
+
+  const seite = document.getElementById(id);
+
+  return Boolean(seite && !seite.hidden);
+
+}
+
+
+function imMenue() {
+
+  return (
+    seiteSichtbar("faecherseite") ||
+    seiteSichtbar("startseite")
+  );
+
+}
+
+
+function prozentBerechnen(wert, maximum) {
+
+  if (maximum <= 0) return 0;
+
+  return Math.min(
+    100,
+    Math.max(0, wert / maximum * 100)
+  );
+
+}
+
+
+/* =========================================================
+   05 – PIRATENPROFIL UND GOLD
+   ========================================================= */
+
+function piratenProfilAktualisieren() {
+
+  let rangIndex = 0;
+
+  PiratenRaenge.forEach((rang, index) => {
+
+    if (goldGesamt >= rang.gold) {
+      rangIndex = index;
+    }
+
+  });
+
+  const rang = PiratenRaenge[rangIndex];
+
+  const naechster =
+    PiratenRaenge[rangIndex + 1];
+
+  const goldText =
+    goldGesamt.toLocaleString("de-DE");
+
+
+  // Goldbestand anzeigen
+
+  textSetzen("goldStand", goldText);
+
+  textSetzen("matheGoldStand", goldText);
+
+
+  // Aktuellen Rang anzeigen
+
+  textSetzen(
+    "rangSymbol",
+    rang.symbol
+  );
+
+  textSetzen(
+    "piratenRang",
+    "Rang " + (rangIndex + 1) +
+    " – " + rang.name
+  );
+
+
+  // Fortschritt zum nächsten Rang
+
+  if (naechster) {
+
+    const fortschritt =
+      goldGesamt - rang.gold;
+
+    const benoetigt =
+      naechster.gold - rang.gold;
+
+    const prozent =
+      prozentBerechnen(
+        fortschritt,
+        benoetigt
+      );
+
+    document.getElementById("rangBalken")
+      .style.width = prozent + "%";
+
+    textSetzen(
+      "naechsterRang",
+      "Nächster Rang: " + naechster.name
+    );
+
+    textSetzen(
+      "rangFortschritt",
+      goldText + " / " +
+      naechster.gold.toLocaleString("de-DE")
+    );
+
+  } else {
+
+    document.getElementById("rangBalken")
+      .style.width = "100%";
+
+    textSetzen(
+      "naechsterRang",
+      "Höchster Rang erreicht!"
+    );
+
+    textSetzen(
+      "rangFortschritt",
+      "100 %"
+    );
+
+  }
+
+}
+
+
+/* =========================================================
+   06 – SERVERSTAND ÜBERNEHMEN
+   ========================================================= */
+
+// Wird auch von training.js aufgerufen,
+// sobald eine Antwort gespeichert wurde.
+
+function serverStandAktualisieren(stand) {
+
+  if (!stand) return;
+
+  serverStand = stand;
+
+  goldGesamt =
+    Number(stand.goldGesamt) || 0;
+
+  piratenProfilAktualisieren();
+
+  matheMenuAktualisieren();
+
+}
+
+
+/* =========================================================
+   07 – MATHEMATIK-MENÜ
+   ========================================================= */
+
+function matheMenuAktualisieren() {
+
+  if (!serverStand) return;
+
+
+  // -------------------------------------------------------
+  // 07.1 – Trainingsdaten vorbereiten
+  // -------------------------------------------------------
+
+  const ziel = Math.max(
+    1,
+    Number(serverStand.tagesziel) || 30
+  );
+
+  const fortschritt =
+    Number(serverStand.tagesfortschritt) || 0;
+
+  const abgeschlossen =
+    serverStand.tageszielAbgeschlossen === true;
+
+  const uebungsziel = Math.max(
+    1,
+    Number(serverStand.uebungsziel) || 25
+  );
+
+  const uebungsfortschritt =
+    Number(serverStand.uebungsfortschritt) || 0;
+
+  const bonus =
+    Number(serverStand.uebungsbonus) || 0;
+
+  const neuerTag =
+    serverStand.datum !== deutscherTrainingstag();
+
+
+  // -------------------------------------------------------
+  // 07.2 – Tagestraining
+  // -------------------------------------------------------
+
+  textSetzen(
+    "menuTagesZahl",
+    fortschritt + " / " + ziel
+  );
+
+  document.getElementById("menuTagesBalken")
+    .style.width =
+      prozentBerechnen(
+        fortschritt,
+        ziel
+      ) + "%";
+
+  const tagesTaste =
+    document.getElementById("tagesTaste");
+
+  const uebungsTaste =
+    document.getElementById("uebungsTaste");
+
+
+  // Eine normale Hintergrundaktualisierung
+  // sperrt die Schaltflächen nicht mehr.
+
+  tagesTaste.disabled =
+    trainingStartet ||
+    (abgeschlossen && !neuerTag);
+
+  uebungsTaste.disabled =
+    trainingStartet;
+
+  tagesTaste.classList.toggle(
+    "erledigt",
+    abgeschlossen && !neuerTag
+  );
+
+
+  // Tageswechsel: alten Abschluss nicht
+  // als heutigen Abschluss anzeigen.
+
+  if (neuerTag) {
+
+    textSetzen(
+      "menuTagesZahl",
+      "– / " + ziel
+    );
+
+    document.getElementById("menuTagesBalken")
+      .style.width = "0%";
+
+    textSetzen(
+      "tagesTasteText",
+      "🎯 Tagestraining"
+    );
+
+    textSetzen(
+      "zieltext",
+      "Neue Tagesmission"
+    );
+
+    textSetzen(
+      "menuTagesHinweis",
+      "Ein neues Abenteuer wartet!"
+    );
+
+    textSetzen(
+      "tagesBelohnung",
+      "Deine Mission wird aktualisiert."
+    );
+
+    textSetzen(
+      "fachStatus",
+      "Eine neue Tagesmission wartet!"
+    );
+
+  } else if (abgeschlossen) {
+
+    textSetzen(
+      "tagesTasteText",
+      "✓ Tagestraining geschafft!"
+    );
+
+    textSetzen(
+      "zieltext",
+      fortschritt + " von " +
+      ziel + " Aufgaben gelöst"
+    );
+
+    textSetzen(
+      "menuTagesHinweis",
+      "Deine heutige Mission ist erfüllt!"
+    );
+
+    textSetzen(
+      "tagesBelohnung",
+      "Morgen wartet eine neue Mission!"
+    );
+
+    textSetzen(
+      "fachStatus",
+      "Tagesmission geschafft! ✓"
+    );
+
+  } else {
+
+    textSetzen(
+      "tagesTasteText",
+
+      fortschritt > 0
+        ? "▶ Training fortsetzen"
+        : "🎯 Tagestraining"
+    );
+
+    textSetzen(
+      "zieltext",
+      ziel + " Aufgaben"
+    );
+
+    textSetzen(
+      "menuTagesHinweis",
+      "Noch " +
+      Math.max(0, ziel - fortschritt) +
+      " Aufgaben bis zum Tagesziel"
+    );
+
+    const tagesbonus =
+      einstellungen.Gold_Tagesziel === undefined
+
+        ? 50
+
+        : Math.max(
+            0,
+            Number(
+              einstellungen.Gold_Tagesziel
+            ) || 0
+          );
+
+    textSetzen(
+      "tagesBelohnung",
+      "+" + tagesbonus +
+      " Gold für das Tagesziel"
+    );
+
+    textSetzen(
+      "fachStatus",
+      "Tagesmission: " +
+      fortschritt + " / " + ziel
+    );
+
+  }
+
+
+  // -------------------------------------------------------
+  // 07.3 – Freies Üben
+  // -------------------------------------------------------
+
+  textSetzen(
+    "menuUebungsZahl",
+    uebungsfortschritt + " / " +
+    uebungsziel
+  );
+
+  document.getElementById("menuUebungsBalken")
+    .style.width =
+      prozentBerechnen(
+        uebungsfortschritt,
+        uebungsziel
+      ) + "%";
+
+  textSetzen(
+    "menuUebungsHinweis",
+    "Noch " +
+    Math.max(
+      0,
+      uebungsziel - uebungsfortschritt
+    ) +
+    " Aufgaben für " +
+    bonus + " Gold!"
+  );
+
+  textSetzen(
+    "uebungsBelohnung",
+    uebungsziel +
+    " Aufgaben = " +
+    bonus + " Gold"
+  );
+
+}
+
+
+/* =========================================================
+   08 – MELDUNGEN
+   ========================================================= */
+
+function meldung(text, farbe) {
+
+  const feld =
+    document.getElementById("meldung");
+
+  feld.textContent = text;
+
+  feld.style.color =
+    farbe || "#203050";
+
+  feld.hidden = !text;
+
+}
+
+
+/* =========================================================
+   09 – SEITENVERWALTUNG
+   ========================================================= */
+
+function seiteAnzeigen(name) {
+
+  const seiten = [
+
+    "anmeldung",
+    "faecherseite",
+    "startseite",
+    "trainingsseite",
+    "pausenseite",
+    "abschlussseite"
+
+  ];
+
+  seiten.forEach(id => {
+
+    document.getElementById(id).hidden =
+      id !== name;
+
+  });
+
+  document.getElementById("beendenDialog")
+    .hidden = true;
+
+
+  // Zeiterfassung aktualisieren
+
+  if (Zeitmessung.aktiv) {
+
+    if (name === "faecherseite") {
+
+      Zeitmessung.menue();
+
+    } else if (
+      name === "startseite" ||
+      name === "abschlussseite"
+    ) {
+
+      Zeitmessung.menue("mathematik");
+
+    } else if (name === "anmeldung") {
+
+      Zeitmessung.unterbrechen();
+
+    }
+
+  }
+
+  window.scrollTo(0, 0);
+
+}
+
+
+function anmeldungAnzeigen() {
+
+  seiteAnzeigen("anmeldung");
+
+}
+
+
+function zurFaecherseite() {
+
+  meldung("");
+
+  piratenProfilAktualisieren();
+
+  matheMenuAktualisieren();
+
+  seiteAnzeigen("faecherseite");
+
+  // Aktualisierung erfolgt im Hintergrund,
+  // sofern die Daten nicht mehr aktuell sind.
+
+  menuStandLaden();
+
+}
+
+
+function fachOeffnen(fach) {
+
+  if (fach === "mathe") {
+
+    zurStartseite();
+
+  }
+
+}
+
+
+function zurStartseite() {
+
+  meldung("");
+
+  matheMenuAktualisieren();
+
+  seiteAnzeigen("startseite");
+
+  menuStandLaden();
+
+}
+
+
+/* =========================================================
+   10 – SERVERKOMMUNIKATION
+   ========================================================= */
+
+
+// ---------------------------------------------------------
+// 10.1 – Gültigkeit der geladenen Daten prüfen
+// ---------------------------------------------------------
+
+function serverDatenAktuell() {
+
+  if (
+    !serverDatenGueltig ||
+    !serverStand ||
+    !letzteServerAktualisierung
+  ) {
+
+    return false;
+
+  }
+
+  if (
+    serverStand.datum !==
+    deutscherTrainingstag()
+  ) {
+
+    return false;
+
+  }
+
+  const alter =
+    Date.now() - letzteServerAktualisierung;
+
+  return (
+    alter >= 0 &&
+    alter < SERVER_CACHE_DAUER
+  );
+
+}
+
+
+// ---------------------------------------------------------
+// 10.2 – Tatsächliche Serveranfrage
+// ---------------------------------------------------------
+
+async function serverAnfrageAusfuehren(key) {
+
+  const startzeit = performance.now();
+
+  console.log(
+    "[Server] Daten werden geladen."
+  );
+
+  const antwort = await fetch(
+
+    API +
+    "?schluessel=" +
+    encodeURIComponent(key) +
+    "&zeit=" +
+    Date.now(),
+
+    {
+      cache: "no-store"
+    }
+
+  );
+
+  if (!antwort.ok) {
+
+    throw new Error(
+      "Server nicht erreichbar."
+    );
+
+  }
+
+  const daten = await antwort.json();
+
+  if (daten.status === "VERWEIGERT") {
+
+    throw new Error(
+      "Zugangsschlüssel ungültig."
+    );
+
+  }
+
+  if (daten.status !== "OK") {
+
+    throw new Error(
+      daten.meldung ||
+      "Serverfehler."
+    );
+
+  }
+
+  if (
+    !SERVER_VERSIONEN.includes(daten.version) ||
+    !daten.stand ||
+    !daten.stand.datum
+  ) {
+
+    throw new Error(
+      "Die Serverversion ist nicht kompatibel."
+    );
+
+  }
+
+
+  // Einstellungen übernehmen
+
+  einstellungen =
+    daten.einstellungen || {};
+
+  if (Zeitmessung.aktiv) {
+
+    Zeitmessung.inaktivitaetsgrenzeSetzen(
+
+      einstellungen.Inaktivitaetsgrenze ?? 5
+
+    );
+
+  }
+
+
+  // Zeitpunkt der vollständigen
+  // Serveraktualisierung speichern.
+
+  letzteServerAktualisierung = Date.now();
+
+  serverDatenGueltig = true;
+
+  serverStandAktualisieren(daten.stand);
+
+  console.log(
+
+    "[Server] Aktualisierung abgeschlossen: " +
+
+    Math.round(
+      performance.now() - startzeit
+    ) +
+
+    " ms"
+
+  );
+
+  return daten;
+
+}
+
+
+// ---------------------------------------------------------
+// 10.3 – Serveranfragen koordinieren
+// ---------------------------------------------------------
+
+async function serverDatenLaden(
+  key,
+  erzwingen = false
+) {
+
+  if (!key) {
+
+    throw new Error(
+      "Kein Zugangsschlüssel vorhanden."
+    );
+
+  }
+
+
+  // Bereits laufende Anfrage mit demselben
+  // Zugangsschlüssel gemeinsam verwenden.
+
+  if (laufendeServerAnfrage) {
+
+    if (laufenderAnfrageKey === key) {
+
+      console.log(
+        "[Server] Laufende Anfrage wird verwendet."
+      );
+
+      return laufendeServerAnfrage;
+
+    }
+
+    throw new Error(
+      "Eine andere Anmeldung wird verarbeitet."
+    );
+
+  }
+
+
+  // Aktuelle Daten aus dem Arbeitsspeicher
+  // verwenden, sofern kein neuer Abruf
+  // ausdrücklich erforderlich ist.
+
+  if (
+    !erzwingen &&
+    key === zugang &&
+    serverDatenAktuell()
+  ) {
+
+    console.log(
+      "[Server] Aktuelle Daten aus Arbeitsspeicher."
+    );
+
+    return {
+
+      status: "OK",
+
+      einstellungen: einstellungen,
+
+      stand: serverStand
+
+    };
+
+  }
+
+
+  // Neue Anfrage starten
+
+  laufenderAnfrageKey = key;
+
+  laufendeServerAnfrage =
+    serverAnfrageAusfuehren(key);
+
+  try {
+
+    return await laufendeServerAnfrage;
+
+  } catch (fehler) {
+
+    serverDatenGueltig = false;
+
+    throw fehler;
+
+  } finally {
+
+    laufendeServerAnfrage = null;
+
+    laufenderAnfrageKey = "";
+
+  }
+
+}
+
+
+/* =========================================================
+   11 – ANMELDUNG
+   ========================================================= */
+
+async function verbinden(gespeichert) {
+
+  if (verbindet) return;
+
+  const key = gespeichert ||
+
+    document.getElementById("schluessel")
+      .value.trim();
+
+  if (!key) {
+
+    anmeldungAnzeigen();
+
+    meldung(
+      "Bitte Zugangsschlüssel eingeben."
+    );
+
+    return;
+
+  }
+
+  verbindet = true;
+
+  meldung(
+    "Verbindung wird geprüft..."
+  );
+
+  try {
+
+    // Bei einer Anmeldung immer den
+    // tatsächlichen Server kontaktieren.
+
+    await serverDatenLaden(key, true);
+
+    zugang = key;
+
+
+    // -----------------------------------------------------
+    // 11.1 – Zeiterfassung starten
+    // -----------------------------------------------------
+
+    Zeitmessung.starten(
+
+      API,
+
+      zugang,
+
+      {
+
+        inaktivitaetsgrenze:
+          einstellungen.Inaktivitaetsgrenze ?? 5,
+
+        beiInaktivitaet: () => {
+
+          Training.inaktivitaetPause();
+
+        }
+
+      }
+
+    );
+
+
+    // -----------------------------------------------------
+    // 11.2 – Zugang lokal speichern
+    // -----------------------------------------------------
+
+    try {
+
+      localStorage.setItem(
+        "mathetrainer_key",
+        key
+      );
+
+    } catch (e) {
+
+      // Kinderbrowser kann lokalen
+      // Speicher blockieren.
+
+    }
+
+    try {
+
+      document.cookie =
+
+        "mathetrainer_key=" +
+        encodeURIComponent(key) +
+        "; max-age=31536000; path=/;" +
+        " SameSite=Strict; Secure";
+
+    } catch (e) {
+
+      // Cookies können ebenfalls
+      // blockiert sein.
+
+    }
+
+
+    // -----------------------------------------------------
+    // 11.3 – Fächerübersicht anzeigen
+    // -----------------------------------------------------
+
+    document.getElementById("schluessel")
+      .value = "";
+
+    meldung("");
+
+    piratenProfilAktualisieren();
+
+    matheMenuAktualisieren();
+
+    seiteAnzeigen("faecherseite");
+
+  } catch (fehler) {
+
+    serverDatenGueltig = false;
+
+    anmeldungAnzeigen();
+
+    meldung(
+
+      fehler.message ||
+      "Verbindungsfehler. Bitte erneut versuchen.",
+
+      "red"
+
+    );
+
+  } finally {
+
+    verbindet = false;
+
+  }
+
+}
+
+
+/* =========================================================
+   12 – MENÜAKTUALISIERUNG
+   ========================================================= */
+
+async function menuStandLaden(
+  erzwingen = false
+) {
+
+  if (
+    !zugang ||
+    Training.aktiv ||
+    trainingStartet ||
+    menuAktualisiert ||
+    verbindet ||
+    document.hidden
+  ) {
+
+    return;
+
+  }
+
+
+  // Keine neue Serveranfrage notwendig,
+  // solange die vorhandenen Daten aktuell sind.
+
+  if (
+    !erzwingen &&
+    serverDatenAktuell()
+  ) {
+
+    matheMenuAktualisieren();
+
+    return;
+
+  }
+
+
+  // Hintergrundaktualisierung starten.
+  // Die Modus-Schaltflächen bleiben bedienbar.
+
+  menuAktualisiert = true;
+
+  matheMenuAktualisieren();
+
+  try {
+
+    await serverDatenLaden(
+      zugang,
+      erzwingen
+    );
+
+    if (
+      imMenue() &&
+      !trainingStartet
+    ) {
+
+      meldung("");
+
+    }
+
+  } catch (fehler) {
+
+    console.warn(
+
+      "[Server] Menüaktualisierung fehlgeschlagen:",
+
+      fehler.message
+
+    );
+
+    if (
+      imMenue() &&
+      !trainingStartet
+    ) {
+
+      meldung(
+
+        "Fortschritt konnte nicht aktualisiert werden. " +
+        "Beim Trainingsstart wird es erneut versucht.",
+
+        "red"
+
+      );
+
+    }
+
+  } finally {
+
+    menuAktualisiert = false;
+
+    matheMenuAktualisieren();
+
+  }
+
+}
+
+
+/* =========================================================
+   13 – TRAINING STARTEN
+   ========================================================= */
+
+async function training(modus) {
+
+  if (
+    !zugang ||
+    Training.aktiv ||
+    trainingStartet
+  ) {
+
+    return;
+
+  }
+
+  if (
+    modus !== "tag" &&
+    modus !== "frei"
+  ) {
+
+    return;
+
+  }
+
+  trainingStartet = true;
+
+  matheMenuAktualisieren();
+
+  const startzeit = performance.now();
+
+  try {
+
+
+    // -----------------------------------------------------
+    // 13.1 – Serverdaten prüfen
+    // -----------------------------------------------------
+
+    // Eine laufende Hintergrundanfrage wird
+    // übernommen und nicht doppelt ausgeführt.
+
+    if (
+      laufendeServerAnfrage ||
+      !serverDatenAktuell()
+    ) {
+
+      meldung(
+        "Deine Mission wird vorbereitet..."
+      );
+
+      await serverDatenLaden(zugang);
+
+    }
+
+
+    // Sicherheitsprüfung
+
+    if (
+      !serverStand ||
+      serverStand.datum !==
+      deutscherTrainingstag()
+    ) {
+
+      await serverDatenLaden(
+        zugang,
+        true
+      );
+
+    }
+
+    if (
+      !serverStand ||
+      serverStand.datum !==
+      deutscherTrainingstag()
+    ) {
+
+      throw new Error(
+        "Der aktuelle Trainingstag konnte " +
+        "nicht geladen werden."
+      );
+
+    }
+
+
+    // -----------------------------------------------------
+    // 13.2 – Tagestraining prüfen
+    // -----------------------------------------------------
+
+    if (modus === "tag") {
+
+      if (
+        serverStand.tageszielAbgeschlossen
+      ) {
+
+        meldung(
+          "Dein Tagestraining ist bereits geschafft!"
+        );
+
+        return;
+
+      }
+
+      const aktiv =
+        Mathe.rechenarten.some(
+
+          art => einstellungen[art] === true
+
+        );
+
+      if (!aktiv) {
+
+        throw new Error(
+
+          "Für das Tagesziel ist " +
+          "keine Rechenart aktiviert."
+
+        );
+
+      }
+
+    }
+
+
+    // -----------------------------------------------------
+    // 13.3 – Trainingsseite öffnen
+    // -----------------------------------------------------
+
+    meldung("");
+
+    textSetzen(
+
+      "trainingTitel",
+
+      modus === "frei"
+
+        ? "Freies Üben"
+
+        : "Tagestraining"
+
+    );
+
+    seiteAnzeigen("trainingsseite");
+
+
+    // -----------------------------------------------------
+    // 13.4 – Trainingsmodul starten
+    // -----------------------------------------------------
+
+    Training.starten(
+
+      modus,
+
+      einstellungen,
+
+      serverStand
+
+    );
+
+    console.log(
+
+      "[Training] Startdauer: " +
+
+      Math.round(
+        performance.now() - startzeit
+      ) +
+
+      " ms"
+
+    );
+
+  } catch (fehler) {
+
+    Training.aktiv = false;
+
+    Training.beendenTimer();
+
+    seiteAnzeigen("startseite");
+
+    meldung(
+
+      fehler.message ||
+      "Training konnte nicht gestartet werden.",
+
+      "red"
+
+    );
+
+  } finally {
+
+    trainingStartet = false;
+
+    matheMenuAktualisieren();
+
+  }
+
+}
+
+
+/* =========================================================
+   14 – BESTÄTIGUNGSDIALOG
+   ========================================================= */
+
+function trainingBeenden() {
+
+  if (!Training.aktiv) return;
+
+  vorherPausiert = Training.pausiert;
+
+  dialogUnterbrochen = false;
+
+  if (!Training.pausiert) {
+
+    Training.pauseAktivieren();
+
+  }
+
+  document.getElementById("beendenDialog")
+    .hidden = false;
+
+}
+
+
+function beendenAbbrechen() {
+
+  document.getElementById("beendenDialog")
+    .hidden = true;
+
+  if (
+    !vorherPausiert &&
+    !dialogUnterbrochen
+  ) {
+
+    Training.pauseBeenden();
+
+  }
+
+}
+
+
+function beendenBestaetigen() {
+
+  document.getElementById("beendenDialog")
+    .hidden = true;
+
+  Training.beenden();
+
+}
+
+
+/* =========================================================
+   15 – SICHTBARKEIT UND HINTERGRUND
+   ========================================================= */
+
+document.addEventListener(
+
+  "visibilitychange",
+
+  () => {
+
+    if (document.hidden) {
+
+      if (
+        seiteSichtbar("beendenDialog")
+      ) {
+
+        dialogUnterbrochen = true;
+
+      }
+
+      return;
+
+    }
+
+
+    // Nach Rückkehr zur App aktuelle
+    // Einstellungen im Hintergrund abrufen.
+
+    if (
+      !Training.aktiv &&
+      zugang &&
+      imMenue()
+    ) {
+
+      matheMenuAktualisieren();
+
+      menuStandLaden(true);
+
+    }
+
+  }
+
+);
+
+
+// Nach Wiederherstellung der Internetverbindung
+// vorhandene Menüdaten aktualisieren.
+
+window.addEventListener(
+
+  "online",
+
+  () => {
+
+    if (
+      zugang &&
+      !Training.aktiv &&
+      imMenue()
+    ) {
+
+      menuStandLaden(true);
+
+    }
+
+  }
+
+);
+
+
+/* =========================================================
+   16 – TAGESWECHSEL
+   ========================================================= */
+
+
+// ---------------------------------------------------------
+// 16.1 – Deutsches Datum ermitteln
+// ---------------------------------------------------------
+
+function deutscherTrainingstag() {
+
+  const teile = new Intl.DateTimeFormat(
+
+    "de-DE",
+
+    {
+
+      timeZone: "Europe/Berlin",
+
+      year: "numeric",
+
+      month: "2-digit",
+
+      day: "2-digit"
+
+    }
+
+  ).formatToParts(new Date());
+
+  const datum = {};
+
+  teile.forEach(teil => {
+
+    datum[teil.type] = teil.value;
+
+  });
+
+  return (
+
+    datum.year + "-" +
+
+    datum.month + "-" +
+
+    datum.day
+
+  );
+
+}
+
+
+// ---------------------------------------------------------
+// 16.2 – Regelmäßige Prüfung im Menü
+// ---------------------------------------------------------
+
+setInterval(
+
+  () => {
+
+    if (
+      document.hidden ||
+      !zugang ||
+      !serverStand ||
+      Training.aktiv ||
+      trainingStartet ||
+      menuAktualisiert ||
+      !imMenue()
+    ) {
+
+      return;
+
+    }
+
+    try {
+
+      const neuerTag =
+
+        deutscherTrainingstag() !==
+
+        serverStand.datum;
+
+
+      // Tageswechsel immer aktualisieren.
+
+      if (neuerTag) {
+
+        serverDatenGueltig = false;
+
+        matheMenuAktualisieren();
+
+        menuStandLaden(true);
+
+        return;
+
+      }
+
+
+      // Abgelaufene Einstellungen im
+      // Hintergrund aktualisieren.
+
+      if (!serverDatenAktuell()) {
+
+        menuStandLaden();
+
+      }
+
+    } catch (fehler) {
+
+      console.warn(
+
+        "[Server] Automatische Prüfung fehlgeschlagen:",
+
+        fehler.message
+
+      );
+
+    }
+
+  },
+
+  TAGESWECHSEL_INTERVALL
+
+);
+
+
+/* =========================================================
+   17 – PHYSISCHE TASTATUR
+   ========================================================= */
+
+document.addEventListener(
+
+  "keydown",
+
+  event => {
+
+    if (
+      !Training.aktiv ||
+      Training.pausiert
+    ) {
+
+      return;
+
+    }
+
+
+    // Zahlen eingeben
+
+    if (/^[0-9]$/.test(event.key)) {
+
+      event.preventDefault();
+
+      Training.ziffer(event.key);
+
+
+    // Letzte Ziffer löschen
+
+    } else if (
+      event.key === "Backspace"
+    ) {
+
+      event.preventDefault();
+
+      Training.loeschen();
+
+
+    // Eingabefeld leeren
+
+    } else if (
+      event.key === "Delete"
+    ) {
+
+      event.preventDefault();
+
+      Training.feldLeeren();
+
+
+    // Antwort überprüfen
+
+    } else if (
+      event.key === "Enter"
+    ) {
+
+      event.preventDefault();
+
+      if (!event.repeat) {
+
+        Training.hauptTaste();
+
+      }
+
+
+    // Training pausieren
+
+    } else if (
+      event.key === "Escape"
+    ) {
+
+      event.preventDefault();
+
+      Training.pauseAktivieren();
+
+    }
+
+  }
+
+);
+
+
+/* =========================================================
+   18 – AUTOMATISCHE ANMELDUNG
+   ========================================================= */
+
+function starten() {
+
+  piratenProfilAktualisieren();
+
+
+  // -------------------------------------------------------
+  // 18.1 – Zugangsschlüssel aus URL
+  // -------------------------------------------------------
+
+  // Wichtig für den Amazon-Kinderbrowser.
+
+  const urlKey = new URLSearchParams(
+
+    window.location.hash.substring(1)
+
+  ).get("key");
+
+  if (urlKey) {
+
+    verbinden(urlKey);
+
+    return;
+
+  }
+
+
+  // -------------------------------------------------------
+  // 18.2 – Zugang aus lokalem Speicher
+  // -------------------------------------------------------
+
+  let key = "";
+
+  try {
+
+    key = localStorage.getItem(
+      "mathetrainer_key"
+    );
+
+  } catch (e) {}
+
+
+  // -------------------------------------------------------
+  // 18.3 – Zugang aus Cookie
+  // -------------------------------------------------------
+
+  if (!key) {
+
+    try {
+
+      const cookie = document.cookie
+
+        .split("; ")
+
+        .find(row =>
+
+          row.startsWith(
+            "mathetrainer_key="
+          )
+
+        );
+
+      if (cookie) {
+
+        key = decodeURIComponent(
+
+          cookie.substring(
+
+            "mathetrainer_key=".length
+
+          )
+
+        );
+
+      }
+
+    } catch (e) {}
+
+  }
+
+
+  // -------------------------------------------------------
+  // 18.4 – Anmeldung ausführen
+  // -------------------------------------------------------
+
+  if (key) {
+
+    verbinden(key);
+
+  } else {
+
+    anmeldungAnzeigen();
+
+    meldung("");
+
+  }
+
+}
+
+
+/* =========================================================
+   19 – PROGRAMMSTART
+   ========================================================= */
+
+console.log(
+
+  "Lerntrainer – Version " +
+
+  LERNTRAINER_VERSION +
+
+  " geladen."
+
+);
+
+starten();
+
+
+/* =========================================================
+   ENDE – LERNTRAINER VERSION 1.5.1
+   ========================================================= */
+
