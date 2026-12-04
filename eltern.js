@@ -1,14 +1,50 @@
 
-/* =========================================
-   LERNTRAINER – ELTERNZENTRALE 1.5
-   ========================================= */
+/* =========================================================
+   LERNTRAINER – ELTERNZENTRALE
+   VERSION 1.5.1
+
+   INHALTSVERZEICHNIS
+
+   01 – Konstanten und Programmzustände
+   02 – Einstellungsdefinitionen
+   03 – Hilfsfunktionen
+   04 – Lokaler Speicher
+   05 – Erscheinungsbild
+   06 – Backend-Kommunikation
+   07 – Anmeldung und Sicherheit
+   08 – Navigation
+   09 – Dashboard und Datenaktualisierung
+   10 – Zeitraumauswahl
+   11 – Statistikbalken
+   12 – Zeitdashboard
+   13 – Schulfachübersicht
+   14 – Leistungsstatistik
+   15 – Schwächenanalyse
+   16 – Fachbezogene Einstellungen
+   17 – Allgemeine Verwaltung
+   18 – Zeiterfassungseinstellungen
+   19 – Speicherung und Performance
+   20 – Browserereignisse
+   21 – Initialisierung
+
+   ========================================================= */
 
 "use strict";
+
+
+/* =========================================================
+   01 – KONSTANTEN UND PROGRAMMZUSTÄNDE
+   ========================================================= */
 
 const ELTERN_API =
   "https://script.google.com/macros/s/AKfycbx6F3oZPn5pFdMUbZvpFOuTuvMVMVS3vMbRLn0aKB-14H-r84Iw1GNd3iaMJr-p3_IE/exec";
 
-const ELTERN_VERSION = "1.5";
+const ELTERN_VERSION = "1.5.1";
+
+const ELTERN_SERVER_VERSIONEN = [
+  "1.5",
+  "1.5.1"
+];
 
 const STORAGE = {
   zugang: "lerntrainer_eltern_zugang",
@@ -19,22 +55,27 @@ const Eltern = {
 
   schluessel: "",
   daten: null,
+
   zeitraum: "heute",
   seite: "startseite",
   fach: "mathematik",
   fachansicht: "statistik",
+
   design: "dark",
+
   beschaeftigt: false,
-  geaendert: false
+  geaendert: false,
+
+  verwaltungsregler: new Map()
 
 };
 
 const $ = id => document.getElementById(id);
 
 
-/* =========================================
-   EINSTELLUNGSDEFINITIONEN
-   ========================================= */
+/* =========================================================
+   02 – EINSTELLUNGSDEFINITIONEN
+   ========================================================= */
 
 const EINSTELLUNGEN = [
 
@@ -204,10 +245,30 @@ const EINSTELLUNGEN = [
 
 ];
 
+const EINSTELLUNGSGRUPPEN = [
 
-/* =========================================
-   HILFSFUNKTIONEN
-   ========================================= */
+  "Tagestraining",
+  "Ueben",
+  "Rechenarten",
+  "Zahlenraeume",
+  "Gold",
+  "Gewichtung"
+
+];
+
+const GEWICHTUNGSKEYS = [
+
+  "Gewicht_Fehlerquote",
+  "Gewicht_Versuche",
+  "Gewicht_Rechenzeit",
+  "Gewicht_RichtigInFolge"
+
+];
+
+
+/* =========================================================
+   03 – HILFSFUNKTIONEN
+   ========================================================= */
 
 function zahl(wert) {
 
@@ -369,12 +430,39 @@ function meldung(id, text, typ = "") {
   if (!element) return;
 
   element.textContent = text;
+
   element.className =
     "meldung" + (typ ? " " + typ : "");
 
   element.hidden = !text;
 
 }
+
+function beschaeftigtSetzen(wert) {
+
+  Eltern.beschaeftigt = Boolean(wert);
+
+  verwaltungsreglerAktualisieren();
+
+  if ($("aktualisierenButton")) {
+
+    $("aktualisierenButton").disabled =
+      Eltern.beschaeftigt;
+
+  }
+
+  if ($("gewichtungSumme")) {
+
+    gewichtungAktualisieren();
+
+  }
+
+}
+
+
+/* =========================================================
+   04 – LOKALER SPEICHER
+   ========================================================= */
 
 function speicherLesen(key) {
 
@@ -421,9 +509,9 @@ function speicherLoeschen(key) {
 }
 
 
-/* =========================================
-   ERSCHEINUNGSBILD
-   ========================================= */
+/* =========================================================
+   05 – ERSCHEINUNGSBILD
+   ========================================================= */
 
 function designSetzen(
   design,
@@ -554,285 +642,15 @@ function designEinrichten() {
     speicherLesen(STORAGE.design) || "dark",
     false
   );
-  inaktivitaetsreglerEinrichten(karte);
-}
-function inaktivitaetsreglerEinrichten(designKarte) {
 
-  const karte = elementErstellen(
-    "article",
-    "karte"
-  );
-
-  karte.appendChild(
-    elementErstellen(
-      "h2",
-      "",
-      "Zeiterfassung"
-    )
-  );
-
-  const zeile = elementErstellen(
-    "div",
-    "einstellung-kopf"
-  );
-
-  const name = elementErstellen(
-    "label",
-    "einstellung-name",
-    "Inaktivitätsgrenze"
-  );
-
-  name.htmlFor = "inaktivitaetsregler";
-
-  const anzeige = elementErstellen(
-    "span",
-    "einstellung-wert",
-    "5 Min."
-  );
-
-  zeile.appendChild(name);
-  zeile.appendChild(anzeige);
-
-  karte.appendChild(zeile);
-
-  const regler = document.createElement("input");
-
-  regler.type = "range";
-  regler.id = "inaktivitaetsregler";
-  regler.min = "1";
-  regler.max = "15";
-  regler.step = "1";
-  regler.value = "5";
-  regler.style.width = "100%";
-  regler.disabled = true;
-
-  karte.appendChild(regler);
-
-  const grenzen = elementErstellen(
-    "div",
-    "einstellung-grenzen"
-  );
-
-  grenzen.appendChild(
-    elementErstellen("span", "", "1 Min.")
-  );
-
-  grenzen.appendChild(
-    elementErstellen("span", "", "15 Min.")
-  );
-
-  karte.appendChild(grenzen);
-
-  const hinweis = elementErstellen(
-    "p",
-    "einstellung-beschreibung",
-    ""
-  );
-
-  karte.appendChild(hinweis);
-
-  const speichern = elementErstellen(
-    "button",
-    "",
-    "Einstellung speichern"
-  );
-
-  speichern.type = "button";
-  speichern.disabled = true;
-
-  karte.appendChild(speichern);
-
-  const meldung = elementErstellen(
-    "p",
-    "meldung",
-    ""
-  );
-
-  karte.appendChild(meldung);
-
-  let gespeicherterWert = null;
-  let speichert = false;
-
-  function anzeigeAktualisieren() {
-
-    anzeige.textContent =
-      regler.value + " Min.";
-
-    hinweis.textContent =
-      "Nach " + regler.value +
-      " Minuten ohne Interaktion wird " +
-      "die Inaktivitätszeit rückwirkend " +
-      "aus der Statistik entfernt. " +
-      "Ein laufendes Training wird " +
-      "automatisch pausiert.";
-
-    speichern.disabled =
-      speichert ||
-      Eltern.beschaeftigt ||
-      gespeicherterWert === null ||
-      Number(regler.value) ===
-        gespeicherterWert;
-
-  }
-
-  regler.addEventListener(
-    "input",
-    anzeigeAktualisieren
-  );
-
-  function wertAktualisieren() {
-
-    if (speichert) return;
-
-    const wert = Number(
-      Eltern.daten?.einstellungen
-        ?.Inaktivitaetsgrenze
-    );
-
-    if (
-      !Number.isInteger(wert) ||
-      wert < 1 ||
-      wert > 15
-    ) {
-
-      regler.disabled = true;
-      speichern.disabled = true;
-      gespeicherterWert = null;
-
-      return;
-
-    }
-
-    if (wert !== gespeicherterWert) {
-
-      gespeicherterWert = wert;
-      regler.value = String(wert);
-
-    }
-
-    regler.disabled =
-      Eltern.beschaeftigt;
-
-    anzeigeAktualisieren();
-
-  }
-
-  speichern.addEventListener(
-    "click",
-    async () => {
-
-      if (
-        speichert ||
-        Eltern.beschaeftigt ||
-        !Eltern.schluessel
-      ) return;
-
-      const wert = Number(regler.value);
-
-      if (
-        !Number.isInteger(wert) ||
-        wert < 1 ||
-        wert > 15
-      ) return;
-
-      speichert = true;
-      Eltern.beschaeftigt = true;
-
-      regler.disabled = true;
-      speichern.disabled = true;
-
-      meldung.className = "meldung hinweis";
-
-      meldung.textContent =
-        "Einstellung wird gespeichert ...";
-
-      try {
-
-        const antwort = await apiAnfrage(
-
-          "eltern_einstellungen",
-
-          "POST",
-
-          {
-            Inaktivitaetsgrenze: wert
-          }
-
-        );
-
-        if (antwort.status !== "OK") {
-
-          throw new Error(
-            antwort.meldung ||
-            "Speicherung fehlgeschlagen."
-          );
-
-        }
-
-        gespeicherterWert = wert;
-
-        Eltern.daten.einstellungen
-          .Inaktivitaetsgrenze = wert;
-
-        meldung.className =
-          "meldung erfolg";
-
-        meldung.textContent =
-          "Gespeichert: " + wert +
-          " Minuten. Gilt für alle Lerngeräte.";
-
-      } catch (fehler) {
-
-        meldung.className =
-          "meldung fehler";
-
-        meldung.textContent =
-          fehler.message;
-
-      } finally {
-
-        speichert = false;
-        Eltern.beschaeftigt = false;
-
-        wertAktualisieren();
-
-      }
-
-    }
-  );
-
-  designKarte.insertAdjacentElement(
-    "afterend",
-    karte
-  );
-
-  const beobachter = new MutationObserver(
-    wertAktualisieren
-  );
-
-  beobachter.observe(
-    $("verwaltungsseite"),
-    {
-      attributes: true,
-      attributeFilter: ["hidden"]
-    }
-  );
-
-  $("verwaltungButton").addEventListener(
-    "click",
-    () => setTimeout(
-      wertAktualisieren,
-      0
-    )
-  );
-
-  anzeigeAktualisieren();
+  return karte;
 
 }
 
-/* =========================================
-   BACKEND-KOMMUNIKATION
-   ========================================= */
+
+/* =========================================================
+   06 – BACKEND-KOMMUNIKATION
+   ========================================================= */
 
 async function apiAnfrage(
   aktion,
@@ -955,103 +773,30 @@ async function apiAnfrage(
 
 }
 
+function zugangsfehlerBehandeln(fehler) {
 
-/* =========================================
-   DASHBOARD-DATEN LADEN
-   ========================================= */
-
-async function dashboardAbrufen() {
-
-  const daten = await apiAnfrage(
-    "eltern_dashboard"
-  );
-
-  if (daten.version !== ELTERN_VERSION) {
-
-    throw new Error(
-      "Das Eltern-Backend 1.5 ist noch nicht verfügbar."
-    );
-
-  }
-
-  if (
-    !daten.zeiten ||
-    !daten.stand ||
-    !daten.einstellungen ||
-    !daten.regeln ||
-    !Array.isArray(daten.faecher)
-  ) {
-
-    throw new Error(
-      "Unvollständige Serverdaten."
-    );
-
-  }
-
-  Eltern.daten = daten;
-
-  return daten;
-
-}
-
-async function dashboardLaden() {
-
-  if (Eltern.beschaeftigt) return;
-
-  Eltern.beschaeftigt = true;
-
-  $("ladeAnzeige").hidden = false;
-  $("aktualisierenButton").disabled = true;
-
-  meldung("appMeldung", "");
-
-  try {
-
-    await dashboardAbrufen();
-
-    allesAnzeigen();
-
-    return true;
-
-  } catch (fehler) {
-
-    if (fehler.zugangVerweigert) {
-
-      abmelden(true);
-
-      meldung(
-        "loginMeldung",
-        fehler.message,
-        "fehler"
-      );
-
-    } else {
-
-      meldung(
-        "appMeldung",
-        fehler.message,
-        "fehler"
-      );
-
-    }
+  if (!fehler.zugangVerweigert) {
 
     return false;
 
-  } finally {
-
-    Eltern.beschaeftigt = false;
-
-    $("ladeAnzeige").hidden = true;
-    $("aktualisierenButton").disabled = false;
-
   }
+
+  abmelden(true);
+
+  meldung(
+    "loginMeldung",
+    fehler.message,
+    "fehler"
+  );
+
+  return true;
 
 }
 
 
-/* =========================================
-   ANMELDUNG
-   ========================================= */
+/* =========================================================
+   07 – ANMELDUNG UND SICHERHEIT
+   ========================================================= */
 
 async function anmelden(
   schluessel,
@@ -1060,7 +805,7 @@ async function anmelden(
 
   if (Eltern.beschaeftigt) return;
 
-  Eltern.beschaeftigt = true;
+  beschaeftigtSetzen(true);
 
   Eltern.schluessel =
     String(schluessel || "").trim();
@@ -1127,6 +872,9 @@ async function anmelden(
     Eltern.schluessel = "";
     Eltern.daten = null;
 
+    $("elternApp").hidden = true;
+    $("anmeldung").hidden = false;
+
     if (fehler.zugangVerweigert) {
 
       speicherLoeschen(STORAGE.zugang);
@@ -1141,7 +889,7 @@ async function anmelden(
 
   } finally {
 
-    Eltern.beschaeftigt = false;
+    beschaeftigtSetzen(false);
 
     $("loginButton").disabled = false;
 
@@ -1168,6 +916,7 @@ function abmelden(erzwungen = false) {
   Eltern.geaendert = false;
   Eltern.zeitraum = "heute";
   Eltern.fachansicht = "statistik";
+  Eltern.fach = "mathematik";
 
   $("elternApp").hidden = true;
   $("anmeldung").hidden = false;
@@ -1179,18 +928,34 @@ function abmelden(erzwungen = false) {
   meldung("appMeldung", "");
   meldung("speicherMeldung", "");
 
+  verwaltungsreglerZuruecksetzen();
+
   // Das Erscheinungsbild bleibt erhalten.
 
 }
 
 
-/* =========================================
-   NAVIGATION
-   ========================================= */
+/* =========================================================
+   08 – NAVIGATION
+   ========================================================= */
+
+function aenderungenVorhanden() {
+
+  if (Eltern.geaendert) {
+
+    return true;
+
+  }
+
+  return [...Eltern.verwaltungsregler.values()]
+
+    .some(regler => regler.geaendert());
+
+}
 
 function aenderungenVerwerfen() {
 
-  if (!Eltern.geaendert) return true;
+  if (!aenderungenVorhanden()) return true;
 
   const ok = window.confirm(
     "Nicht gespeicherte Änderungen verwerfen?"
@@ -1201,6 +966,8 @@ function aenderungenVerwerfen() {
     Eltern.geaendert = false;
 
     einstellungenAnzeigen();
+
+    verwaltungsreglerVerwerfen();
 
   }
 
@@ -1259,6 +1026,8 @@ function seiteAnzeigen(
       "Verwaltung"
     );
 
+    verwaltungAnzeigen();
+
   }
 
   window.scrollTo(0, 0);
@@ -1274,6 +1043,8 @@ function aktuellesFach() {
 }
 
 function fachOeffnen(id) {
+
+  if (Eltern.beschaeftigt) return;
 
   if (!aenderungenVerwerfen()) return;
 
@@ -1336,9 +1107,110 @@ function fachansichtAnzeigen(
 }
 
 
-/* =========================================
-   ZEITRAUMAUSWAHL
-   ========================================= */
+/* =========================================================
+   09 – DASHBOARD UND DATENAKTUALISIERUNG
+   ========================================================= */
+
+async function dashboardAbrufen() {
+
+  const daten = await apiAnfrage(
+    "eltern_dashboard"
+  );
+
+  if (
+    !ELTERN_SERVER_VERSIONEN.includes(
+      daten.version
+    )
+  ) {
+
+    throw new Error(
+      "Das Eltern-Backend ist nicht kompatibel."
+    );
+
+  }
+
+  if (
+    !daten.zeiten ||
+    !daten.stand ||
+    !daten.einstellungen ||
+    !daten.regeln ||
+    !Array.isArray(daten.faecher)
+  ) {
+
+    throw new Error(
+      "Unvollständige Serverdaten."
+    );
+
+  }
+
+  Eltern.daten = daten;
+
+  return daten;
+
+}
+
+async function dashboardLaden() {
+
+  if (Eltern.beschaeftigt) return false;
+
+  beschaeftigtSetzen(true);
+
+  $("ladeAnzeige").hidden = false;
+
+  meldung("appMeldung", "");
+
+  try {
+
+    await dashboardAbrufen();
+
+    allesAnzeigen();
+
+    return true;
+
+  } catch (fehler) {
+
+    if (!zugangsfehlerBehandeln(fehler)) {
+
+      meldung(
+        "appMeldung",
+        fehler.message,
+        "fehler"
+      );
+
+    }
+
+    return false;
+
+  } finally {
+
+    $("ladeAnzeige").hidden = true;
+
+    beschaeftigtSetzen(false);
+
+  }
+
+}
+
+function allesAnzeigen() {
+
+  if (!Eltern.daten) return;
+
+  zeitraumButtonsAktualisieren();
+
+  zeitdashboardAnzeigen();
+
+  fachKachelnAnzeigen();
+
+  fachAnzeigen();
+
+  verwaltungAnzeigen();
+
+}
+
+
+/* =========================================================
+   10 – ZEITRAUMAUSWAHL
+   ========================================================= */
 
 function zeitraumButtonsAktualisieren() {
 
@@ -1391,9 +1263,9 @@ async function zeitraumWaehlen(zeitraum) {
 }
 
 
-/* =========================================
-   STATISTIKBALKEN ERZEUGEN
-   ========================================= */
+/* =========================================================
+   11 – STATISTIKBALKEN
+   ========================================================= */
 
 function statistikBalken(
   container,
@@ -1462,9 +1334,9 @@ function statistikBalken(
 }
 
 
-/* =========================================
-   STARTSEITE – ZEITDASHBOARD
-   ========================================= */
+/* =========================================================
+   12 – ZEITDASHBOARD
+   ========================================================= */
 
 function zeitdashboardAnzeigen() {
 
@@ -1571,9 +1443,13 @@ function zeitdashboardAnzeigen() {
 }
 
 
-/* =========================================
-   STARTSEITE – FACHKACHELN
-   ========================================= */
+/* =========================================================
+   13 – SCHULFACHÜBERSICHT
+   ========================================================= */
+
+// ---------------------------------------------------------
+// 13.1 – Fachkacheln
+// ---------------------------------------------------------
 
 function fachKachelnAnzeigen() {
 
@@ -1600,9 +1476,7 @@ function fachKachelnAnzeigen() {
 
     button.type = "button";
 
-    const bild = elementErstellen(
-      "img"
-    );
+    const bild = elementErstellen("img");
 
     bild.src = fach.bild;
     bild.alt = "";
@@ -1650,9 +1524,9 @@ function fachKachelnAnzeigen() {
 }
 
 
-/* =========================================
-   FACHANSICHT
-   ========================================= */
+// ---------------------------------------------------------
+// 13.2 – Fachdetails
+// ---------------------------------------------------------
 
 function fachAnzeigen() {
 
@@ -1726,26 +1600,37 @@ function fachAnzeigen() {
 
   }
 
-  if (fach.id === "mathematik") {
+  // Fachbezogene Module.
+  // Weitere Fächer können hier ergänzt werden.
 
-    matheStatistikAnzeigen();
+  switch (fach.id) {
 
-    schwaechenAnzeigen();
+    case "mathematik":
 
-    if (!Eltern.geaendert) {
+      matheStatistikAnzeigen();
 
-      einstellungenAnzeigen();
+      schwaechenAnzeigen();
 
-    }
+      if (!Eltern.geaendert) {
+
+        einstellungenAnzeigen();
+
+      }
+
+      break;
+
+    default:
+
+      break;
 
   }
 
 }
 
 
-/* =========================================
-   MATHEMATIK – LEISTUNGSSTATISTIK
-   ========================================= */
+/* =========================================================
+   14 – LEISTUNGSSTATISTIK
+   ========================================================= */
 
 function matheStatistikAnzeigen() {
 
@@ -1862,9 +1747,9 @@ function matheStatistikAnzeigen() {
 }
 
 
-/* =========================================
-   SCHWÄCHENANALYSE
-   ========================================= */
+/* =========================================================
+   15 – SCHWÄCHENANALYSE
+   ========================================================= */
 
 function schwierigkeitsFarbe(wert) {
 
@@ -1959,9 +1844,13 @@ function schwaechenAnzeigen() {
 }
 
 
-/* =========================================
-   EINSTELLUNGEN ERZEUGEN
-   ========================================= */
+/* =========================================================
+   16 – FACHBEZOGENE EINSTELLUNGEN
+   ========================================================= */
+
+// ---------------------------------------------------------
+// 16.1 – Einstellungen erzeugen
+// ---------------------------------------------------------
 
 function einstellungenAnzeigen() {
 
@@ -1973,14 +1862,7 @@ function einstellungenAnzeigen() {
   const regeln =
     Eltern.daten.regeln;
 
-  [
-    "Tagestraining",
-    "Ueben",
-    "Rechenarten",
-    "Zahlenraeume",
-    "Gold",
-    "Gewichtung"
-  ].forEach(gruppe => {
+  EINSTELLUNGSGRUPPEN.forEach(gruppe => {
 
     $("einstellungen" + gruppe)
       .replaceChildren();
@@ -2049,6 +1931,17 @@ function einstellungenAnzeigen() {
 
     } else {
 
+      if (!Array.isArray(regel)) {
+
+        leertext(
+          container,
+          def.name + " nicht verfügbar."
+        );
+
+        return;
+
+      }
+
       const kopf = elementErstellen(
         "div",
         "einstellung-kopf"
@@ -2060,16 +1953,25 @@ function einstellungenAnzeigen() {
       input.max = regel[1];
       input.step = 1;
       input.required = true;
+
+      input.type =
+        def.typ === "regler"
+          ? "range"
+          : "number";
+
       input.value = config[def.key];
 
       if (def.typ === "regler") {
 
-        input.type = "range";
+        const einheit =
+          def.einheit
+            ? " " + def.einheit
+            : "";
 
         const anzeige = elementErstellen(
           "span",
           "einstellung-wert",
-          input.value + " %"
+          input.value + einheit
         );
 
         kopf.appendChild(anzeige);
@@ -2086,7 +1988,7 @@ function einstellungenAnzeigen() {
           elementErstellen(
             "span",
             "",
-            regel[0] + " %"
+            regel[0] + einheit
           )
         );
 
@@ -2094,7 +1996,7 @@ function einstellungenAnzeigen() {
           elementErstellen(
             "span",
             "",
-            regel[1] + " %"
+            regel[1] + einheit
           )
         );
 
@@ -2105,14 +2007,13 @@ function einstellungenAnzeigen() {
           () => {
 
             anzeige.textContent =
-              input.value + " %";
+              input.value + einheit;
 
           }
         );
 
       } else {
 
-        input.type = "number";
         input.inputMode = "numeric";
 
         kopf.appendChild(input);
@@ -2161,50 +2062,56 @@ function einstellungenAnzeigen() {
 }
 
 
-/* =========================================
-   GEWICHTUNG PRÜFEN
-   ========================================= */
+// ---------------------------------------------------------
+// 16.2 – Gewichtung prüfen
+// ---------------------------------------------------------
 
 function gewichtungAktualisieren() {
 
-  const keys = [
+  const summe = GEWICHTUNGSKEYS.reduce(
 
-    "Gewicht_Fehlerquote",
-    "Gewicht_Versuche",
-    "Gewicht_Rechenzeit",
-    "Gewicht_RichtigInFolge"
-
-  ];
-
-  const summe = keys.reduce(
     (gesamt, key) =>
       gesamt + zahl(
         $("config_" + key)?.value
       ),
+
     0
+
   );
 
   const element = $("gewichtungSumme");
 
-  element.textContent = summe + " %";
+  if (element) {
 
-  element.className =
-    summe === 100
-      ? "gewichtung-ok"
-      : "gewichtung-fehler";
+    element.textContent = summe + " %";
 
-  $("speichernButton").disabled =
-    summe !== 100 ||
-    Eltern.beschaeftigt;
+    element.className =
+      summe === 100
+        ? "gewichtung-ok"
+        : "gewichtung-fehler";
+
+  }
+
+  if ($("speichernButton")) {
+
+    $("speichernButton").disabled =
+
+      summe !== 100 ||
+
+      Eltern.beschaeftigt ||
+
+      !Eltern.daten;
+
+  }
 
   return summe;
 
 }
 
 
-/* =========================================
-   EINSTELLUNGEN LESEN UND VALIDIEREN
-   ========================================= */
+// ---------------------------------------------------------
+// 16.3 – Einstellungen lesen und validieren
+// ---------------------------------------------------------
 
 function einstellungenLesen() {
 
@@ -2218,6 +2125,15 @@ function einstellungenLesen() {
       "config_" + def.key
     );
 
+    if (!input) {
+
+      throw new Error(
+        "Einstellung nicht verfügbar: " +
+        def.name
+      );
+
+    }
+
     if (def.typ === "schalter") {
 
       daten[def.key] = input.checked;
@@ -2229,6 +2145,7 @@ function einstellungenLesen() {
       const regel = regeln[def.key];
 
       if (
+        !Array.isArray(regel) ||
         input.value === "" ||
         !Number.isInteger(wert) ||
         wert < regel[0] ||
@@ -2289,13 +2206,15 @@ function einstellungenLesen() {
 }
 
 
-/* =========================================
-   EINSTELLUNGEN SPEICHERN
-   ========================================= */
+// ---------------------------------------------------------
+// 16.4 – Einstellungen speichern
+// ---------------------------------------------------------
 
 async function einstellungenSpeichern() {
 
   if (Eltern.beschaeftigt) return;
+
+  if (!Eltern.daten) return;
 
   let daten;
 
@@ -2315,11 +2234,9 @@ async function einstellungenSpeichern() {
 
   }
 
-  Eltern.beschaeftigt = true;
+  beschaeftigtSetzen(true);
 
-  $("speichernButton").disabled = true;
   $("verwerfenButton").disabled = true;
-  $("aktualisierenButton").disabled = true;
 
   textSetzen(
     "speichernButton",
@@ -2352,8 +2269,13 @@ async function einstellungenSpeichern() {
 
     gespeichert = true;
 
-    Eltern.daten.einstellungen =
-      antwort.einstellungen || daten;
+    Eltern.daten.einstellungen = {
+
+      ...Eltern.daten.einstellungen,
+
+      ...(antwort.einstellungen || daten)
+
+    };
 
     Eltern.geaendert = false;
 
@@ -2369,17 +2291,7 @@ async function einstellungenSpeichern() {
 
   } catch (fehler) {
 
-    if (fehler.zugangVerweigert) {
-
-      abmelden(true);
-
-      meldung(
-        "loginMeldung",
-        fehler.message,
-        "fehler"
-      );
-
-    } else {
+    if (!zugangsfehlerBehandeln(fehler)) {
 
       meldung(
         "speicherMeldung",
@@ -2394,8 +2306,6 @@ async function einstellungenSpeichern() {
 
   } finally {
 
-    Eltern.beschaeftigt = false;
-
     inputs.forEach(input => {
 
       input.disabled = false;
@@ -2403,25 +2313,30 @@ async function einstellungenSpeichern() {
     });
 
     $("verwerfenButton").disabled = false;
-    $("aktualisierenButton").disabled = false;
 
     textSetzen(
       "speichernButton",
       "Einstellungen speichern"
     );
 
-    gewichtungAktualisieren();
+    beschaeftigtSetzen(false);
 
   }
 
 }
 
 
-/* =========================================
-   ALLGEMEINE VERWALTUNG
-   ========================================= */
+/* =========================================================
+   17 – ALLGEMEINE VERWALTUNG
+   ========================================================= */
+
+// ---------------------------------------------------------
+// 17.1 – Verwaltungsinformationen
+// ---------------------------------------------------------
 
 function verwaltungAnzeigen() {
+
+  if (!Eltern.daten) return;
 
   textSetzen(
     "goldBestand",
@@ -2440,33 +2355,729 @@ function verwaltungAnzeigen() {
     new Date().toLocaleString("de-DE")
   );
 
-}
-
-
-/* =========================================
-   ALLE ANZEIGEN AKTUALISIEREN
-   ========================================= */
-
-function allesAnzeigen() {
-
-  if (!Eltern.daten) return;
-
-  zeitraumButtonsAktualisieren();
-
-  zeitdashboardAnzeigen();
-
-  fachKachelnAnzeigen();
-
-  fachAnzeigen();
-
-  verwaltungAnzeigen();
+  verwaltungsreglerAktualisieren();
 
 }
 
 
-/* =========================================
-   BEDIENELEMENTE VERBINDEN
-   ========================================= */
+// ---------------------------------------------------------
+// 17.2 – Gemeinsamer Verwaltungsregler
+// ---------------------------------------------------------
+
+function verwaltungsreglerErstellen(
+  vorgaenger,
+  def
+) {
+
+  const karte = elementErstellen(
+    "article",
+    "karte"
+  );
+
+  karte.appendChild(
+    elementErstellen(
+      "h2",
+      "",
+      def.titel
+    )
+  );
+
+  const zeile = elementErstellen(
+    "div",
+    "einstellung-kopf"
+  );
+
+  const name = elementErstellen(
+    "label",
+    "einstellung-name",
+    def.name
+  );
+
+  const id = "verwaltung_" + def.key;
+
+  name.htmlFor = id;
+
+  const anzeige = elementErstellen(
+    "span",
+    "einstellung-wert",
+    "–"
+  );
+
+  zeile.appendChild(name);
+  zeile.appendChild(anzeige);
+
+  karte.appendChild(zeile);
+
+  const regler = document.createElement(
+    "input"
+  );
+
+  regler.type = "range";
+  regler.id = id;
+
+  regler.min = String(def.min);
+  regler.max = String(def.max);
+  regler.step = "1";
+
+  regler.value = String(def.standard);
+
+  regler.style.width = "100%";
+  regler.disabled = true;
+
+  karte.appendChild(regler);
+
+  const grenzen = elementErstellen(
+    "div",
+    "einstellung-grenzen"
+  );
+
+  grenzen.appendChild(
+    elementErstellen(
+      "span",
+      "",
+      def.format(def.min)
+    )
+  );
+
+  grenzen.appendChild(
+    elementErstellen(
+      "span",
+      "",
+      def.format(def.max)
+    )
+  );
+
+  karte.appendChild(grenzen);
+
+  const hinweis = elementErstellen(
+    "p",
+    "einstellung-beschreibung",
+    ""
+  );
+
+  karte.appendChild(hinweis);
+
+  if (def.empfehlung) {
+
+    karte.appendChild(
+      elementErstellen(
+        "p",
+        "einstellung-beschreibung",
+        def.empfehlung
+      )
+    );
+
+  }
+
+  if (def.info) {
+
+    karte.appendChild(
+      elementErstellen(
+        "p",
+        "einstellung-beschreibung",
+        def.info
+      )
+    );
+
+  }
+
+  const speichern = elementErstellen(
+    "button",
+    "",
+    "Einstellung speichern"
+  );
+
+  speichern.type = "button";
+  speichern.disabled = true;
+
+  karte.appendChild(speichern);
+
+  const statusmeldung = elementErstellen(
+    "p",
+    "meldung",
+    ""
+  );
+
+  statusmeldung.hidden = true;
+
+  statusmeldung.setAttribute(
+    "aria-live",
+    "polite"
+  );
+
+  karte.appendChild(statusmeldung);
+
+  let gespeicherterWert = null;
+  let speichert = false;
+
+
+  // -------------------------------------------------------
+  // Lokale Statusmeldung
+  // -------------------------------------------------------
+
+  function statusMelden(text, typ = "") {
+
+    statusmeldung.textContent = text;
+
+    statusmeldung.className =
+      "meldung" + (typ ? " " + typ : "");
+
+    statusmeldung.hidden = !text;
+
+  }
+
+
+  // -------------------------------------------------------
+  // Wert validieren
+  // -------------------------------------------------------
+
+  function wertGueltig(wert) {
+
+    return (
+
+      Number.isInteger(wert) &&
+
+      wert >= def.min &&
+
+      wert <= def.max
+
+    );
+
+  }
+
+
+  // -------------------------------------------------------
+  // Ungespeicherte Änderung erkennen
+  // -------------------------------------------------------
+
+  function geaendert() {
+
+    return (
+
+      gespeicherterWert !== null &&
+
+      Number(regler.value) !==
+        gespeicherterWert
+
+    );
+
+  }
+
+
+  // -------------------------------------------------------
+  // Anzeige und Bedienbarkeit aktualisieren
+  // -------------------------------------------------------
+
+  function anzeigeAktualisieren() {
+
+    const wert = Number(regler.value);
+
+    const verfuegbar =
+
+      gespeicherterWert !== null &&
+
+      Boolean(Eltern.schluessel) &&
+
+      Boolean(Eltern.daten);
+
+    anzeige.textContent =
+
+      verfuegbar
+
+        ? def.format(wert)
+
+        : "–";
+
+    hinweis.textContent =
+
+      verfuegbar
+
+        ? def.beschreibung(wert)
+
+        : "Diese Einstellung ist noch nicht verfügbar.";
+
+    regler.disabled =
+
+      !verfuegbar ||
+
+      speichert ||
+
+      Eltern.beschaeftigt;
+
+    speichern.disabled =
+
+      regler.disabled ||
+
+      !wertGueltig(wert) ||
+
+      !geaendert();
+
+  }
+
+
+  // -------------------------------------------------------
+  // Serverwert übernehmen
+  // -------------------------------------------------------
+
+  function aktualisieren(
+    erzwingen = false
+  ) {
+
+    if (speichert) {
+
+      anzeigeAktualisieren();
+
+      return;
+
+    }
+
+    const wert =
+
+      Eltern.daten?.einstellungen
+        ?.[def.key];
+
+    const regel =
+
+      Eltern.daten?.regeln
+        ?.[def.key];
+
+    if (
+
+      !Array.isArray(regel) ||
+
+      regel[0] !== def.min ||
+
+      regel[1] !== def.max ||
+
+      !wertGueltig(wert)
+
+    ) {
+
+      gespeicherterWert = null;
+
+      anzeigeAktualisieren();
+
+      return;
+
+    }
+
+    if (
+
+      erzwingen ||
+
+      wert !== gespeicherterWert
+
+    ) {
+
+      gespeicherterWert = wert;
+
+      regler.value = String(wert);
+
+    }
+
+    anzeigeAktualisieren();
+
+  }
+
+
+  // -------------------------------------------------------
+  // Nicht gespeicherte Änderungen verwerfen
+  // -------------------------------------------------------
+
+  function verwerfen() {
+
+    if (speichert) return;
+
+    statusMelden("");
+
+    aktualisieren(true);
+
+  }
+
+
+  // -------------------------------------------------------
+  // Zustand bei Abmeldung zurücksetzen
+  // -------------------------------------------------------
+
+  function zuruecksetzen() {
+
+    gespeicherterWert = null;
+
+    regler.value =
+      String(def.standard);
+
+    statusMelden("");
+
+    anzeigeAktualisieren();
+
+  }
+
+
+  // -------------------------------------------------------
+  // Regler bedienen
+  // -------------------------------------------------------
+
+  regler.addEventListener(
+    "input",
+    () => {
+
+      statusMelden(
+
+        geaendert()
+
+          ? "Nicht gespeicherte Änderung"
+
+          : "",
+
+        "hinweis"
+
+      );
+
+      anzeigeAktualisieren();
+
+    }
+  );
+
+
+  // -------------------------------------------------------
+  // Einzelne Einstellung speichern
+  // -------------------------------------------------------
+
+  speichern.addEventListener(
+    "click",
+    async () => {
+
+      if (
+
+        speichert ||
+
+        Eltern.beschaeftigt ||
+
+        !Eltern.schluessel ||
+
+        !Eltern.daten ||
+
+        !geaendert()
+
+      ) return;
+
+      const wert = Number(regler.value);
+
+      if (!wertGueltig(wert)) return;
+
+      speichert = true;
+
+      beschaeftigtSetzen(true);
+
+      anzeigeAktualisieren();
+
+      statusMelden(
+        "Einstellung wird gespeichert ...",
+        "hinweis"
+      );
+
+      try {
+
+        const antwort = await apiAnfrage(
+
+          "eltern_einstellungen",
+
+          "POST",
+
+          {
+            [def.key]: wert
+          }
+
+        );
+
+        const bestaetigt =
+
+          antwort.einstellungen
+            ?.[def.key];
+
+        if (bestaetigt !== wert) {
+
+          throw new Error(
+
+            "Der gespeicherte Wert konnte " +
+            "nicht bestätigt werden."
+
+          );
+
+        }
+
+        Eltern.daten.einstellungen = {
+
+          ...Eltern.daten.einstellungen,
+
+          ...antwort.einstellungen
+
+        };
+
+        gespeicherterWert = bestaetigt;
+
+        regler.value = String(bestaetigt);
+
+        statusMelden(
+
+          def.erfolg(bestaetigt),
+
+          "erfolg"
+
+        );
+
+      } catch (fehler) {
+
+        if (!zugangsfehlerBehandeln(fehler)) {
+
+          statusMelden(
+
+            "Speicherung nicht bestätigt: " +
+            fehler.message,
+
+            "fehler"
+
+          );
+
+        }
+
+      } finally {
+
+        speichert = false;
+
+        beschaeftigtSetzen(false);
+
+        aktualisieren();
+
+      }
+
+    }
+  );
+
+
+  // -------------------------------------------------------
+  // Karte einfügen und registrieren
+  // -------------------------------------------------------
+
+  vorgaenger.insertAdjacentElement(
+    "afterend",
+    karte
+  );
+
+  Eltern.verwaltungsregler.set(
+
+    def.key,
+
+    {
+
+      aktualisieren,
+      geaendert,
+      verwerfen,
+      zuruecksetzen
+
+    }
+
+  );
+
+  aktualisieren();
+
+  return karte;
+
+}
+
+
+// ---------------------------------------------------------
+// 17.3 – Alle Verwaltungsregler aktualisieren
+// ---------------------------------------------------------
+
+function verwaltungsreglerAktualisieren() {
+
+  Eltern.verwaltungsregler.forEach(
+
+    regler => regler.aktualisieren()
+
+  );
+
+}
+
+
+// ---------------------------------------------------------
+// 17.4 – Änderungen verwerfen
+// ---------------------------------------------------------
+
+function verwaltungsreglerVerwerfen() {
+
+  Eltern.verwaltungsregler.forEach(
+
+    regler => regler.verwerfen()
+
+  );
+
+}
+
+
+// ---------------------------------------------------------
+// 17.5 – Verwaltungsregler zurücksetzen
+// ---------------------------------------------------------
+
+function verwaltungsreglerZuruecksetzen() {
+
+  Eltern.verwaltungsregler.forEach(
+
+    regler => regler.zuruecksetzen()
+
+  );
+
+}
+
+
+/* =========================================================
+   18 – ZEITERFASSUNGSEINSTELLUNGEN
+   ========================================================= */
+
+function inaktivitaetsreglerEinrichten(
+  designKarte
+) {
+
+  return verwaltungsreglerErstellen(
+
+    designKarte,
+
+    {
+
+      key: "Inaktivitaetsgrenze",
+
+      titel: "Zeiterfassung",
+
+      name: "Inaktivitätsgrenze",
+
+      min: 1,
+
+      max: 15,
+
+      standard: 5,
+
+      format: wert =>
+        wert + " Min.",
+
+      beschreibung: wert =>
+
+        "Nach " + wert +
+
+        (wert === 1
+          ? " Minute"
+          : " Minuten") +
+
+        " ohne Interaktion wird " +
+
+        "die Inaktivitätszeit rückwirkend " +
+
+        "aus der Statistik entfernt. " +
+
+        "Ein laufendes Training wird " +
+
+        "automatisch pausiert.",
+
+      erfolg: wert =>
+
+        "Gespeichert: " + wert +
+
+        (wert === 1
+          ? " Minute."
+          : " Minuten.") +
+
+        " Gilt für alle Lerngeräte " +
+
+        "nach Aktualisierung der Einstellungen."
+
+    }
+
+  );
+
+}
+
+
+/* =========================================================
+   19 – SPEICHERUNG UND PERFORMANCE
+   ========================================================= */
+
+function performancereglerEinrichten(
+  zeitKarte
+) {
+
+  return verwaltungsreglerErstellen(
+
+    zeitKarte,
+
+    {
+
+      key: "Max_Offene_Antworten",
+
+      titel: "Speicherung und Performance",
+
+      name: "Maximal offene Antworten",
+
+      min: 1,
+
+      max: 10,
+
+      standard: 5,
+
+      format: wert =>
+        String(wert),
+
+      beschreibung: wert =>
+
+        "Bis zu " + wert +
+
+        (wert === 1
+          ? " Antwort darf "
+          : " Antworten dürfen ") +
+
+        "gleichzeitig auf die " +
+
+        "Serverbestätigung warten. " +
+
+        "Sobald die Warteschlange voll ist, " +
+
+        "wartet die App bei der nächsten " +
+
+        "Antwort auf freien Speicherplatz.",
+
+      empfehlung:
+
+        "Empfohlene Einstellung: 5 Antworten.",
+
+      info:
+
+        "Ein höherer Wert ermöglicht längeres " +
+
+        "Weiterrechnen bei langsamer Verbindung. " +
+
+        "Beim abrupten Schließen der App können " +
+
+        "noch ungespeicherte Antworten verloren gehen.",
+
+      erfolg: wert =>
+
+        "Gespeichert: " + wert +
+
+        (wert === 1
+          ? " offene Antwort."
+          : " offene Antworten.") +
+
+        " Gilt ab dem nächsten Training."
+
+    }
+
+  );
+
+}
+
+
+/* =========================================================
+   20 – BROWSEREREIGNISSE
+   ========================================================= */
 
 function ereignisseEinrichten() {
 
@@ -2596,7 +3207,13 @@ function ereignisseEinrichten() {
     "beforeunload",
     event => {
 
-      if (Eltern.geaendert) {
+      if (
+
+        aenderungenVorhanden() ||
+
+        Eltern.beschaeftigt
+
+      ) {
 
         event.preventDefault();
 
@@ -2610,15 +3227,35 @@ function ereignisseEinrichten() {
 }
 
 
-/* =========================================
-   APP STARTEN
-   ========================================= */
+/* =========================================================
+   21 – INITIALISIERUNG
+   ========================================================= */
 
 function elternAppStarten() {
 
-  designEinrichten();
+  const designKarte =
+    designEinrichten();
+
+  const zeitKarte =
+    inaktivitaetsreglerEinrichten(
+      designKarte
+    );
+
+  performancereglerEinrichten(
+    zeitKarte
+  );
 
   ereignisseEinrichten();
+
+  console.log(
+
+    "Elternzentrale " +
+
+    ELTERN_VERSION +
+
+    " gestartet."
+
+  );
 
   const schluessel =
     speicherLesen(STORAGE.zugang);
@@ -2638,3 +3275,7 @@ function elternAppStarten() {
 
 elternAppStarten();
 
+
+/* =========================================================
+   ENDE – ELTERNZENTRALE VERSION 1.5.1
+   ========================================================= */
