@@ -19,6 +19,9 @@
         13.2 – Automatische Antwortübernahme planen
    14 – Speicherwarteschlange
    15 – Serverbestätigungen
+        15.1 – Gespeicherte Antworten bestätigen
+        15.2 – Abgelaufene Antworten verarbeiten
+        15.3 – Speicherung abgeschlossen
    16 – Ergebnisverarbeitung
         16.1 – Richtige Antwort
         16.2 – Erster oder zweiter Fehlversuch
@@ -627,6 +630,16 @@ const Training = {
             this.speicherAblehnungBehandeln(
               ergebnis,
               antworten
+            );
+
+          },
+
+         beiAblauf:
+          (antworten, stand) => {
+
+            this.serverAblauf(
+              antworten,
+              stand
             );
 
           },
@@ -2030,6 +2043,9 @@ const Training = {
      15 – SERVERBESTÄTIGUNGEN
      ======================================================= */
 
+  // -------------------------------------------------------
+  // 15.1 – Gespeicherte Antworten bestätigen
+  // -------------------------------------------------------
   serverBestaetigung(antworten, stand) {
 
     if (!this.aktiv) return;
@@ -2140,7 +2156,64 @@ const Training = {
 
   },
 
-  speicherungAbgeschlossen() {
+  // -------------------------------------------------------
+  // 15.2 – Abgelaufene Antworten verarbeiten
+  // -------------------------------------------------------
+
+  serverAblauf(antworten, stand) {
+
+    if (!this.aktiv) return;
+
+    for (const abgelaufen of antworten) {
+
+      const daten = abgelaufen.daten;
+
+      const lokal = this.ergebnisse.find(
+
+        eintrag =>
+
+          eintrag.aufgabenId ===
+            daten.aufgabenId &&
+
+          eintrag.versuch ===
+            daten.versuch
+
+      );
+
+      if (lokal && !lokal.bestaetigt) {
+
+        lokal.abgelaufen = true;
+
+        lokal.gold = 0;
+
+      }
+
+    }
+
+    this.standUebernehmen(stand);
+
+    console.warn(
+
+      "[Training] Abgelaufene Antworten:",
+
+      antworten.length
+
+    );
+
+    if (this.modus === "tag") {
+
+      this.tagesende = true;
+
+      this.beenden();
+
+    }
+
+  },
+
+  // -------------------------------------------------------
+  // 15.3 – Speicherung abgeschlossen
+  // -------------------------------------------------------  
+speicherungAbgeschlossen() {
 
     if (!this.aktiv) return;
 
@@ -2767,9 +2840,65 @@ const Training = {
 
     if (!Speicherung.abschliessen()) return;
 
-    this.aktiv = false;
+        this.aktiv = false;
 
     this.beendenTimer();
+
+    // Abschlussstatistik ausschließlich aus
+    // bestätigten Serverergebnissen berechnen.
+
+    const bestaetigt = this.ergebnisse.filter(
+
+      eintrag =>
+
+        eintrag.bestaetigt === true &&
+
+        eintrag.abgelaufen !== true
+
+    );
+
+    const richtig = bestaetigt.filter(
+
+      eintrag => eintrag.richtig === true
+
+    );
+
+    this.geloest = richtig.length;
+
+    this.erster = richtig.filter(
+
+      eintrag => eintrag.versuch === 1
+
+    ).length;
+
+    this.zweiter = richtig.filter(
+
+      eintrag => eintrag.versuch === 2
+
+    ).length;
+
+    this.dritter = richtig.filter(
+
+      eintrag => eintrag.versuch === 3
+
+    ).length;
+
+    this.hilfe = bestaetigt.filter(
+
+      eintrag =>
+        eintrag.loesungAngezeigt === true
+
+    ).length;
+
+    this.goldVerdient = bestaetigt.reduce(
+
+      (summe, eintrag) =>
+
+        summe + (Number(eintrag.gold) || 0),
+
+      0
+
+    );
 
     this.pausiert = false;
     this.automatischPausiert = false;
@@ -2791,26 +2920,33 @@ const Training = {
 
     let titel = "⭐ Super gemacht!";
 
-    if (
+    if (this.modus === "tag") {
 
-      this.modus === "tag" &&
+      if (
 
-      this.serverStand?.datum !==
-        this.trainingstag
+        this.serverStand?.datum ===
+          this.trainingstag &&
 
-    ) {
+        this.tagesfortschritt >= this.ziel
 
-      titel = "Ein neuer Trainingstag beginnt!";
+      ) {
 
-    } else if (
+        titel = "🏆 Tagesziel geschafft!";
 
-      this.modus === "tag" &&
+      } else if (
 
-      this.tagesfortschritt >= this.ziel
+        this.serverStand?.datum !==
+          this.trainingstag
 
-    ) {
+      ) {
 
-      titel = "🏆 Tagesziel geschafft!";
+        titel = "Ein neuer Trainingstag beginnt!";
+
+      } else if (this.tagesende) {
+
+        titel = "Dein Trainingstag ist beendet!";
+
+      }
 
     }
 
