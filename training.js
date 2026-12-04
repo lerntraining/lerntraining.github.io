@@ -125,7 +125,68 @@ const Training = {
      02 – HILFSFUNKTIONEN
      ======================================================= */
 
-  idErstellen() {
+    tagesgrenzeErreicht() {
+
+    if (this.modus !== "tag") {
+      return false;
+    }
+
+    const teile = new Intl.DateTimeFormat(
+      "de-DE",
+      {
+        timeZone: "Europe/Berlin",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23"
+      }
+    ).formatToParts(new Date());
+
+    const werte = Object.fromEntries(
+      teile.map(teil => [
+        teil.type,
+        teil.value
+      ])
+    );
+
+    const datum =
+      werte.year + "-" +
+      werte.month + "-" +
+      werte.day;
+
+    return (
+      datum !== this.trainingstag ||
+      (
+        Number(werte.hour) === 23 &&
+        Number(werte.minute) >= 59
+      )
+    );
+
+  },
+
+  tagesgrenzePruefen() {
+
+    if (!this.aktiv) return false;
+
+    if (!this.tagesgrenzeErreicht()) {
+      return false;
+    }
+
+    if (!this.beendenAngefordert) {
+
+      this.tagesende = true;
+
+      this.beenden();
+
+    }
+
+    return true;
+
+  },
+   
+   idErstellen() {
 
     if (
       window.crypto &&
@@ -590,7 +651,13 @@ const Training = {
       ? null
       : Date.now();
 
-    this.timer = setInterval(() => {
+        this.timer = setInterval(() => {
+
+      // Tagesgrenze unabhängig vom Pausenmodus prüfen.
+
+      if (this.tagesgrenzePruefen()) {
+        return;
+      }
 
       if (!this.pausiert) {
         this.uhrAktualisieren();
