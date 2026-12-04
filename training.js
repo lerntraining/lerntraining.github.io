@@ -996,6 +996,10 @@ const Training = {
 
   pauseBeenden() {
 
+   if (this.tagesgrenzePruefen()) {
+      return;
+    }
+     
     if (
 
       !this.aktiv ||
@@ -1194,18 +1198,19 @@ const Training = {
      10 – ZAHLENBLOCK
      ======================================================= */
 
-  eingabeErlaubt() {
+    eingabeErlaubt() {
+
+    if (this.tagesgrenzePruefen()) {
+      return false;
+    }
 
     return (
 
       this.aktiv &&
-
       !this.wartet &&
-
       !this.pausiert &&
-
       !this.speicherBlockiert &&
-
+      !this.speicherWartezeit &&
       !this.beendenAngefordert
 
     );
@@ -1257,6 +1262,13 @@ const Training = {
 
   hauptTaste() {
 
+    if (
+      !this.beendenAngefordert &&
+      this.tagesgrenzePruefen()
+    ) {
+      return;
+    }
+     
     if (
 
       !this.aktiv ||
@@ -2814,6 +2826,10 @@ document.addEventListener(
 
     if (!Training.aktiv) return;
 
+    if (Training.tagesgrenzePruefen()) {
+      return;
+    }
+
     if (document.hidden) {
 
       Training.pauseAktivieren("hintergrund");
@@ -2821,13 +2837,6 @@ document.addEventListener(
     }
 
   }
-
-);
-
-console.log(
-
-  "Training – Version 1.5.1 " +
-  "mit Speicherwarteschlange geladen."
 
 );
 
