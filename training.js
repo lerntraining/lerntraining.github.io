@@ -1936,6 +1936,7 @@ const Training = {
 
   },
 
+
   speicherAnzeigeAktualisieren() {
 
     if (!this.speichermodulVerfuegbar()) {
@@ -1952,33 +1953,65 @@ const Training = {
     let text = "";
     let farbe = "";
 
+
+    // Anzahl der offenen Antworten.
+
+    let warteschlange =
+
+      "Speicherung: " +
+
+      status.offen +
+
+      " / " +
+
+      status.maximum;
+
+
+    // Zusätzlich vorgemerkte Antwort.
+
+    if (this.ausstehendeAntwort) {
+
+      warteschlange += " + 1 wartend";
+
+    }
+
+
+    // Speicherung dauerhaft angehalten.
+
     if (status.blockiert) {
-
-      text = "Speicherung angehalten";
-
-      farbe = "#ef4444";
-
-    } else if (status.fehlerInFolge > 0) {
-
-      text = "Verbindung wird geprüft ...";
-
-      farbe = "#f59e0b";
-
-    } else if (this.ausstehendeAntwort) {
 
       text =
 
-        "Speicherung: " +
+        "Speicherung angehalten · " +
 
-        status.offen +
+        warteschlange;
 
-        " / " +
+      farbe = "#ef4444";
 
-        status.maximum +
 
-        " + 1 wartend";
+    // Vorübergehender Verbindungsfehler.
+
+    } else if (status.fehlerInFolge > 0) {
+
+      text =
+
+        "Verbindung wird geprüft … · " +
+
+        warteschlange;
 
       farbe = "#f59e0b";
+
+
+    // Warteschlange voll.
+
+    } else if (this.ausstehendeAntwort) {
+
+      text = warteschlange;
+
+      farbe = "#f59e0b";
+
+
+    // Normale Speicherung.
 
     } else if (
 
@@ -1988,17 +2021,12 @@ const Training = {
 
     ) {
 
-      text =
-
-        "Speicherung: " +
-
-        status.offen +
-
-        " / " +
-
-        status.maximum;
+      text = warteschlange;
 
       farbe = "#94a3b8";
+
+
+    // Alle Antworten bestätigt.
 
     } else {
 
@@ -2007,6 +2035,7 @@ const Training = {
       farbe = "#22c55e";
 
     }
+
 
     feld.hidden = false;
 
@@ -2021,6 +2050,7 @@ const Training = {
     );
 
   },
+
 
   speicherAblehnungBehandeln(
     ergebnis,
