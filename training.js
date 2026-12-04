@@ -1,4 +1,3 @@
-
 /* =========================================================
    LERNTRAINER – TRAININGSMODUL
    VERSION 1.5.1
@@ -16,9 +15,14 @@
    11 – Haupttaste
    12 – Neue Aufgabe
    13 – Antwortprüfung
+        13.1 – Ausstehende Antwort übernehmen
+        13.2 – Automatische Antwortübernahme planen
    14 – Speicherwarteschlange
    15 – Serverbestätigungen
    16 – Ergebnisverarbeitung
+        16.1 – Richtige Antwort
+        16.2 – Erster oder zweiter Fehlversuch
+        16.3 – Dritter Fehlversuch
    17 – Aufgabenwechsel
    18 – Live-Statistik
    19 – Diagnose
@@ -89,6 +93,9 @@ const Training = {
   speicherBlockiert: false,
   speicherWartezeit: false,
   speicherFehler: "",
+
+  ausstehendeAntwort: null,
+  antwortUebernahmeGeplant: false,
 
   beendenAngefordert: false,
 
@@ -535,6 +542,9 @@ const Training = {
     this.speicherBlockiert = false;
     this.speicherWartezeit = false;
     this.speicherFehler = "";
+
+    this.ausstehendeAntwort = null;
+    this.antwortUebernahmeGeplant = false;
 
     this.beendenAngefordert = false;
 
@@ -1470,6 +1480,7 @@ const Training = {
   },
 
 
+
   /* =======================================================
      13 – ANTWORTPRÜFUNG
      ======================================================= */
@@ -1478,7 +1489,7 @@ const Training = {
 
     if (!this.eingabeErlaubt()) return;
 
-    if (this.speicherWartezeit) return;
+    if (this.ausstehendeAntwort) return;
 
     const startzeit = performance.now();
 
@@ -1495,33 +1506,97 @@ const Training = {
     if (
 
       !/^\d+$/.test(antwort) ||
-
       !/^\d+$/.test(rest) ||
-
       Number(antwort) > 999999 ||
-
       Number(rest) > 999999
 
     ) {
 
       this.feedbackSetzen(
-
         "Bitte gib eine gültige Zahl ein.",
-
         "#d97706"
-
       );
 
       return;
 
     }
 
-    // Keine Antwort annehmen, wenn die
-    // Warteschlange bereits voll ist.
+    this.zeitstandBestaetigen();
+
+    const daten = {
+
+      trainingsId: this.trainingsId,
+      aufgabenId: this.aufgabenId,
+      trainingstag: this.trainingstag,
+      datum: new Date().toISOString(),
+
+      modus: this.modus,
+      fach: this.aufgabe.fach,
+      rechenart: this.aufgabe.rechenart,
+      aufgabe: this.aufgabe.aufgabe,
+
+      soll: this.aufgabe.ergebnis,
+      sollRest: this.aufgabe.rest ?? 0,
+
+      antwort: Number(antwort),
+      rest: Number(rest),
+
+      versuch: this.versuch + 1,
+
+      zeit: Math.round(
+
+        Math.max(
+          0,
+          this.zeit() - this.aufgabenStart
+        ) * 10
+
+      ) / 10
+
+    };
+
+    const richtig =
+
+      daten.antwort === Number(daten.soll) &&
+
+      daten.rest === Number(daten.sollRest);
+
+    // Antwort unveränderlich zwischenspeichern.
+
+    this.ausstehendeAntwort = {
+
+      daten: daten,
+      richtig: richtig,
+      auswahl: this.aufgabe.auswahl,
+      startzeit: startzeit
+
+    };
+
+    this.ausstehendeAntwortUebernehmen();
+
+  },
+
+
+  // -------------------------------------------------------
+  // 13.1 – Ausstehende Antwort übernehmen
+  // -------------------------------------------------------
+
+  ausstehendeAntwortUebernehmen() {
+
+    if (!this.aktiv) return;
+
+    if (!this.ausstehendeAntwort) return;
+
+    if (this.speicherBlockiert) return;
+
+    if (
+
+      !this.beendenAngefordert &&
+
+      (this.pausiert || document.hidden)
+
+    ) return;
 
     if (!Speicherung.kannAufnehmen()) {
-
-      this.zeitstandBestaetigen();
 
       this.speicherWartezeit = true;
 
@@ -1544,106 +1619,75 @@ const Training = {
 
     }
 
-    this.zeitstandBestaetigen();
+    const eintrag = this.ausstehendeAntwort;
 
-    const daten = {
+    const daten = eintrag.daten;
+    const richtig = eintrag.richtig;
 
-      trainingsId: this.trainingsId,
+    // Vor der Übergabe entfernen, damit synchrone
+    // Statusmeldungen keine doppelte Übergabe auslösen.
 
-      aufgabenId: this.aufgabenId,
+    this.ausstehendeAntwort = null;
 
-      trainingstag: this.trainingstag,
+    const aufgenommen = Speicherung.hinzufuegen(
 
-      datum: new Date().toISOString(),
+      daten,
 
-      modus: this.modus,
+      richtig
 
-      fach: this.aufgabe.fach,
-
-      rechenart: this.aufgabe.rechenart,
-
-      aufgabe: this.aufgabe.aufgabe,
-
-      soll: this.aufgabe.ergebnis,
-
-      sollRest: this.aufgabe.rest ?? 0,
-
-      antwort: Number(antwort),
-
-      rest: Number(rest),
-
-      versuch: this.versuch + 1,
-
-      zeit: Math.round(
-
-        Math.max(
-
-          0,
-
-          this.zeit() -
-            this.aufgabenStart
-
-        ) * 10
-
-      ) / 10
-
-    };
-
-    const richtig =
-
-      daten.antwort === Number(daten.soll) &&
-
-      daten.rest === Number(daten.sollRest);
-
-    const aufgenommen =
-
-      Speicherung.hinzufuegen(
-
-        daten,
-
-        richtig
-
-      );
+    );
 
     if (!aufgenommen) {
 
-      this.feedbackSetzen(
+      this.ausstehendeAntwort = eintrag;
 
-        "Bitte versuche es erneut.",
+      this.speicherWartezeit = true;
 
-        "#d97706"
+      this.lernzeitAnhalten();
 
-      );
+      this.tasteAktualisieren();
 
       return;
 
     }
 
-    // Antwort ist lokal angenommen.
-    // Serverbestätigung folgt im Hintergrund.
+    this.speicherWartezeit = false;
 
     this.versuch = daten.versuch;
 
-    this.ergebnisse.push(
+    this.ergebnisse.push({
 
-      Object.assign({}, daten, {
+      ...daten,
 
-        richtig: richtig,
+      richtig: richtig,
 
-        loesungAngezeigt:
+      loesungAngezeigt:
 
-          !richtig &&
-          daten.versuch === 3,
+        !richtig && daten.versuch === 3,
 
-        gold: 0,
+      gold: 0,
 
-        bestaetigt: false,
+      bestaetigt: false,
 
-        auswahl: this.aufgabe.auswahl
+      abgelaufen: false,
 
-      })
+      auswahl: eintrag.auswahl
 
-    );
+    });
+
+    // Beim Beenden keine weitere Aufgabe erzeugen.
+
+    if (this.beendenAngefordert) {
+
+      this.speicherAnzeigeAktualisieren();
+
+      this.tasteAktualisieren();
+
+      return;
+
+    }
+
+    this.lernzeitFortsetzen();
 
     if (richtig) {
 
@@ -1661,9 +1705,46 @@ const Training = {
 
     this.letzteRueckmeldungDauer =
 
-      performance.now() - startzeit;
+      performance.now() - eintrag.startzeit;
 
   },
+
+
+  // -------------------------------------------------------
+  // 13.2 – Automatische Antwortübernahme planen
+  // -------------------------------------------------------
+
+  antwortUebernahmePlanen() {
+
+    if (!this.aktiv) return;
+
+    if (!this.ausstehendeAntwort) return;
+
+    if (this.antwortUebernahmeGeplant) return;
+
+    this.antwortUebernahmeGeplant = true;
+
+    const trainingsId = this.trainingsId;
+
+    queueMicrotask(() => {
+
+      if (this.trainingsId !== trainingsId) return;
+
+      this.antwortUebernahmeGeplant = false;
+
+      if (!this.aktiv) return;
+
+      this.tagesgrenzePruefen();
+
+      if (!this.aktiv) return;
+
+      this.ausstehendeAntwortUebernehmen();
+
+    });
+
+  },
+
+
 
 
   /* =======================================================
@@ -1709,18 +1790,22 @@ const Training = {
 
     }
 
-    // Sobald wieder Platz vorhanden ist,
-    // darf weitergerechnet werden.
+    // Ausstehende Antwort automatisch übernehmen,
+    // sobald wieder Speicherplatz vorhanden ist.
 
     if (
 
-      this.speicherWartezeit &&
+      this.ausstehendeAntwort &&
 
       !status.voll &&
 
       !status.blockiert
 
     ) {
+
+      this.antwortUebernahmePlanen();
+
+    }
 
       this.speicherWartezeit = false;
 
