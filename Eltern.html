@@ -1,6 +1,48 @@
 
 <!DOCTYPE html>
-<html lang="de">
+
+<!-- =====================================================
+     LERNTRAINER – ELTERNZENTRALE
+     VERSION 1.5.1
+
+     INHALTSVERZEICHNIS
+
+     01 – Dokumentkopf und Ressourcen
+     02 – Anmeldung
+     03 – Hauptanwendung
+     04 – Kopfzeile und Navigation
+     05 – Ladeanzeige und Meldungen
+     06 – Startseite
+          06.1 – Zeitdashboard
+          06.2 – Gesamte Nutzungszeit
+          06.3 – Aktive Lernzeit
+          06.4 – Sonstige Nutzungszeit
+          06.5 – Anteil aktiver Lernzeit
+          06.6 – Schulfachübersicht
+     07 – Fachansicht
+          07.1 – Fachkopf
+          07.2 – Fachnavigation
+          07.3 – Lernzeit
+          07.4 – Leistungsübersicht
+          07.5 – Tagesfortschritt
+          07.6 – Schwächenanalyse
+          07.7 – Fachbezogene Einstellungen
+     08 – Allgemeine Verwaltung
+          08.1 – Benutzerprofil
+          08.2 – Dynamische Einstellungskarten
+          08.3 – Zugangssicherheit
+          08.4 – Datenverwaltung
+          08.5 – Systeminformationen
+     09 – Fußzeile
+
+     ===================================================== -->
+
+<html lang="de" data-theme="dark">
+
+
+<!-- =====================================================
+     01 – DOKUMENTKOPF UND RESSOURCEN
+     ===================================================== -->
 
 <head>
 
@@ -9,9 +51,11 @@
   <meta name="viewport"
         content="width=device-width, initial-scale=1.0">
 
-  <meta name="referrer" content="no-referrer">
+  <meta name="referrer"
+        content="no-referrer">
 
-  <meta name="theme-color" content="#14243c">
+  <meta name="theme-color"
+        content="#111827">
 
   <meta name="apple-mobile-web-app-capable"
         content="yes">
@@ -24,25 +68,30 @@
 
   <title>Lerntrainer – Elternzentrale</title>
 
-  <link rel="icon" href="lerntrainer.png">
+  <link rel="icon"
+        href="lerntrainer.png">
 
   <link rel="apple-touch-icon"
         href="lerntrainer.png">
 
   <link rel="stylesheet"
-        href="eltern.css?v=1.5">
+        href="eltern.css?v=1.5.1">
 
-  <script src="eltern.js?v=1.5" defer></script>
+  <script src="eltern.js?v=1.5.1.2"
+          defer></script>
 
 </head>
 
+
 <body>
 
-  <!-- ================================= -->
-  <!-- ANMELDUNG                         -->
-  <!-- ================================= -->
 
-  <section id="anmeldung" class="anmeldung">
+  <!-- ===================================================
+       02 – ANMELDUNG
+       =================================================== -->
+
+  <section id="anmeldung"
+           class="anmeldung">
 
     <div class="login-karte">
 
@@ -95,7 +144,7 @@
       </form>
 
       <div class="version">
-        Elternzentrale · Version 1.5
+        Elternzentrale · Version 1.5.1
       </div>
 
     </div>
@@ -103,20 +152,23 @@
   </section>
 
 
-  <!-- ================================= -->
-  <!-- HAUPTANWENDUNG                    -->
-  <!-- ================================= -->
+  <!-- ===================================================
+       03 – HAUPTANWENDUNG
+       =================================================== -->
 
   <div id="elternApp" hidden>
 
 
-    <!-- KOPFZEILE -->
+    <!-- =================================================
+         04 – KOPFZEILE UND NAVIGATION
+         ================================================= -->
 
     <header class="kopfzeile">
 
       <div class="kopf-inhalt">
 
-        <button id="zurueckButton"
+        <button type="button"
+                id="zurueckButton"
                 class="icon-button"
                 aria-label="Zurück"
                 hidden>
@@ -139,7 +191,8 @@
 
         </div>
 
-        <button id="aktualisierenButton"
+        <button type="button"
+                id="aktualisierenButton"
                 class="icon-button"
                 aria-label="Aktualisieren"
                 title="Aktualisieren">
@@ -148,7 +201,8 @@
 
         </button>
 
-        <button id="verwaltungButton"
+        <button type="button"
+                id="verwaltungButton"
                 class="icon-button"
                 aria-label="Verwaltung"
                 title="Verwaltung">
@@ -163,6 +217,11 @@
 
 
     <main class="hauptinhalt">
+
+
+      <!-- ===============================================
+           05 – LADEANZEIGE UND MELDUNGEN
+           =============================================== -->
 
       <div id="ladeAnzeige"
            class="ladeanzeige"
@@ -179,15 +238,17 @@
            hidden></div>
 
 
-      <!-- ============================= -->
-      <!-- STARTSEITE                    -->
-      <!-- ============================= -->
+      <!-- ===============================================
+           06 – STARTSEITE
+           =============================================== -->
 
       <section id="startseite"
                class="seite">
 
 
-        <!-- ZEITDASHBOARD -->
+        <!-- ---------------------------------------------
+             06.1 – Zeitdashboard
+             --------------------------------------------- -->
 
         <article class="karte">
 
@@ -203,31 +264,38 @@
           <div class="zeitraum-auswahl"
                id="zeitraumStartseite">
 
-            <button data-zeitraum="heute"
+            <button type="button"
+                    data-zeitraum="heute"
                     class="aktiv">
               Heute
             </button>
 
-            <button data-zeitraum="woche">
+            <button type="button"
+                    data-zeitraum="woche">
               Woche
             </button>
 
-            <button data-zeitraum="monat">
+            <button type="button"
+                    data-zeitraum="monat">
               Monat
             </button>
 
-            <button data-zeitraum="jahr">
+            <button type="button"
+                    data-zeitraum="jahr">
               Jahr
             </button>
 
-            <button data-zeitraum="gesamt">
+            <button type="button"
+                    data-zeitraum="gesamt">
               Gesamt
             </button>
 
           </div>
 
 
-          <!-- OVERALL TIME -->
+          <!-- -------------------------------------------
+               06.2 – Gesamte Nutzungszeit
+               ------------------------------------------- -->
 
           <div class="overall-bereich">
 
@@ -247,7 +315,9 @@
           </div>
 
 
-          <!-- AKTIVE LERNZEIT -->
+          <!-- -------------------------------------------
+               06.3 – Aktive Lernzeit
+               ------------------------------------------- -->
 
           <div class="lernzeit-kopf">
 
@@ -269,7 +339,9 @@
           </div>
 
 
-          <!-- MENÜ UND PAUSE -->
+          <!-- -------------------------------------------
+               06.4 – Sonstige Nutzungszeit
+               ------------------------------------------- -->
 
           <div class="trennlinie"></div>
 
@@ -296,7 +368,9 @@
           </div>
 
 
-          <!-- AKTIVER ANTEIL -->
+          <!-- -------------------------------------------
+               06.5 – Anteil aktiver Lernzeit
+               ------------------------------------------- -->
 
           <div class="trennlinie"></div>
 
@@ -321,7 +395,9 @@
         </article>
 
 
-        <!-- SCHULFÄCHER -->
+        <!-- ---------------------------------------------
+             06.6 – Schulfachübersicht
+             --------------------------------------------- -->
 
         <div class="abschnitt-kopf">
 
@@ -335,21 +411,26 @@
         <div id="fachKacheln"
              class="fach-raster">
 
-          <!-- Automatisch erzeugte Fachkacheln -->
+          <!-- Fachkacheln werden durch
+               eltern.js dynamisch erzeugt. -->
 
         </div>
 
       </section>
 
 
-      <!-- ============================= -->
-      <!-- FACHANSICHT                   -->
-      <!-- ============================= -->
+      <!-- ===============================================
+           07 – FACHANSICHT
+           =============================================== -->
 
       <section id="fachseite"
                class="seite"
                hidden>
 
+
+        <!-- ---------------------------------------------
+             07.1 – Fachkopf
+             --------------------------------------------- -->
 
         <div class="fach-kopf karte">
 
@@ -370,25 +451,30 @@
         </div>
 
 
-        <!-- FACHNAVIGATION -->
+        <!-- ---------------------------------------------
+             07.2 – Fachnavigation
+             --------------------------------------------- -->
 
         <nav id="fachNavigation"
              class="fach-navigation">
 
-          <button data-fachansicht="statistik"
+          <button type="button"
+                  data-fachansicht="statistik"
                   class="aktiv">
 
             Statistik
 
           </button>
 
-          <button data-fachansicht="schwaechen">
+          <button type="button"
+                  data-fachansicht="schwaechen">
 
             Schwächen
 
           </button>
 
-          <button data-fachansicht="einstellungen">
+          <button type="button"
+                  data-fachansicht="einstellungen">
 
             Einstellungen
 
@@ -397,10 +483,13 @@
         </nav>
 
 
-        <!-- FACHSTATISTIK -->
-
         <div id="fachStatistik"
              class="fach-ansicht">
+
+
+          <!-- -------------------------------------------
+               07.3 – Lernzeit
+               ------------------------------------------- -->
 
           <article class="karte">
 
@@ -409,24 +498,29 @@
             <div class="zeitraum-auswahl"
                  id="zeitraumFach">
 
-              <button data-zeitraum="heute"
+              <button type="button"
+                      data-zeitraum="heute"
                       class="aktiv">
                 Heute
               </button>
 
-              <button data-zeitraum="woche">
+              <button type="button"
+                      data-zeitraum="woche">
                 Woche
               </button>
 
-              <button data-zeitraum="monat">
+              <button type="button"
+                      data-zeitraum="monat">
                 Monat
               </button>
 
-              <button data-zeitraum="jahr">
+              <button type="button"
+                      data-zeitraum="jahr">
                 Jahr
               </button>
 
-              <button data-zeitraum="gesamt">
+              <button type="button"
+                      data-zeitraum="gesamt">
                 Gesamt
               </button>
 
@@ -479,7 +573,9 @@
           </article>
 
 
-          <!-- LEISTUNGSÜBERSICHT -->
+          <!-- -------------------------------------------
+               07.4 – Leistungsübersicht
+               ------------------------------------------- -->
 
           <article class="karte">
 
@@ -531,7 +627,9 @@
           </article>
 
 
-          <!-- TAGESFORTSCHRITT -->
+          <!-- -------------------------------------------
+               07.5 – Tagesfortschritt
+               ------------------------------------------- -->
 
           <article class="karte">
 
@@ -578,7 +676,9 @@
         </div>
 
 
-        <!-- SCHWÄCHENANALYSE -->
+        <!-- ---------------------------------------------
+             07.6 – Schwächenanalyse
+             --------------------------------------------- -->
 
         <div id="fachSchwaechen"
              class="fach-ansicht"
@@ -611,13 +711,18 @@
         </div>
 
 
-        <!-- FACHBEZOGENE EINSTELLUNGEN -->
+        <!-- ---------------------------------------------
+             07.7 – Fachbezogene Einstellungen
+             --------------------------------------------- -->
 
         <div id="fachEinstellungen"
              class="fach-ansicht"
              hidden>
 
           <form id="einstellungenForm">
+
+
+            <!-- 07.7.1 – Tagestraining -->
 
             <article class="karte">
 
@@ -628,6 +733,9 @@
 
             </article>
 
+
+            <!-- 07.7.2 – Freies Üben -->
+
             <article class="karte">
 
               <h2>Freies Üben</h2>
@@ -636,6 +744,9 @@
                    class="einstellungen-liste"></div>
 
             </article>
+
+
+            <!-- 07.7.3 – Rechenarten -->
 
             <article class="karte">
 
@@ -650,6 +761,9 @@
 
             </article>
 
+
+            <!-- 07.7.4 – Zahlenräume -->
+
             <article class="karte">
 
               <h2>Zahlenräume</h2>
@@ -659,6 +773,9 @@
 
             </article>
 
+
+            <!-- 07.7.5 – Goldbelohnungen -->
+
             <article class="karte">
 
               <h2>Goldbelohnungen</h2>
@@ -667,6 +784,9 @@
                    class="einstellungen-liste"></div>
 
             </article>
+
+
+            <!-- 07.7.6 – Schwächenbewertung -->
 
             <article class="karte">
 
@@ -691,6 +811,9 @@
               </div>
 
             </article>
+
+
+            <!-- 07.7.7 – Speichern und Verwerfen -->
 
             <div class="speicher-bereich">
 
@@ -723,13 +846,18 @@
       </section>
 
 
-      <!-- ============================= -->
-      <!-- ALLGEMEINE VERWALTUNG          -->
-      <!-- ============================= -->
+      <!-- ===============================================
+           08 – ALLGEMEINE VERWALTUNG
+           =============================================== -->
 
       <section id="verwaltungsseite"
                class="seite"
                hidden>
+
+
+        <!-- ---------------------------------------------
+             08.1 – Benutzerprofil
+             --------------------------------------------- -->
 
         <article class="karte">
 
@@ -753,6 +881,31 @@
 
         </article>
 
+
+        <!-- ---------------------------------------------
+             08.2 – Dynamische Einstellungskarten
+
+             Fester Einfügebereich für:
+
+             - Erscheinungsbild
+             - Zeiterfassung
+             - Speicherung und Performance
+             - Zukünftige allgemeine Einstellungen
+
+             Die Karten werden durch eltern.js erzeugt.
+
+             display:contents erhält die bisherige
+             Anordnung der einzelnen Karten.
+             --------------------------------------------- -->
+
+        <div id="verwaltungEinstellungen"
+             style="display:contents"></div>
+
+
+        <!-- ---------------------------------------------
+             08.3 – Zugangssicherheit
+             --------------------------------------------- -->
+
         <article class="karte">
 
           <h2>Zugangssicherheit</h2>
@@ -762,7 +915,8 @@
             separaten geschützten Zugang.
           </p>
 
-          <button id="abmeldenButton"
+          <button type="button"
+                  id="abmeldenButton"
                   class="button sekundaer">
 
             Abmelden
@@ -771,18 +925,25 @@
 
         </article>
 
+
+        <!-- ---------------------------------------------
+             08.4 – Datenverwaltung
+             --------------------------------------------- -->
+
         <article class="karte">
 
           <h2>Datenverwaltung</h2>
 
-          <button class="button sekundaer"
+          <button type="button"
+                  class="button sekundaer"
                   disabled>
 
             Datensicherung – demnächst
 
           </button>
 
-          <button class="button gefahr"
+          <button type="button"
+                  class="button gefahr"
                   disabled>
 
             Lerndaten zurücksetzen – demnächst
@@ -790,6 +951,11 @@
           </button>
 
         </article>
+
+
+        <!-- ---------------------------------------------
+             08.5 – Systeminformationen
+             --------------------------------------------- -->
 
         <article class="karte">
 
@@ -799,7 +965,7 @@
 
             <span>Eltern-App</span>
 
-            <strong>1.5</strong>
+            <strong>1.5.1</strong>
 
           </div>
 
@@ -826,11 +992,13 @@
     </main>
 
 
-    <!-- FUSSZEILE -->
+    <!-- =================================================
+         09 – FUSSZEILE
+         ================================================= -->
 
     <footer class="fusszeile">
 
-      Lerntrainer · Elternzentrale · Version 1.5
+      Lerntrainer · Elternzentrale · Version 1.5.1
 
     </footer>
 
@@ -840,3 +1008,6 @@
 
 </html>
 
+<!-- =====================================================
+     ENDE – ELTERNZENTRALE VERSION 1.5.1
+     ===================================================== -->
