@@ -1833,24 +1833,6 @@ const Training = {
 
     }
 
-      this.speicherWartezeit = false;
-
-      if (!this.beendenAngefordert) {
-
-        this.feedbackSetzen(
-
-          "Weiter geht's! ✓",
-
-          "#16a34a"
-
-        );
-
-        this.lernzeitFortsetzen();
-
-      }
-
-    }
-
     this.speicherAnzeigeAktualisieren();
 
     this.tasteAktualisieren();
