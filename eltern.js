@@ -631,12 +631,9 @@ function designEinrichten() {
 
   karte.appendChild(hinweis);
 
-  const verwaltung = $("verwaltungsseite");
+   const verwaltung = $("verwaltungEinstellungen");
 
-  verwaltung.insertBefore(
-    karte,
-    verwaltung.children[1] || null
-  );
+  verwaltung.appendChild(karte);
 
   designSetzen(
     speicherLesen(STORAGE.design) || "dark",
