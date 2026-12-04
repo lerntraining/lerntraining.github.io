@@ -128,7 +128,11 @@ const Training = {
 
   // Performance
 
-  letzteRueckmeldungDauer: 0,
+  
+letzteRueckmeldungDauer: 0,
+
+letzteSpeicherwarteDauer: 0,
+
 
 
   /* =======================================================
@@ -647,7 +651,11 @@ const Training = {
     this.schwaechenAnzahl = 0;
     this.zufallsAnzahl = 0;
 
-    this.letzteRueckmeldungDauer = 0;
+    
+this.letzteRueckmeldungDauer = 0;
+
+this.letzteSpeicherwarteDauer = 0;
+
 
     this.schwaechenanteil =
       this.schwaechenanteilLesen();
@@ -1742,7 +1750,13 @@ const Training = {
 
     }
 
-    const eintrag = this.ausstehendeAntwort;
+    const eintrag = this.ausstehendeAntwort; 
+    const verarbeitungsStart = performance.now();
+
+      this.letzteSpeicherwarteDauer =
+
+  verarbeitungsStart - eintrag.startzeit;
+
 
     const daten = eintrag.daten;
     const richtig = eintrag.richtig;
@@ -1826,9 +1840,11 @@ const Training = {
 
     }
 
-    this.letzteRueckmeldungDauer =
 
-      performance.now() - eintrag.startzeit;
+   this.letzteRueckmeldungDauer =
+
+     performance.now() - verarbeitungsStart;
+
 
   },
 
@@ -2865,11 +2881,18 @@ const Training = {
 
       ...speicherStatistik,
 
-      letzteRueckmeldungMillisekunden:
+      
+letzteRueckmeldungMillisekunden:
 
-        Math.round(
-          this.letzteRueckmeldungDauer
-        ),
+  Math.round(
+    this.letzteRueckmeldungDauer
+  ),
+
+letzteSpeicherwarteMillisekunden:
+
+  Math.round(
+    this.letzteSpeicherwarteDauer
+  ),
 
       lokalGeloest:
         this.geloest,
