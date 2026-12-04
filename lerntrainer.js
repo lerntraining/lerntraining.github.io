@@ -1,4 +1,3 @@
-
 /* =========================================================
    LERNTRAINER – PROGRAMMSTEUERUNG
    VERSION 1.5.1
@@ -12,17 +11,37 @@
    05 – Piratenprofil und Gold
    06 – Serverstand übernehmen
    07 – Mathematik-Menü
+        07.1 – Trainingsdaten vorbereiten
+        07.2 – Tagestraining
+        07.3 – Freies Üben
    08 – Meldungen
    09 – Seitenverwaltung
    10 – Serverkommunikation
+        10.1 – Gültigkeit der geladenen Daten prüfen
+        10.2 – Tatsächliche Serveranfrage
+        10.3 – Serveranfragen koordinieren
    11 – Anmeldung
+        11.1 – Zeiterfassung starten
+        11.2 – Zugang lokal speichern
+        11.3 – Fächerübersicht anzeigen
    12 – Menüaktualisierung
    13 – Training starten
+        13.1 – Serverdaten prüfen
+        13.2 – Tagestraining prüfen
+        13.3 – Trainingsseite öffnen
+        13.4 – Trainingsmodul starten
    14 – Bestätigungsdialog
    15 – Sichtbarkeit und Hintergrund
    16 – Tageswechsel
+        16.1 – Deutsches Datum ermitteln
+        16.2 – Zustände der Tageswechselprüfung
+        16.3 – Regelmäßige Prüfung im Menü
    17 – Physische Tastatur
    18 – Automatische Anmeldung
+        18.1 – Zugangsschlüssel aus URL
+        18.2 – Zugang aus lokalem Speicher
+        18.3 – Zugang aus Cookie
+        18.4 – Anmeldung ausführen
    19 – Programmstart
 
    ========================================================= */
@@ -49,7 +68,7 @@ const SERVER_CACHE_DAUER = 60000;
 
 // Intervall zur Prüfung des Tageswechsels.
 
-const TAGESWECHSEL_INTERVALL = 30000;
+const TAGESWECHSEL_INTERVALL = 1000;
 
 
 /* =========================================================
@@ -296,6 +315,7 @@ function serverStandAktualisieren(stand) {
 }
 
 
+
 /* =========================================================
    07 – MATHEMATIK-MENÜ
    ========================================================= */
@@ -334,6 +354,9 @@ function matheMenuAktualisieren() {
   const neuerTag =
     serverStand.datum !== deutscherTrainingstag();
 
+  const tagesSperre =
+    Training.tagestrainingGesperrt();
+
 
   // -------------------------------------------------------
   // 07.2 – Tagestraining
@@ -358,26 +381,67 @@ function matheMenuAktualisieren() {
     document.getElementById("uebungsTaste");
 
 
-  // Eine normale Hintergrundaktualisierung
-  // sperrt die Schaltflächen nicht mehr.
+  // Tagestraining während der letzten Minute
+  // sowie bei einem noch nicht geladenen
+  // neuen Trainingstag sperren.
 
   tagesTaste.disabled =
+
     trainingStartet ||
-    (abgeschlossen && !neuerTag);
+
+    tagesSperre ||
+
+    neuerTag ||
+
+    abgeschlossen;
 
   uebungsTaste.disabled =
     trainingStartet;
 
   tagesTaste.classList.toggle(
+
     "erledigt",
-    abgeschlossen && !neuerTag
+
+    abgeschlossen &&
+    !neuerTag &&
+    !tagesSperre
+
   );
 
 
-  // Tageswechsel: alten Abschluss nicht
-  // als heutigen Abschluss anzeigen.
+  // Startsperre von 23:59 bis 00:00 Uhr
 
-  if (neuerTag) {
+  if (tagesSperre) {
+
+    textSetzen(
+      "tagesTasteText",
+      "🔒 Tagestraining beendet"
+    );
+
+    textSetzen(
+      "zieltext",
+      "Ab 00:00 Uhr verfügbar"
+    );
+
+    textSetzen(
+      "menuTagesHinweis",
+      "Dein neuer Trainingstag beginnt um Mitternacht."
+    );
+
+    textSetzen(
+      "tagesBelohnung",
+      "Eine neue Mission wartet auf dich!"
+    );
+
+    textSetzen(
+      "fachStatus",
+      "Neue Tagesmission ab 00:00 Uhr"
+    );
+
+
+  // Neuer Trainingstag wird geladen
+
+  } else if (neuerTag) {
 
     textSetzen(
       "menuTagesZahl",
@@ -389,7 +453,7 @@ function matheMenuAktualisieren() {
 
     textSetzen(
       "tagesTasteText",
-      "🎯 Tagestraining"
+      "⏳ Tagestraining wird geladen"
     );
 
     textSetzen(
@@ -411,6 +475,9 @@ function matheMenuAktualisieren() {
       "fachStatus",
       "Eine neue Tagesmission wartet!"
     );
+
+
+  // Tagesziel bereits erreicht
 
   } else if (abgeschlossen) {
 
@@ -439,6 +506,9 @@ function matheMenuAktualisieren() {
       "fachStatus",
       "Tagesmission geschafft! ✓"
     );
+
+
+  // Normales Tagestraining
 
   } else {
 
@@ -525,6 +595,7 @@ function matheMenuAktualisieren() {
   );
 
 }
+
 
 
 /* =========================================================
@@ -1133,6 +1204,7 @@ async function menuStandLaden(
 }
 
 
+
 /* =========================================================
    13 – TRAINING STARTEN
    ========================================================= */
@@ -1142,7 +1214,8 @@ async function training(modus) {
   if (
     !zugang ||
     Training.aktiv ||
-    trainingStartet
+    trainingStartet ||
+    document.hidden
   ) {
 
     return;
@@ -1153,6 +1226,28 @@ async function training(modus) {
     modus !== "tag" &&
     modus !== "frei"
   ) {
+
+    return;
+
+  }
+
+
+  // Tagestraining bereits vor einer
+  // möglichen Serveranfrage prüfen.
+
+  if (
+
+    modus === "tag" &&
+
+    Training.tagestrainingGesperrt()
+
+  ) {
+
+    matheMenuAktualisieren();
+
+    meldung(
+      "Dein neuer Trainingstag beginnt um 00:00 Uhr."
+    );
 
     return;
 
@@ -1171,9 +1266,6 @@ async function training(modus) {
     // 13.1 – Serverdaten prüfen
     // -----------------------------------------------------
 
-    // Eine laufende Hintergrundanfrage wird
-    // übernommen und nicht doppelt ausgeführt.
-
     if (
       laufendeServerAnfrage ||
       !serverDatenAktuell()
@@ -1188,7 +1280,8 @@ async function training(modus) {
     }
 
 
-    // Sicherheitsprüfung
+    // Bei einem Tageswechsel während
+    // der Serveranfrage erneut laden.
 
     if (
       !serverStand ||
@@ -1217,11 +1310,35 @@ async function training(modus) {
     }
 
 
+    // Kein Trainingsstart im Hintergrund.
+
+    if (document.hidden) {
+
+      return;
+
+    }
+
+
     // -----------------------------------------------------
     // 13.2 – Tagestraining prüfen
     // -----------------------------------------------------
 
     if (modus === "tag") {
+
+
+      // Startsperre nach der Serverabfrage
+      // erneut prüfen.
+
+      if (Training.tagestrainingGesperrt()) {
+
+        meldung(
+          "Dein neuer Trainingstag " +
+          "beginnt um 00:00 Uhr."
+        );
+
+        return;
+
+      }
 
       if (
         serverStand.tageszielAbgeschlossen
@@ -1329,6 +1446,7 @@ async function training(modus) {
   }
 
 }
+
 
 
 /* =========================================================
@@ -1451,6 +1569,7 @@ window.addEventListener(
 );
 
 
+
 /* =========================================================
    16 – TAGESWECHSEL
    ========================================================= */
@@ -1462,47 +1581,24 @@ window.addEventListener(
 
 function deutscherTrainingstag() {
 
-  const teile = new Intl.DateTimeFormat(
-
-    "de-DE",
-
-    {
-
-      timeZone: "Europe/Berlin",
-
-      year: "numeric",
-
-      month: "2-digit",
-
-      day: "2-digit"
-
-    }
-
-  ).formatToParts(new Date());
-
-  const datum = {};
-
-  teile.forEach(teil => {
-
-    datum[teil.type] = teil.value;
-
-  });
-
-  return (
-
-    datum.year + "-" +
-
-    datum.month + "-" +
-
-    datum.day
-
-  );
+  return Training.berlinZeitLesen().datum;
 
 }
 
 
 // ---------------------------------------------------------
-// 16.2 – Regelmäßige Prüfung im Menü
+// 16.2 – Zustände der Tageswechselprüfung
+// ---------------------------------------------------------
+
+let letzterMenueZeitstatus = "";
+
+let letzterAutomatischerAbruf = 0;
+
+const AUTOMATISCHER_ABRUF_ABSTAND = 30000;
+
+
+// ---------------------------------------------------------
+// 16.3 – Regelmäßige Prüfung im Menü
 // ---------------------------------------------------------
 
 setInterval(
@@ -1510,13 +1606,17 @@ setInterval(
   () => {
 
     if (
+
       document.hidden ||
+
       !zugang ||
+
       !serverStand ||
+
       Training.aktiv ||
-      trainingStartet ||
-      menuAktualisiert ||
+
       !imMenue()
+
     ) {
 
       return;
@@ -1525,36 +1625,102 @@ setInterval(
 
     try {
 
+      const datum =
+        deutscherTrainingstag();
+
+      const tagesSperre =
+        Training.tagestrainingGesperrt();
+
       const neuerTag =
-
-        deutscherTrainingstag() !==
-
-        serverStand.datum;
+        datum !== serverStand.datum;
 
 
-      // Tageswechsel immer aktualisieren.
+      // Menü nur bei einer Änderung
+      // des Zeitstatus aktualisieren.
 
-      if (neuerTag) {
+      const zeitstatus =
 
-        serverDatenGueltig = false;
+        datum + "|" +
+
+        tagesSperre + "|" +
+
+        neuerTag;
+
+      const statusGeaendert =
+
+        zeitstatus !==
+        letzterMenueZeitstatus;
+
+      if (statusGeaendert) {
+
+        letzterMenueZeitstatus =
+          zeitstatus;
 
         matheMenuAktualisieren();
 
-        menuStandLaden(true);
+      }
+
+
+      // Laufende Anfragen nicht stören.
+
+      if (
+
+        trainingStartet ||
+
+        menuAktualisiert ||
+
+        verbindet ||
+
+        laufendeServerAnfrage
+
+      ) {
 
         return;
 
       }
 
 
-      // Abgelaufene Einstellungen im
-      // Hintergrund aktualisieren.
+      // Bei einem neuen Trainingstag
+      // vorhandene Serverdaten invalidieren.
 
-      if (!serverDatenAktuell()) {
+      if (neuerTag) {
 
-        menuStandLaden();
+        serverDatenGueltig = false;
 
       }
+
+
+      // Keine Serveranfrage erforderlich,
+      // solange die Daten aktuell sind.
+
+      if (serverDatenAktuell()) {
+
+        return;
+
+      }
+
+
+      // Fehlgeschlagene automatische
+      // Anfragen nicht jede Sekunde wiederholen.
+
+      const jetzt = Date.now();
+
+      if (
+
+        !(neuerTag && statusGeaendert) &&
+
+        jetzt - letzterAutomatischerAbruf <
+          AUTOMATISCHER_ABRUF_ABSTAND
+
+      ) {
+
+        return;
+
+      }
+
+      letzterAutomatischerAbruf = jetzt;
+
+      menuStandLaden(neuerTag);
 
     } catch (fehler) {
 
@@ -1573,6 +1739,7 @@ setInterval(
   TAGESWECHSEL_INTERVALL
 
 );
+
 
 
 /* =========================================================
