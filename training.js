@@ -961,8 +961,6 @@ const Training = {
 
     this.fortsetzen();
 
-    this.zeitstandBestaetigen();
-
   },
 
 
@@ -1383,19 +1381,25 @@ const Training = {
   hauptTaste() {
 
     if (
+
       !this.beendenAngefordert &&
+
       this.tagesgrenzePruefen()
-    ) {
-      return;
-    }
-     
+
+    ) return;
+
     if (
 
       !this.aktiv ||
 
-      this.pausiert
+      this.pausiert ||
+
+      document.hidden
 
     ) return;
+
+    // Erneute Speicherung auch während
+    // des Trainingsabschlusses ermöglichen.
 
     if (this.speicherBlockiert) {
 
@@ -1405,7 +1409,15 @@ const Training = {
 
     }
 
-    if (this.beendenAngefordert) return;
+    if (
+
+      this.beendenAngefordert ||
+
+      this.speicherWartezeit ||
+
+      this.ausstehendeAntwort
+
+    ) return;
 
     if (this.loesungSichtbar) {
 
@@ -1543,9 +1555,6 @@ const Training = {
     this.aufgabenStart = this.zeit();
 
     this.aufgabenZeitBestaetigt = 0;
-
-    this.zeitBestaetigt =
-      this.aufgabenStart;
 
     document.getElementById("rechenaufgabe")
       .textContent = this.aufgabe.aufgabe + " = ?";
@@ -1933,15 +1942,51 @@ const Training = {
       return;
     }
 
+    const feld =
+      document.getElementById("speicherStatus");
+
+    if (!feld) return;
+
     const status = Speicherung.status();
 
     let text = "";
+    let farbe = "";
 
     if (status.blockiert) {
 
       text = "Speicherung angehalten";
 
-    } else if (status.offen > 0) {
+      farbe = "#ef4444";
+
+    } else if (status.fehlerInFolge > 0) {
+
+      text = "Verbindung wird geprüft ...";
+
+      farbe = "#f59e0b";
+
+    } else if (this.ausstehendeAntwort) {
+
+      text =
+
+        "Speicherung: " +
+
+        status.offen +
+
+        " / " +
+
+        status.maximum +
+
+        " + 1 wartend";
+
+      farbe = "#f59e0b";
+
+    } else if (
+
+      status.offen > 0 ||
+
+      status.speichert
+
+    ) {
 
       text =
 
@@ -1953,80 +1998,25 @@ const Training = {
 
         status.maximum;
 
-      if (status.fehlerInFolge > 0) {
-
-        text += " – Verbindung wird geprüft";
-
-      }
+      farbe = "#94a3b8";
 
     } else {
 
       text = "Alles gespeichert ✓";
 
+      farbe = "#22c55e";
+
     }
 
-    // Optionales neues HTML-Element.
-    // Wird später ergänzt.
+    feld.hidden = false;
+
+    feld.style.color = farbe;
 
     this.textSetzen(
 
       "speicherStatus",
 
       text
-
-    );
-
-  },
-
-  speicherFehlerBehandeln(fehler, status) {
-
-    this.speicherFehler = fehler;
-
-    if (!this.aktiv) return;
-
-    if (status.blockiert) {
-
-      this.speicherBlockiert = true;
-
-      this.lernzeitAnhalten();
-
-      this.feedbackSetzen(
-
-        "Speicherung angehalten. " +
-        "Bitte einen Erwachsenen holen.",
-
-        "#b91c1c"
-
-      );
-
-    } else if (
-
-      this.beendenAngefordert ||
-
-      status.voll
-
-    ) {
-
-      this.feedbackSetzen(
-
-        "Keine Verbindung. " +
-        "Wir versuchen es automatisch erneut.",
-
-        "#d97706"
-
-      );
-
-    }
-
-    this.speicherAnzeigeAktualisieren();
-
-    this.tasteAktualisieren();
-
-    console.error(
-
-      "[Training] Speicherfehler:",
-
-      fehler
 
     );
 
