@@ -17,7 +17,11 @@
      07 – Bestätigungsdialog
      08 – Abschlussseite
      09 – Programmmodule
-
+          09.1 – Mathematische Aufgaben
+          09.2 – Zeiterfassung
+          09.3 – Antwortspeicherung
+          09.4 – Trainingssteuerung
+          09.5 – Zentrale Programmsteuerung
      ====================================================== -->
 
 
@@ -668,7 +672,7 @@
       </div>
 
 
-      <!-- 05.7 – Haupttaste -->
+      <!-- 05.7 – Haupttaste und Speicherstatus -->
 
       <button id="pruefen"
               class="gruen"
@@ -678,7 +682,15 @@
 
       </button>
 
-    </div>
+
+      <!-- Status der Hintergrundspeicherung -->
+
+      <div id="speicherStatus"
+           class="speicherStatus"
+           role="status"
+           aria-live="polite"
+           hidden>
+      </div>
 
 
     <!-- 05.8 – Training beenden -->
@@ -771,10 +783,11 @@
 
       </p>
 
-      <p>
+     <p>
 
-        Dein gespeicherter Fortschritt
-        und dein Gold bleiben erhalten.
+        Deine Antworten werden noch gespeichert.
+        Dein Fortschritt und dein Gold
+        bleiben nach erfolgreicher Speicherung erhalten.
 
       </p>
 
@@ -963,22 +976,22 @@
 
 <!-- 09.2 – Zeiterfassung -->
 
-<script src="zeitmessung.js?v=1.5.1.2"></script>
+<script src="zeitmessung.js?v=1.5.1.3"></script>
 
 
-<!-- 09.3 – Trainingssteuerung -->
+<!-- 09.3 – Antwortspeicherung -->
 
-<script src="training.js?v=1.5.1.2"></script>
-
-
-<!-- 09.4 – Zentrale Programmsteuerung -->
-
-<script src="lerntrainer.js?v=1.5.1"></script>
+<script src="speicherung.js?v=1.5.1"></script>
 
 
-</body>
+<!-- 09.4 – Trainingssteuerung -->
 
-</html>
+<script src="training.js?v=1.5.1.3"></script>
+
+
+<!-- 09.5 – Zentrale Programmsteuerung -->
+
+<script src="lerntrainer.js?v=1.5.1.2"></script>
 
 <!-- ======================================================
      ENDE – LERNTRAINER VERSION 1.5.1
