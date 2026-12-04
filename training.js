@@ -2273,7 +2273,8 @@ const Training = {
   // -------------------------------------------------------
   // 15.3 – Speicherung abgeschlossen
   // -------------------------------------------------------  
-speicherungAbgeschlossen() {
+
+  speicherungAbgeschlossen() {
 
     if (!this.aktiv) return;
 
@@ -2284,6 +2285,7 @@ speicherungAbgeschlossen() {
     this.speicherFehler = "";
 
     this.speicherBlockiert = false;
+
 
     // Eine separat wartende Antwort muss
     // zuerst übernommen werden.
@@ -2300,10 +2302,11 @@ speicherungAbgeschlossen() {
 
     }
 
-    const wartezeitBeendet =
-      this.speicherWartezeit;
 
     this.speicherWartezeit = false;
+
+
+    // Angefordertes Trainingsende abschließen.
 
     if (this.beendenAngefordert) {
 
@@ -2313,9 +2316,17 @@ speicherungAbgeschlossen() {
 
     }
 
+
+    // Tagesgrenze beachten.
+
     if (this.tagesgrenzePruefen()) {
+
       return;
+
     }
+
+
+    // Erreichtes Tagesziel abschließen.
 
     if (this.tageszielLokalErreicht()) {
 
@@ -2324,6 +2335,9 @@ speicherungAbgeschlossen() {
       return;
 
     }
+
+
+    // Ausstehenden Aufgabenwechsel durchführen.
 
     if (
 
@@ -2339,11 +2353,41 @@ speicherungAbgeschlossen() {
 
       this.aufgabeAbschliessen();
 
-    } else if (wartezeitBeendet) {
+    }
+
+
+    // Angehaltene Lernzeit nach erfolgreicher
+    // Speicherung wieder aufnehmen.
+    //
+    // Manuelle und automatische Pausen
+    // bleiben weiterhin bestehen.
+
+    if (
+
+      this.aktiv &&
+
+      this.zeitStart === null &&
+
+      !this.pausiert &&
+
+      !this.automatischPausiert &&
+
+      !this.speicherBlockiert &&
+
+      !this.speicherWartezeit &&
+
+      !this.beendenAngefordert &&
+
+      !this.ausstehendeAntwort &&
+
+      !document.hidden
+
+    ) {
 
       this.lernzeitFortsetzen();
 
     }
+
 
     this.speicherAnzeigeAktualisieren();
 
@@ -2352,6 +2396,7 @@ speicherungAbgeschlossen() {
     this.anzeigen();
 
   },
+
 
 
   /* =======================================================
