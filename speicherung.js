@@ -61,11 +61,13 @@ const Speicherung = {
   beiFehler: null,
   beiAblehnung: null,
   beiLeer: null,
+  beiAblauf: null,
 
-  // Performance
+  // Performance und Speicherung
 
   antwortenAufgenommen: 0,
   antwortenBestaetigt: 0,
+  antwortenAbgelaufen: 0,
 
   paketeGesendet: 0,
   paketeBestaetigt: 0,
@@ -84,6 +86,10 @@ const Speicherung = {
   /* =======================================================
      02 – SPEICHERWARTESCHLANGE STARTEN
      ======================================================= */
+
+  // -------------------------------------------------------
+  // 02.1 – Neue Sitzung vorbereiten
+  // -------------------------------------------------------
 
   starten(api, schluessel, optionen = {}) {
 
@@ -119,6 +125,11 @@ const Speicherung = {
       optionen.maxOffen ?? 5
     );
 
+
+    // -----------------------------------------------------
+    // 02.2 – Rückmeldungen registrieren
+    // -----------------------------------------------------
+
     this.beiBestaetigung =
       optionen.beiBestaetigung || null;
 
@@ -134,8 +145,17 @@ const Speicherung = {
     this.beiLeer =
       optionen.beiLeer || null;
 
+    this.beiAblauf =
+      optionen.beiAblauf || null;
+
+
+    // -----------------------------------------------------
+    // 02.3 – Statistik zurücksetzen
+    // -----------------------------------------------------
+
     this.antwortenAufgenommen = 0;
     this.antwortenBestaetigt = 0;
+    this.antwortenAbgelaufen = 0;
 
     this.paketeGesendet = 0;
     this.paketeBestaetigt = 0;
@@ -159,6 +179,11 @@ const Speicherung = {
 
   },
 
+
+  // -------------------------------------------------------
+  // 02.4 – Warteschlangenlimit einstellen
+  // -------------------------------------------------------
+
   limitSetzen(wert) {
 
     const zahl = Number(wert);
@@ -179,6 +204,10 @@ const Speicherung = {
      03 – WARTESCHLANGENVERWALTUNG
      ======================================================= */
 
+  // -------------------------------------------------------
+  // 03.1 – Eindeutige Antwort-ID
+  // -------------------------------------------------------
+
   antwortId(daten) {
 
     return (
@@ -190,6 +219,11 @@ const Speicherung = {
     );
 
   },
+
+
+  // -------------------------------------------------------
+  // 03.2 – Zustand der Warteschlange
+  // -------------------------------------------------------
 
   offeneAntworten() {
 
@@ -225,6 +259,11 @@ const Speicherung = {
 
   },
 
+
+  // -------------------------------------------------------
+  // 03.3 – Noch nicht bestätigte richtige Antworten
+  // -------------------------------------------------------
+
   offeneRichtigeAntworten(modus = null) {
 
     return this.warteschlange.filter(
@@ -240,6 +279,11 @@ const Speicherung = {
     ).length;
 
   },
+
+
+  // -------------------------------------------------------
+  // 03.4 – Rückmeldungen ausführen
+  // -------------------------------------------------------
 
   callbackAusfuehren(callback, ...argumente) {
 
@@ -278,6 +322,10 @@ const Speicherung = {
 
   hinzufuegen(daten, lokalRichtig) {
 
+    // -----------------------------------------------------
+    // 04.1 – Antwortdaten überprüfen
+    // -----------------------------------------------------
+
     if (
       !daten ||
       !daten.trainingsId ||
@@ -294,7 +342,10 @@ const Speicherung = {
 
     const id = this.antwortId(daten);
 
-    // Doppelte lokale Aufnahme verhindern.
+
+    // -----------------------------------------------------
+    // 04.2 – Doppelte Aufnahme verhindern
+    // -----------------------------------------------------
 
     if (
       this.warteschlange.some(
@@ -310,9 +361,10 @@ const Speicherung = {
       return false;
     }
 
-    // Unabhängige Kopie erstellen.
-    // Die aktuelle Aufgabe darf sich ändern,
-    // ohne gespeicherte Antworten zu verändern.
+
+    // -----------------------------------------------------
+    // 04.3 – Unabhängige Antwortkopie speichern
+    // -----------------------------------------------------
 
     const kopie = JSON.parse(
       JSON.stringify(daten)
@@ -341,6 +393,11 @@ const Speicherung = {
     );
 
     this.statusMelden();
+
+
+    // -----------------------------------------------------
+    // 04.4 – Übertragung starten
+    // -----------------------------------------------------
 
     // Erste Antwort sofort übertragen.
     // Weitere Antworten werden gesammelt,
@@ -401,6 +458,12 @@ const Speicherung = {
      06 – AUTOMATISCHE WIEDERHOLUNG
      ======================================================= */
 
+  // -------------------------------------------------------
+  // 06.1 – Wiederholung mit steigender Wartezeit
+  //
+  // 2, 4, 8, 16 und maximal 30 Sekunden
+  // -------------------------------------------------------
+
   wiederholungPlanen() {
 
     if (
@@ -457,10 +520,21 @@ const Speicherung = {
 
   },
 
+
+  // -------------------------------------------------------
+  // 06.2 – Sofortige Wiederholung
+  // -------------------------------------------------------
+
   erneutVersuchen() {
 
-    if (!this.aktiv || this.speichert) {
+    if (
+      !this.aktiv ||
+      this.speichert ||
+      this.warteschlange.length === 0
+    ) {
+
       return;
+
     }
 
     clearTimeout(this.wiederholungsTimer);
@@ -480,6 +554,10 @@ const Speicherung = {
 
   async speichern() {
 
+    // -----------------------------------------------------
+    // 07.1 – Parallele Antwortanfragen verhindern
+    // -----------------------------------------------------
+
     if (
 
       !this.aktiv ||
@@ -493,6 +571,7 @@ const Speicherung = {
       this.warteschlange.length === 0
 
     ) return;
+
 
     // Bei einer fehlgeschlagenen Übertragung
     // exakt dasselbe Paket erneut verwenden.
@@ -528,6 +607,10 @@ const Speicherung = {
 
     try {
 
+      // ---------------------------------------------------
+      // 07.2 – Serveranfrage vorbereiten
+      // ---------------------------------------------------
+
       const body = new URLSearchParams();
 
       body.set(
@@ -553,6 +636,11 @@ const Speicherung = {
         })
 
       );
+
+
+      // ---------------------------------------------------
+      // 07.3 – Paket übertragen
+      // ---------------------------------------------------
 
       const antwort = await fetch(
 
@@ -586,10 +674,43 @@ const Speicherung = {
 
       ergebnis = await antwort.json();
 
+      if (!ergebnis || !ergebnis.status) {
 
-      /* ---------------------------------------------------
-         07.1 – Abgelehntes Paket
-         --------------------------------------------------- */
+        throw new Error(
+          "Ungültige Serverantwort."
+        );
+
+      }
+
+
+      // ---------------------------------------------------
+      // 07.4 – Vorübergehende Serverfehler
+      // ---------------------------------------------------
+
+      if (
+
+        ergebnis.status === "FEHLER" ||
+
+        ergebnis.status === "SERVER_BESCHAEFTIGT" ||
+
+        ergebnis.status === "WIEDERHOLEN"
+
+      ) {
+
+        throw new Error(
+
+          ergebnis.meldung ||
+
+          "Vorübergehender Serverfehler."
+
+        );
+
+      }
+
+
+      // ---------------------------------------------------
+      // 07.5 – Dauerhaft abgelehntes Paket
+      // ---------------------------------------------------
 
       if (
 
@@ -599,7 +720,7 @@ const Speicherung = {
 
         ergebnis.status === "VERWEIGERT" ||
 
-        ergebnis.status === "FEHLER"
+        ergebnis.status === "UNGUELTIG"
 
       ) {
 
@@ -630,9 +751,9 @@ const Speicherung = {
       }
 
 
-      /* ---------------------------------------------------
-         07.2 – Bestätigung überprüfen
-         --------------------------------------------------- */
+      // ---------------------------------------------------
+      // 07.6 – Serverbestätigung überprüfen
+      // ---------------------------------------------------
 
       this.bestaetigungPruefen(
         paket,
@@ -651,6 +772,10 @@ const Speicherung = {
       this.fehlerBehandeln(fehler);
 
     } finally {
+
+      // ---------------------------------------------------
+      // 07.7 – Anfrage abschließen
+      // ---------------------------------------------------
 
       clearTimeout(timeout);
 
@@ -678,16 +803,18 @@ const Speicherung = {
 
       );
 
+
+      // ---------------------------------------------------
+      // 07.8 – Nächstes Paket oder Wiederholung
+      // ---------------------------------------------------
+
       if (erfolgreich) {
 
         if (this.warteschlange.length > 0) {
 
-          // Nächstes Paket ohne künstliche
-          // Wartezeit übertragen.
-
           this.speichern();
 
-        } else {
+        } else if (this.istLeer()) {
 
           this.callbackAusfuehren(
             this.beiLeer,
@@ -712,6 +839,10 @@ const Speicherung = {
      ======================================================= */
 
   bestaetigungPruefen(paket, ergebnis) {
+
+    // -----------------------------------------------------
+    // 08.1 – Vollständigkeit des Pakets
+    // -----------------------------------------------------
 
     if (
 
@@ -741,17 +872,67 @@ const Speicherung = {
       const server =
         ergebnis.ergebnisse[i];
 
+
+      // ---------------------------------------------------
+      // 08.2 – Eindeutige Zuordnung überprüfen
+      // ---------------------------------------------------
+
       if (
 
         !server ||
-
-        server.status !== "OK" ||
 
         server.aufgabenId !==
           lokal.daten.aufgabenId ||
 
         server.versuch !==
-          lokal.daten.versuch ||
+          lokal.daten.versuch
+
+      ) {
+
+        throw new Error(
+          "Antwortbestätigung nicht zuordenbar."
+        );
+
+      }
+
+
+      // ---------------------------------------------------
+      // 08.3 – Abgelaufene Tagestrainingsantwort
+      // ---------------------------------------------------
+
+      if (server.status === "ABGELAUFEN") {
+
+        if (
+
+          lokal.daten.modus !== "tag" ||
+
+          server.goldNeu !== 0
+
+        ) {
+
+          this.blockiert = true;
+
+          throw new Error(
+            "Ungültige Ablaufbestätigung."
+          );
+
+        }
+
+        // Diese Antwort wurde nicht gespeichert.
+        // Keine Prüfung von richtig oder Hilfe nötig.
+
+        continue;
+
+      }
+
+
+      // ---------------------------------------------------
+      // 08.4 – Reguläre Antwortbestätigung
+      // ---------------------------------------------------
+
+      if (
+
+        server.status !== "OK" ||
 
         typeof server.richtig !== "boolean" ||
 
@@ -771,8 +952,10 @@ const Speicherung = {
 
       }
 
-      // Lokale und serverseitige Prüfung
-      // müssen übereinstimmen.
+
+      // ---------------------------------------------------
+      // 08.5 – Lokale und serverseitige Prüfung
+      // ---------------------------------------------------
 
       if (server.richtig !== lokal.richtig) {
 
@@ -812,9 +995,9 @@ const Speicherung = {
 
   paketBestaetigen(paket, ergebnis) {
 
-    // Zunächst sicherstellen, dass alle
-    // bestätigten Antworten noch am Anfang
-    // der Warteschlange stehen.
+    // -----------------------------------------------------
+    // 09.1 – Warteschlangenreihenfolge überprüfen
+    // -----------------------------------------------------
 
     for (let i = 0; i < paket.length; i++) {
 
@@ -837,7 +1020,12 @@ const Speicherung = {
 
     }
 
-    const bestaetigungen = paket.map(
+
+    // -----------------------------------------------------
+    // 09.2 – Bestätigte und abgelaufene Antworten trennen
+    // -----------------------------------------------------
+
+    const rueckmeldungen = paket.map(
 
       (eintrag, i) => ({
 
@@ -851,8 +1039,29 @@ const Speicherung = {
 
     );
 
-    // Ausschließlich bestätigte Antworten
-    // aus der Warteschlange entfernen.
+    const bestaetigungen =
+      rueckmeldungen.filter(
+
+        eintrag =>
+          eintrag.ergebnis.status === "OK"
+
+      );
+
+    const abgelaufen =
+      rueckmeldungen.filter(
+
+        eintrag =>
+          eintrag.ergebnis.status === "ABGELAUFEN"
+
+      );
+
+
+    // -----------------------------------------------------
+    // 09.3 – Abgearbeitetes Paket entfernen
+    // -----------------------------------------------------
+
+    // Ausschließlich Antworten entfernen,
+    // deren Serverstatus eindeutig geklärt ist.
 
     this.warteschlange.splice(
       0,
@@ -860,7 +1069,10 @@ const Speicherung = {
     );
 
     this.antwortenBestaetigt +=
-      paket.length;
+      bestaetigungen.length;
+
+    this.antwortenAbgelaufen +=
+      abgelaufen.length;
 
     this.paketeBestaetigt++;
 
@@ -869,9 +1081,14 @@ const Speicherung = {
       bestaetigungen.filter(
 
         eintrag =>
-          eintrag.ergebnis.doppelt
+          eintrag.ergebnis.doppelt === true
 
       ).length;
+
+
+    // -----------------------------------------------------
+    // 09.4 – Speicherzustand aktualisieren
+    // -----------------------------------------------------
 
     this.aktuellesPaket = null;
 
@@ -879,11 +1096,54 @@ const Speicherung = {
 
     this.letzterFehler = "";
 
-    this.letzteSpeicherung =
-      new Date().toISOString();
+    this.blockiert = false;
 
-    // Gold und Serverstand werden vom
-    // Trainingsmodul übernommen.
+    if (bestaetigungen.length > 0) {
+
+      this.letzteSpeicherung =
+        new Date().toISOString();
+
+    }
+
+
+    // -----------------------------------------------------
+    // 09.5 – Abgelaufene Antworten melden
+    // -----------------------------------------------------
+
+    if (abgelaufen.length > 0) {
+
+      console.log(
+
+        "[Speicherung]",
+
+        abgelaufen.length,
+
+        "Antworten wegen Tageswechsel verfallen."
+
+      );
+
+      this.callbackAusfuehren(
+
+        this.beiAblauf,
+
+        abgelaufen,
+
+        ergebnis.stand
+
+      );
+
+    }
+
+
+    // -----------------------------------------------------
+    // 09.6 – Bestätigte Antworten und Serverstand melden
+    // -----------------------------------------------------
+
+    // Der Serverstand wird auch dann übernommen,
+    // wenn alle Antworten des Pakets verfallen sind.
+    //
+    // Abgelaufene Antworten gelangen nicht in die
+    // reguläre Goldbestätigung.
 
     this.callbackAusfuehren(
 
@@ -922,8 +1182,11 @@ const Speicherung = {
 
     );
 
+    // Bei Übertragungsfehlern:
+    //
     // Keine Antwort löschen.
     // Keine Goldbuchung lokal vornehmen.
+    // Dasselbe Paket erneut übertragen.
 
     this.callbackAusfuehren(
 
@@ -969,6 +1232,10 @@ const Speicherung = {
      12 – STATUS UND PERFORMANCE
      ======================================================= */
 
+  // -------------------------------------------------------
+  // 12.1 – Aktueller Speicherstatus
+  // -------------------------------------------------------
+
   status() {
 
     return {
@@ -995,6 +1262,9 @@ const Speicherung = {
 
         : 0,
 
+      antwortenAbgelaufen:
+        this.antwortenAbgelaufen,
+
       fehlerInFolge: this.fehlerInFolge,
 
       letzterFehler: this.letzterFehler,
@@ -1006,7 +1276,18 @@ const Speicherung = {
 
   },
 
+
+  // -------------------------------------------------------
+  // 12.2 – Performance-Statistik
+  // -------------------------------------------------------
+
   performanceStatistik() {
+
+    const abgearbeitet =
+
+      this.antwortenBestaetigt +
+
+      this.antwortenAbgelaufen;
 
     return {
 
@@ -1017,6 +1298,12 @@ const Speicherung = {
 
       antwortenBestaetigt:
         this.antwortenBestaetigt,
+
+      antwortenAbgelaufen:
+        this.antwortenAbgelaufen,
+
+      antwortenAbgearbeitet:
+        abgearbeitet,
 
       paketeGesendet:
         this.paketeGesendet,
@@ -1036,7 +1323,7 @@ const Speicherung = {
 
           ? Math.round(
 
-              this.antwortenBestaetigt /
+              abgearbeitet /
 
               this.paketeBestaetigt * 100
 
@@ -1084,8 +1371,9 @@ const Speicherung = {
    13 – BROWSEREREIGNISSE
    ========================================================= */
 
-// Nach Wiederherstellung der Verbindung
-// offene Antworten erneut übertragen.
+// ---------------------------------------------------------
+// 13.1 – Internetverbindung wiederhergestellt
+// ---------------------------------------------------------
 
 window.addEventListener("online", () => {
 
@@ -1106,8 +1394,9 @@ window.addEventListener("online", () => {
 });
 
 
-// Bei Rückkehr in den Lerntrainer
-// offene Übertragungen fortsetzen.
+// ---------------------------------------------------------
+// 13.2 – Rückkehr in den Lerntrainer
+// ---------------------------------------------------------
 
 document.addEventListener(
 
@@ -1136,8 +1425,9 @@ document.addEventListener(
 );
 
 
-// Warnung beim Verlassen der Seite,
-// sofern der Browser diese unterstützt.
+// ---------------------------------------------------------
+// 13.3 – Warnung beim Verlassen der Seite
+// ---------------------------------------------------------
 
 window.addEventListener(
 
@@ -1158,6 +1448,10 @@ window.addEventListener(
 );
 
 
+// ---------------------------------------------------------
+// 13.4 – Moduldiagnose
+// ---------------------------------------------------------
+
 console.log(
   "Speicherung – Version 1.5.1 geladen."
 );
@@ -1166,4 +1460,3 @@ console.log(
 /* =========================================================
    ENDE – SPEICHERWARTESCHLANGE VERSION 1.5.1
    ========================================================= */
-
