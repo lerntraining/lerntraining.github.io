@@ -1,12 +1,41 @@
 
-/* =========================================
-   LERNTRAINER – ZEITERFASSUNG 1.5
-   Vorläufige und bestätigte Nutzungszeit
-   ========================================= */
+/* =========================================================
+   LERNTRAINER – ZEITERFASSUNG
+   VERSION 1.5.1
+
+   INHALTSVERZEICHNIS
+
+   01 – Variablen und Programmzustände
+   02 – Initialisierung
+   03 – Einstellungen
+   04 – Hilfsfunktionen
+   05 – Zeiterfassung
+   06 – Zeitaufteilung und Tageswechsel
+   07 – Vorläufige Zeitblöcke
+   08 – Speicherwarteschlange
+   09 – Zeit bestätigen und verwerfen
+   10 – Inaktivität
+   11 – Benutzerinteraktionen
+   12 – Bereichswechsel
+   13 – Pause und Fortsetzen
+   14 – Serverkoordination
+   15 – Serverparameter
+   16 – Regelmäßige Speicherung
+   17 – Speicherung beim Verlassen
+   18 – Browserereignisse
+   19 – Diagnose
+
+   ========================================================= */
 
 "use strict";
 
 const Zeitmessung = {
+
+  /* =======================================================
+     01 – VARIABLEN UND PROGRAMMZUSTÄNDE
+     ======================================================= */
+
+  version: "1.5.1",
 
   aktiv: false,
 
@@ -21,33 +50,77 @@ const Zeitmessung = {
   kategorie: "",
   modus: "",
 
+  // Zeitvorgaben
+
   inaktivNach: 300000,
   speicherIntervall: 30000,
+  wiederholungsIntervall: 5000,
 
   letzterZeitpunkt: 0,
   letzteInteraktion: 0,
 
+  // Programmzustände
+
   sichtbar: true,
   angehalten: false,
   inaktiv: false,
+  speichert: false,
+
+  // Timer
 
   timer: null,
   speicherTimer: null,
+  wiederholungsTimer: null,
 
-  speichert: false,
+  // Zeitblöcke
 
   zeitbloecke: new Map(),
   warteschlange: new Map(),
 
+  // Bereits zur Übertragung vorgemerkte IDs.
+  // Auch bei unklarer Serverantwort beibehalten.
+
+  versendeteBloecke: new Set(),
+
+  // Serverkoordination
+
+  antwortSpeicherungAktiv: false,
+
+  speicherungVerschoben: false,
+
+  // Diagnose
+
   letzteSpeicherung: null,
   letzterFehler: "",
 
+  anfragenGesamt: 0,
+  anfragenErfolgreich: 0,
+  anfragenFehlgeschlagen: 0,
+  anfragenVerschoben: 0,
+
+  bloeckeUebertragen: 0,
+  bloeckeLokalVerworfen: 0,
+
+  letzteAnfrageDauer: 0,
+
   beiInaktivitaet: null,
 
+  // Datumsformatierer einmalig erstellen.
 
-  /* =====================================
-     INITIALISIERUNG
-     ===================================== */
+  datumFormatierer: new Intl.DateTimeFormat(
+    "de-DE",
+    {
+      timeZone: "Europe/Berlin",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
+    }
+  ),
+
+
+  /* =======================================================
+     02 – INITIALISIERUNG
+     ======================================================= */
 
   starten(api, schluessel, optionen = {}) {
 
@@ -69,8 +142,10 @@ const Zeitmessung = {
         ? optionen.beiInaktivitaet
         : null;
 
-    this.letzterZeitpunkt = Date.now();
-    this.letzteInteraktion = Date.now();
+    const jetzt = Date.now();
+
+    this.letzterZeitpunkt = jetzt;
+    this.letzteInteraktion = jetzt;
 
     this.sichtbar = !document.hidden;
     this.aktiv = true;
@@ -88,22 +163,26 @@ const Zeitmessung = {
     );
 
     console.log(
-      "Zeiterfassung 1.5 gestartet."
+      "Zeiterfassung " +
+      this.version +
+      " gestartet."
     );
 
   },
 
 
-  /* =====================================
-     EINSTELLUNGEN
-     ===================================== */
+  /* =======================================================
+     03 – EINSTELLUNGEN
+     ======================================================= */
 
   inaktivitaetsgrenzeSetzen(minuten) {
 
     const wert = Number(minuten);
 
     const grenze = Number.isFinite(wert)
+
       ? Math.max(1, Math.min(15, wert))
+
       : 5;
 
     this.inaktivNach =
@@ -112,9 +191,14 @@ const Zeitmessung = {
   },
 
 
-  /* =====================================
-     EINDEUTIGE IDs
-     ===================================== */
+  /* =======================================================
+     04 – HILFSFUNKTIONEN
+     ======================================================= */
+
+
+  // -------------------------------------------------------
+  // 04.1 – Eindeutige IDs
+  // -------------------------------------------------------
 
   idErstellen() {
 
@@ -136,23 +220,16 @@ const Zeitmessung = {
   },
 
 
-  /* =====================================
-     DATUM
-     ===================================== */
+  // -------------------------------------------------------
+  // 04.2 – Deutsches Datum
+  // -------------------------------------------------------
 
   datumText(zeitpunkt) {
 
-    const teile = new Intl.DateTimeFormat(
-      "de-DE",
-      {
-        timeZone: "Europe/Berlin",
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit"
-      }
-    ).formatToParts(
-      new Date(zeitpunkt)
-    );
+    const teile =
+      this.datumFormatierer.formatToParts(
+        new Date(zeitpunkt)
+      );
 
     const wert = typ =>
       teile.find(
@@ -168,9 +245,20 @@ const Zeitmessung = {
   },
 
 
-  /* =====================================
-     ZEIT ERFASSEN
-     ===================================== */
+  // -------------------------------------------------------
+  // 04.3 – Trainingsmodul verfügbar
+  // -------------------------------------------------------
+
+  trainingsmodulVerfuegbar() {
+
+    return typeof Training !== "undefined";
+
+  },
+
+
+  /* =======================================================
+     05 – ZEITERFASSUNG
+     ======================================================= */
 
   erfassen() {
 
@@ -224,9 +312,9 @@ const Zeitmessung = {
   },
 
 
-  /* =====================================
-     TAGESWECHSEL
-     ===================================== */
+  /* =======================================================
+     06 – ZEITAUFTEILUNG UND TAGESWECHSEL
+     ======================================================= */
 
   zeitAufteilen(start, ende) {
 
@@ -246,6 +334,9 @@ const Zeitmessung = {
       return;
 
     }
+
+
+    // Exakten Tageswechsel ermitteln.
 
     let links = start;
     let rechts = ende;
@@ -283,9 +374,9 @@ const Zeitmessung = {
   },
 
 
-  /* =====================================
-     VORLÄUFIGE ZEITBLÖCKE
-     ===================================== */
+  /* =======================================================
+     07 – VORLÄUFIGE ZEITBLÖCKE
+     ======================================================= */
 
   zeitHinzufuegen(datum, millisekunden) {
 
@@ -346,9 +437,14 @@ const Zeitmessung = {
   },
 
 
-  /* =====================================
-     SPEICHERWARTESCHLANGE
-     ===================================== */
+  /* =======================================================
+     08 – SPEICHERWARTESCHLANGE
+     ======================================================= */
+
+
+  // -------------------------------------------------------
+  // 08.1 – Zeitblock vormerken
+  // -------------------------------------------------------
 
   blockVormerken(block) {
 
@@ -359,7 +455,9 @@ const Zeitmessung = {
     ) / 10;
 
     this.warteschlange.set(
+
       block.zeitblockId,
+
       {
 
         datum: block.datum,
@@ -385,14 +483,96 @@ const Zeitmessung = {
         revision: block.revision
 
       }
+
     );
 
   },
 
 
-  /* =====================================
-     ZEIT BESTÄTIGEN
-     ===================================== */
+  // -------------------------------------------------------
+  // 08.2 – Speicherpaket erstellen
+  // -------------------------------------------------------
+
+  speicherpaketErstellen() {
+
+    return [...this.warteschlange.values()]
+
+      .slice(0, 100);
+
+  },
+
+
+  // -------------------------------------------------------
+  // 08.3 – Übertragung vormerken
+  // -------------------------------------------------------
+
+  uebertragungVormerken(bloecke) {
+
+    for (const block of bloecke) {
+
+      this.versendeteBloecke.add(
+        block.zeitblockId
+      );
+
+    }
+
+  },
+
+
+  // -------------------------------------------------------
+  // 08.4 – Bestätigte Übertragung abschließen
+  // -------------------------------------------------------
+
+  uebertragungBestaetigen(bloecke) {
+
+    for (const block of bloecke) {
+
+      const aktuell =
+        this.warteschlange.get(
+          block.zeitblockId
+        );
+
+      // Nur die tatsächlich bestätigte Revision
+      // darf aus der Warteschlange entfernt werden.
+
+      if (
+        aktuell &&
+        aktuell.revision === block.revision
+      ) {
+
+        this.warteschlange.delete(
+          block.zeitblockId
+        );
+
+        // Endgültige Zeitblöcke benötigen
+        // keine weitere Überwachung.
+
+        if (
+          block.status === "bestaetigt" ||
+          block.status === "verworfen"
+        ) {
+
+          this.versendeteBloecke.delete(
+            block.zeitblockId
+          );
+
+        }
+
+      }
+
+    }
+
+  },
+
+
+  /* =======================================================
+     09 – ZEIT BESTÄTIGEN UND VERWERFEN
+     ======================================================= */
+
+
+  // -------------------------------------------------------
+  // 09.1 – Zeit bestätigen
+  // -------------------------------------------------------
 
   intervallBestaetigen() {
 
@@ -419,9 +599,9 @@ const Zeitmessung = {
   },
 
 
-  /* =====================================
-     INAKTIVE ZEIT VERWERFEN
-     ===================================== */
+  // -------------------------------------------------------
+  // 09.2 – Inaktive Zeit verwerfen
+  // -------------------------------------------------------
 
   intervallVerwerfen() {
 
@@ -446,9 +626,32 @@ const Zeitmessung = {
 
       }
 
-      block.status = "verworfen";
 
-      this.blockVormerken(block);
+      // Bereits versendete Blöcke müssen
+      // auch auf dem Server verworfen werden.
+
+      if (
+        this.versendeteBloecke.has(
+          block.zeitblockId
+        )
+      ) {
+
+        block.status = "verworfen";
+
+        this.blockVormerken(block);
+
+      } else {
+
+        // Noch nie übertragene Blöcke können
+        // direkt lokal gelöscht werden.
+
+        this.warteschlange.delete(
+          block.zeitblockId
+        );
+
+        this.bloeckeLokalVerworfen++;
+
+      }
 
       this.zeitbloecke.delete(key);
 
@@ -469,9 +672,9 @@ const Zeitmessung = {
   },
 
 
-  /* =====================================
-     AUTOMATISCHE INAKTIVITÄT
-     ===================================== */
+  /* =======================================================
+     10 – INAKTIVITÄT
+     ======================================================= */
 
   inaktivitaetAusloesen() {
 
@@ -510,9 +713,9 @@ const Zeitmessung = {
   },
 
 
-  /* =====================================
-     BENUTZERINTERAKTION
-     ===================================== */
+  /* =======================================================
+     11 – BENUTZERINTERAKTIONEN
+     ======================================================= */
 
   interaktion() {
 
@@ -545,16 +748,22 @@ const Zeitmessung = {
 
     }
 
-    this.letzteInteraktion = Date.now();
+    const jetzt = Date.now();
 
-    this.letzterZeitpunkt = Date.now();
+    this.letzteInteraktion = jetzt;
+    this.letzterZeitpunkt = jetzt;
 
   },
 
 
-  /* =====================================
-     BEREICH WECHSELN
-     ===================================== */
+  /* =======================================================
+     12 – BEREICHSWECHSEL
+     ======================================================= */
+
+
+  // -------------------------------------------------------
+  // 12.1 – Bereich setzen
+  // -------------------------------------------------------
 
   bereichSetzen(
     bereich,
@@ -589,9 +798,9 @@ const Zeitmessung = {
   },
 
 
-  /* =====================================
-     MENÜ
-     ===================================== */
+  // -------------------------------------------------------
+  // 12.2 – Menü
+  // -------------------------------------------------------
 
   menue(fach = "") {
 
@@ -605,9 +814,9 @@ const Zeitmessung = {
   },
 
 
-  /* =====================================
-     TRAINING
-     ===================================== */
+  // -------------------------------------------------------
+  // 12.3 – Training
+  // -------------------------------------------------------
 
   training(
     fach,
@@ -625,9 +834,9 @@ const Zeitmessung = {
   },
 
 
-  /* =====================================
-     MANUELLE PAUSE
-     ===================================== */
+  // -------------------------------------------------------
+  // 12.4 – Manuelle Pause
+  // -------------------------------------------------------
 
   pause(
     fach = this.fach,
@@ -645,9 +854,14 @@ const Zeitmessung = {
   },
 
 
-  /* =====================================
-     AUTOMATISCHE PAUSE
-     ===================================== */
+  /* =======================================================
+     13 – PAUSE UND FORTSETZEN
+     ======================================================= */
+
+
+  // -------------------------------------------------------
+  // 13.1 – Automatische Pause
+  // -------------------------------------------------------
 
   automatischePause() {
 
@@ -656,9 +870,9 @@ const Zeitmessung = {
   },
 
 
-  /* =====================================
-     BEWUSST FORTSETZEN
-     ===================================== */
+  // -------------------------------------------------------
+  // 13.2 – Bewusst fortsetzen
+  // -------------------------------------------------------
 
   fortsetzen() {
 
@@ -669,16 +883,17 @@ const Zeitmessung = {
     this.angehalten = false;
     this.inaktiv = false;
 
-    this.letzteInteraktion = Date.now();
+    const jetzt = Date.now();
 
-    this.letzterZeitpunkt = Date.now();
+    this.letzteInteraktion = jetzt;
+    this.letzterZeitpunkt = jetzt;
 
   },
 
 
-  /* =====================================
-     ERFASSUNG UNTERBRECHEN
-     ===================================== */
+  // -------------------------------------------------------
+  // 13.3 – Erfassung unterbrechen
+  // -------------------------------------------------------
 
   unterbrechen() {
 
@@ -699,9 +914,174 @@ const Zeitmessung = {
   },
 
 
-  /* =====================================
-     SERVERPARAMETER
-     ===================================== */
+  /* =======================================================
+     14 – SERVERKOORDINATION
+     ======================================================= */
+
+
+  // -------------------------------------------------------
+  // 14.1 – Antwortspeicherung beginnt
+  // -------------------------------------------------------
+
+  antwortSpeicherungBeginnen() {
+
+    this.antwortSpeicherungAktiv = true;
+
+  },
+
+
+  // -------------------------------------------------------
+  // 14.2 – Antwortspeicherung beendet
+  // -------------------------------------------------------
+
+  antwortSpeicherungBeenden() {
+
+    this.antwortSpeicherungAktiv = false;
+
+    if (
+      this.speicherungVerschoben &&
+      this.warteschlange.size
+    ) {
+
+      this.wiederholungPlanen();
+
+    }
+
+  },
+
+
+  // -------------------------------------------------------
+  // 14.3 – Vorrangige Serveranfragen prüfen
+  // -------------------------------------------------------
+
+  serverBeschaeftigt() {
+
+    if (this.antwortSpeicherungAktiv) {
+
+      return true;
+
+    }
+
+
+    // Kompatibilität mit dem Trainingsmodul.
+
+    if (
+      this.trainingsmodulVerfuegbar() &&
+      Training.speichert
+    ) {
+
+      return true;
+
+    }
+
+
+    // Menü- und Anmeldeanfragen ebenfalls
+    // nicht unnötig verzögern.
+
+    if (
+      typeof laufendeServerAnfrage !== "undefined" &&
+      laufendeServerAnfrage
+    ) {
+
+      return true;
+
+    }
+
+    if (
+      typeof trainingStartet !== "undefined" &&
+      trainingStartet
+    ) {
+
+      return true;
+
+    }
+
+    return false;
+
+  },
+
+
+  // -------------------------------------------------------
+  // 14.4 – Speicherung verschieben
+  // -------------------------------------------------------
+
+  speicherungVerschieben() {
+
+    if (!this.speicherungVerschoben) {
+
+      this.anfragenVerschoben++;
+
+      console.log(
+
+        "[Zeit] Speicherung verschoben. " +
+        "Andere Serveranfrage hat Vorrang."
+
+      );
+
+    }
+
+    this.speicherungVerschoben = true;
+
+    this.wiederholungPlanen();
+
+  },
+
+
+  // -------------------------------------------------------
+  // 14.5 – Erneuten Speicherversuch planen
+  // -------------------------------------------------------
+
+  wiederholungPlanen() {
+
+    if (!this.aktiv) return;
+
+    if (!this.warteschlange.size) return;
+
+    if (this.wiederholungsTimer !== null) {
+
+      return;
+
+    }
+
+    this.wiederholungsTimer = setTimeout(
+
+      () => {
+
+        this.wiederholungsTimer = null;
+
+        this.speichern();
+
+      },
+
+      this.wiederholungsIntervall
+
+    );
+
+  },
+
+
+  // -------------------------------------------------------
+  // 14.6 – Geplante Wiederholung löschen
+  // -------------------------------------------------------
+
+  wiederholungLoeschen() {
+
+    if (this.wiederholungsTimer !== null) {
+
+      clearTimeout(
+        this.wiederholungsTimer
+      );
+
+      this.wiederholungsTimer = null;
+
+    }
+
+  },
+
+
+  /* =======================================================
+     15 – SERVERPARAMETER
+     ======================================================= */
 
   parameterErstellen(bloecke) {
 
@@ -719,12 +1099,15 @@ const Zeitmessung = {
     );
 
     parameter.set(
+
       "daten",
+
       JSON.stringify({
 
         bloecke: bloecke
 
       })
+
     );
 
     return parameter;
@@ -732,9 +1115,9 @@ const Zeitmessung = {
   },
 
 
-  /* =====================================
-     REGELMÄSSIGE SPEICHERUNG
-     ===================================== */
+  /* =======================================================
+     16 – REGELMÄSSIGE SPEICHERUNG
+     ======================================================= */
 
   async speichern() {
 
@@ -744,21 +1127,70 @@ const Zeitmessung = {
 
     if (this.speichert) return;
 
-    if (!this.warteschlange.size) return;
+    if (!this.warteschlange.size) {
+
+      this.speicherungVerschoben = false;
+
+      this.wiederholungLoeschen();
+
+      return;
+
+    }
+
+
+    // -----------------------------------------------------
+    // 16.1 – Andere Serveranfragen priorisieren
+    // -----------------------------------------------------
+
+    if (this.serverBeschaeftigt()) {
+
+      this.speicherungVerschieben();
+
+      return;
+
+    }
+
+    this.wiederholungLoeschen();
+
+    this.speicherungVerschoben = false;
 
     this.speichert = true;
 
+    this.anfragenGesamt++;
+
+    const startzeit = performance.now();
+
     const bloecke =
-      [...this.warteschlange.values()]
-        .slice(0, 100);
+      this.speicherpaketErstellen();
+
+
+    // Vor dem Senden markieren, da auch eine
+    // abgebrochene Anfrage angekommen sein kann.
+
+    this.uebertragungVormerken(bloecke);
+
+
+    // -----------------------------------------------------
+    // 16.2 – Zeitlimit vorbereiten
+    // -----------------------------------------------------
 
     const controller =
       new AbortController();
 
     const timeout = setTimeout(
+
       () => controller.abort(),
+
       45000
+
     );
+
+    let erfolgreich = false;
+
+
+    // -----------------------------------------------------
+    // 16.3 – Zeitdaten übertragen
+    // -----------------------------------------------------
 
     try {
 
@@ -809,51 +1241,56 @@ const Zeitmessung = {
 
       }
 
-      for (const block of bloecke) {
 
-        const aktuell =
-          this.warteschlange.get(
-            block.zeitblockId
-          );
+      // ---------------------------------------------------
+      // 16.4 – Erfolgreiche Speicherung
+      // ---------------------------------------------------
 
-        // Neuere Änderungen dürfen durch
-        // alte Serverantworten nicht
-        // aus der Warteschlange verschwinden.
-
-        if (
-          aktuell &&
-          aktuell.revision === block.revision
-        ) {
-
-          this.warteschlange.delete(
-            block.zeitblockId
-          );
-
-        }
-
-      }
+      this.uebertragungBestaetigen(bloecke);
 
       this.letzteSpeicherung =
         new Date().toISOString();
 
       this.letzterFehler = "";
 
+      this.anfragenErfolgreich++;
+
+      this.bloeckeUebertragen +=
+        bloecke.length;
+
+      erfolgreich = true;
+
       console.log(
 
-        "Zeitdaten gespeichert:",
+        "[Zeit] Gespeichert:",
 
-        bloecke.length
+        bloecke.length,
+
+        "Blöcke in",
+
+        Math.round(
+          performance.now() - startzeit
+        ),
+
+        "ms"
 
       );
 
     } catch (fehler) {
+
+
+      // ---------------------------------------------------
+      // 16.5 – Fehlerbehandlung
+      // ---------------------------------------------------
+
+      this.anfragenFehlgeschlagen++;
 
       this.letzterFehler =
         fehler.message;
 
       console.warn(
 
-        "Zeitdaten warten auf Übertragung:",
+        "[Zeit] Übertragung fehlgeschlagen:",
 
         fehler.message
 
@@ -861,18 +1298,42 @@ const Zeitmessung = {
 
     } finally {
 
+
+      // ---------------------------------------------------
+      // 16.6 – Speicherung abschließen
+      // ---------------------------------------------------
+
       clearTimeout(timeout);
 
       this.speichert = false;
+
+      this.letzteAnfrageDauer = Math.round(
+
+        performance.now() - startzeit
+
+      );
+
+
+      // Bei einem Fehler bleiben sämtliche
+      // unbestätigten Blöcke erhalten.
+
+      if (
+        !erfolgreich ||
+        this.warteschlange.size >= 100
+      ) {
+
+        this.wiederholungPlanen();
+
+      }
 
     }
 
   },
 
 
-  /* =====================================
-     SPEICHERUNG BEIM VERLASSEN
-     ===================================== */
+  /* =======================================================
+     17 – SPEICHERUNG BEIM VERLASSEN
+     ======================================================= */
 
   beimVerlassenSpeichern() {
 
@@ -888,20 +1349,24 @@ const Zeitmessung = {
 
     if (!this.warteschlange.size) return;
 
+
+    // Beim Verlassen hat die Datensicherung
+    // Vorrang vor der normalen Koordination.
+
     if (
-      typeof navigator.sendBeacon !==
-      "function"
+      typeof navigator.sendBeacon !== "function"
     ) {
 
-      this.speichern();
+      this.verlassenFallback();
 
       return;
 
     }
 
     const bloecke =
-      [...this.warteschlange.values()]
-        .slice(0, 100);
+      this.speicherpaketErstellen();
+
+    this.uebertragungVormerken(bloecke);
 
     try {
 
@@ -916,33 +1381,118 @@ const Zeitmessung = {
 
       if (!angenommen) {
 
-        this.speichern();
+        this.verlassenFallback();
+
+      } else {
+
+        console.log(
+
+          "[Zeit] Hintergrundübertragung " +
+          "beim Verlassen angefordert."
+
+        );
 
       }
 
     } catch {
 
-      this.speichern();
+      this.verlassenFallback();
 
     }
 
   },
 
 
-  /* =====================================
-     BROWSEREREIGNISSE
-     ===================================== */
+  // -------------------------------------------------------
+  // 17.1 – Alternative Hintergrundübertragung
+  // -------------------------------------------------------
+
+  verlassenFallback() {
+
+    if (!this.warteschlange.size) return;
+
+    const bloecke =
+      this.speicherpaketErstellen();
+
+    this.uebertragungVormerken(bloecke);
+
+    try {
+
+      fetch(
+
+        this.api,
+
+        {
+
+          method: "POST",
+
+          body:
+            this.parameterErstellen(bloecke),
+
+          keepalive: true,
+
+          cache: "no-store",
+
+          credentials: "omit",
+
+          referrerPolicy: "no-referrer"
+
+        }
+
+      )
+
+      .then(async antwort => {
+
+        if (!antwort.ok) return;
+
+        const daten = await antwort.json();
+
+        if (daten.status === "OK") {
+
+          this.uebertragungBestaetigen(
+            bloecke
+          );
+
+        }
+
+      })
+
+      .catch(() => {
+
+        // Warteschlange bleibt erhalten,
+        // sofern die Seite weiter existiert.
+
+      });
+
+    } catch {
+
+      // Browser unterstützt die alternative
+      // Hintergrundübertragung möglicherweise nicht.
+
+    }
+
+  },
+
+
+  /* =======================================================
+     18 – BROWSEREREIGNISSE
+     ======================================================= */
 
   ereignisseEinrichten() {
 
-        const interaktion = event => {
+
+    // -----------------------------------------------------
+    // 18.1 – Echte Benutzerinteraktionen
+    // -----------------------------------------------------
+
+    const interaktion = event => {
 
       if (!event.isTrusted) return;
 
       this.interaktion();
 
       if (
-        typeof Training !== "undefined" &&
+        this.trainingsmodulVerfuegbar() &&
         Training.aktiv &&
         !Training.pausiert &&
         !this.inaktiv &&
@@ -964,7 +1514,10 @@ const Zeitmessung = {
 
         interaktion,
 
-        { passive: true, capture: true }
+        {
+          passive: true,
+          capture: true
+        }
 
       );
 
@@ -976,7 +1529,10 @@ const Zeitmessung = {
 
         interaktion,
 
-        { passive: true, capture: true }
+        {
+          passive: true,
+          capture: true
+        }
 
       );
 
@@ -986,7 +1542,10 @@ const Zeitmessung = {
 
         interaktion,
 
-        { passive: true, capture: true }
+        {
+          passive: true,
+          capture: true
+        }
 
       );
 
@@ -1008,11 +1567,17 @@ const Zeitmessung = {
 
       interaktion,
 
-      { passive: true, capture: true }
+      {
+        passive: true,
+        capture: true
+      }
 
     );
 
-         // APP VERLÄSST DEN VORDERGRUND
+
+    // -----------------------------------------------------
+    // 18.2 – App verlässt den Vordergrund
+    // -----------------------------------------------------
 
     const hintergrund = () => {
 
@@ -1023,7 +1588,7 @@ const Zeitmessung = {
       this.sichtbar = false;
 
       if (
-        typeof Training !== "undefined" &&
+        this.trainingsmodulVerfuegbar() &&
         Training.aktiv
       ) {
 
@@ -1044,7 +1609,9 @@ const Zeitmessung = {
     };
 
 
-    // APP KEHRT IN DEN VORDERGRUND ZURÜCK
+    // -----------------------------------------------------
+    // 18.3 – App kehrt in den Vordergrund zurück
+    // -----------------------------------------------------
 
     const vordergrund = () => {
 
@@ -1054,12 +1621,13 @@ const Zeitmessung = {
 
       this.sichtbar = true;
 
-      this.letzterZeitpunkt = Date.now();
+      const jetzt = Date.now();
 
-      this.letzteInteraktion = Date.now();
+      this.letzterZeitpunkt = jetzt;
+      this.letzteInteraktion = jetzt;
 
       if (
-        typeof Training !== "undefined" &&
+        this.trainingsmodulVerfuegbar() &&
         Training.aktiv
       ) {
 
@@ -1080,6 +1648,10 @@ const Zeitmessung = {
 
     };
 
+
+    // -----------------------------------------------------
+    // 18.4 – Sichtbarkeitswechsel
+    // -----------------------------------------------------
 
     document.addEventListener(
 
@@ -1102,6 +1674,10 @@ const Zeitmessung = {
     );
 
 
+    // -----------------------------------------------------
+    // 18.5 – Seite verlassen und wieder öffnen
+    // -----------------------------------------------------
+
     window.addEventListener(
 
       "pagehide",
@@ -1109,7 +1685,6 @@ const Zeitmessung = {
       hintergrund
 
     );
-
 
     window.addEventListener(
 
@@ -1119,7 +1694,12 @@ const Zeitmessung = {
 
     );
 
-       window.addEventListener(
+
+    // -----------------------------------------------------
+    // 18.6 – Internetverbindung wiederhergestellt
+    // -----------------------------------------------------
+
+    window.addEventListener(
 
       "online",
 
@@ -1129,15 +1709,23 @@ const Zeitmessung = {
 
   },
 
-  /* =====================================
-     DIAGNOSE
-     ===================================== */
+
+  /* =======================================================
+     19 – DIAGNOSE
+     ======================================================= */
+
+
+  // -------------------------------------------------------
+  // 19.1 – Aktueller Zustand
+  // -------------------------------------------------------
 
   status() {
 
     this.erfassen();
 
     return {
+
+      version: this.version,
 
       aktiv: this.aktiv,
 
@@ -1163,6 +1751,7 @@ const Zeitmessung = {
         this.inaktivNach / 60000,
 
       sekundenSeitInteraktion:
+
         Math.floor(
 
           (Date.now() -
@@ -1190,6 +1779,57 @@ const Zeitmessung = {
 
       speichert: this.speichert,
 
+      antwortSpeicherungAktiv:
+        this.antwortSpeicherungAktiv,
+
+      speicherungVerschoben:
+        this.speicherungVerschoben,
+
+      letzteSpeicherung:
+        this.letzteSpeicherung,
+
+      letzterFehler:
+        this.letzterFehler
+
+    };
+
+  },
+
+
+  // -------------------------------------------------------
+  // 19.2 – Performance und Serveranfragen
+  // -------------------------------------------------------
+
+  performanceStatistik() {
+
+    return {
+
+      version: this.version,
+
+      anfragenGesamt:
+        this.anfragenGesamt,
+
+      anfragenErfolgreich:
+        this.anfragenErfolgreich,
+
+      anfragenFehlgeschlagen:
+        this.anfragenFehlgeschlagen,
+
+      anfragenVerschoben:
+        this.anfragenVerschoben,
+
+      bloeckeUebertragen:
+        this.bloeckeUebertragen,
+
+      bloeckeLokalVerworfen:
+        this.bloeckeLokalVerworfen,
+
+      wartendeBloecke:
+        this.warteschlange.size,
+
+      letzteAnfrageMillisekunden:
+        this.letzteAnfrageDauer,
+
       letzteSpeicherung:
         this.letzteSpeicherung,
 
@@ -1201,3 +1841,8 @@ const Zeitmessung = {
   }
 
 };
+
+
+/* =========================================================
+   ENDE – ZEITERFASSUNG VERSION 1.5.1
+   ========================================================= */
