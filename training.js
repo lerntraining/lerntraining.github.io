@@ -259,7 +259,11 @@ const Training = {
 
   },
 
-  speicherLeer() {
+    speicherLeer() {
+
+    if (this.ausstehendeAntwort) {
+      return false;
+    }
 
     return this.speichermodulVerfuegbar()
 
@@ -1061,6 +1065,21 @@ const Training = {
 
     }
 
+    // Bereits abgegebene Antwort nach
+    // einer Pause automatisch übernehmen.
+
+    if (this.ausstehendeAntwort) {
+
+      this.antwortUebernahmePlanen();
+
+      this.tasteAktualisieren();
+
+      this.anzeigen();
+
+      return;
+
+    }
+     
     if (this.naechsteAusstehend) {
 
       this.naechsteAusstehend = false;
@@ -1157,6 +1176,12 @@ const Training = {
 
       taste.disabled = true;
 
+    } else if (this.ausstehendeAntwort) {
+
+      taste.textContent = "Einen Moment ...";
+
+      taste.disabled = true;
+
     } else if (this.loesungSichtbar) {
 
       taste.textContent = "Nächste Aufgabe →";
@@ -1178,18 +1203,6 @@ const Training = {
     ) {
 
       taste.textContent = "Weiter zum Rest →";
-
-      taste.disabled = false;
-
-    } else if (
-
-      this.speichermodulVerfuegbar() &&
-
-      Speicherung.istVoll()
-
-    ) {
-
-      taste.textContent = "Speicherung läuft ...";
 
       taste.disabled = false;
 
@@ -2139,6 +2152,24 @@ const Training = {
 
     this.speicherBlockiert = false;
 
+    // Eine separat wartende Antwort muss
+    // zuerst übernommen werden.
+
+    if (this.ausstehendeAntwort) {
+
+      this.antwortUebernahmePlanen();
+
+      this.speicherAnzeigeAktualisieren();
+
+      this.tasteAktualisieren();
+
+      return;
+
+    }
+
+    const wartezeitBeendet =
+      this.speicherWartezeit;
+
     this.speicherWartezeit = false;
 
     if (this.beendenAngefordert) {
@@ -2147,6 +2178,10 @@ const Training = {
 
       return;
 
+    }
+
+    if (this.tagesgrenzePruefen()) {
+      return;
     }
 
     if (this.tageszielLokalErreicht()) {
@@ -2171,7 +2206,7 @@ const Training = {
 
       this.aufgabeAbschliessen();
 
-    } else {
+    } else if (wartezeitBeendet) {
 
       this.lernzeitFortsetzen();
 
@@ -2676,6 +2711,15 @@ const Training = {
 
     document.getElementById("zahlenblock")
       .hidden = true;
+
+    // Bereits abgegebene Antworten auch
+    // während des Trainingsabschlusses übernehmen.
+
+    if (this.ausstehendeAntwort) {
+
+      this.antwortUebernahmePlanen();
+
+    }
 
     if (!this.speicherLeer()) {
 
