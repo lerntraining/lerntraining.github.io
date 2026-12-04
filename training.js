@@ -135,43 +135,81 @@ const Training = {
      02 – HILFSFUNKTIONEN
      ======================================================= */
 
-    tagesgrenzeErreicht() {
+  berlinZeitformat: new Intl.DateTimeFormat(
+    "de-DE",
+    {
+      timeZone: "Europe/Berlin",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23"
+    }
+  ),
+
+  berlinZeitLesen() {
+
+    const teile =
+      this.berlinZeitformat.formatToParts(
+        new Date()
+      );
+
+    const werte = Object.fromEntries(
+
+      teile.map(teil => [
+        teil.type,
+        teil.value
+      ])
+
+    );
+
+    return {
+
+      datum:
+        werte.year + "-" +
+        werte.month + "-" +
+        werte.day,
+
+      stunde: Number(werte.hour),
+
+      minute: Number(werte.minute)
+
+    };
+
+  },
+
+  tagestrainingGesperrt() {
+
+    const zeit = this.berlinZeitLesen();
+
+    return (
+
+      zeit.stunde === 23 &&
+
+      zeit.minute === 59
+
+    );
+
+  },
+
+  tagesgrenzeErreicht() {
 
     if (this.modus !== "tag") {
       return false;
     }
 
-    const teile = new Intl.DateTimeFormat(
-      "de-DE",
-      {
-        timeZone: "Europe/Berlin",
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-        hour: "2-digit",
-        minute: "2-digit",
-        hourCycle: "h23"
-      }
-    ).formatToParts(new Date());
-
-    const werte = Object.fromEntries(
-      teile.map(teil => [
-        teil.type,
-        teil.value
-      ])
-    );
-
-    const datum =
-      werte.year + "-" +
-      werte.month + "-" +
-      werte.day;
+    const zeit = this.berlinZeitLesen();
 
     return (
-      datum !== this.trainingstag ||
+
+      zeit.datum !== this.trainingstag ||
+
       (
-        Number(werte.hour) === 23 &&
-        Number(werte.minute) >= 59
+        zeit.stunde === 23 &&
+        zeit.minute === 59
       )
+
     );
 
   },
@@ -184,9 +222,9 @@ const Training = {
       return false;
     }
 
-    if (!this.beendenAngefordert) {
+    this.tagesende = true;
 
-      this.tagesende = true;
+    if (!this.beendenAngefordert) {
 
       this.beenden();
 
@@ -513,6 +551,43 @@ const Training = {
       throw new Error(
         "Dein Tagestraining ist bereits geschafft!"
       );
+
+    }
+
+        // Tagestraining während der letzten
+    // Minute des Tages nicht mehr starten.
+
+    if (modus === "tag") {
+
+      const zeit = this.berlinZeitLesen();
+
+      if (
+
+        zeit.stunde === 23 &&
+
+        zeit.minute === 59
+
+      ) {
+
+        throw new Error(
+
+          "Dein neuer Trainingstag " +
+          "beginnt um 00:00 Uhr."
+
+        );
+
+      }
+
+      if (stand.datum !== zeit.datum) {
+
+        throw new Error(
+
+          "Ein neuer Trainingstag hat begonnen. " +
+          "Bitte starte das Training erneut."
+
+        );
+
+      }
 
     }
 
@@ -1234,7 +1309,7 @@ const Training = {
      10 – ZAHLENBLOCK
      ======================================================= */
 
-    eingabeErlaubt() {
+  eingabeErlaubt() {
 
     if (this.tagesgrenzePruefen()) {
       return false;
@@ -1243,11 +1318,20 @@ const Training = {
     return (
 
       this.aktiv &&
+
       !this.wartet &&
+
       !this.pausiert &&
+
       !this.speicherBlockiert &&
+
       !this.speicherWartezeit &&
-      !this.beendenAngefordert
+
+      !this.ausstehendeAntwort &&
+
+      !this.beendenAngefordert &&
+
+      !document.hidden
 
     );
 
@@ -1373,7 +1457,11 @@ const Training = {
      12 – NEUE AUFGABE
      ======================================================= */
 
-  neueAufgabe() {
+   neueAufgabe() {
+
+    if (this.tagesgrenzePruefen()) {
+      return;
+    }
 
     if (
 
@@ -2453,11 +2541,19 @@ speicherungAbgeschlossen() {
 
     if (this.beendenAngefordert) return;
 
+    if (this.tagesgrenzePruefen()) {
+      return;
+    }
+
     if (
 
       this.pausiert ||
 
       this.speicherBlockiert ||
+
+      this.speicherWartezeit ||
+
+      this.ausstehendeAntwort ||
 
       document.hidden
 
