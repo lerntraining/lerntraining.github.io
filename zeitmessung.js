@@ -858,14 +858,23 @@ const Zeitmessung = {
      13 – PAUSE UND FORTSETZEN
      ======================================================= */
 
-
   // -------------------------------------------------------
   // 13.1 – Automatische Pause
   // -------------------------------------------------------
 
   automatischePause() {
 
+    if (!this.aktiv) return;
+
+    if (!this.angehalten) {
+
+      this.erfassen();
+
+    }
+
     this.angehalten = true;
+
+    this.letzterZeitpunkt = Date.now();
 
   },
 
@@ -878,7 +887,20 @@ const Zeitmessung = {
 
     if (!this.aktiv) return;
 
-    this.erfassen();
+    // Bereits laufende Zeiterfassung nicht
+    // durch automatische Serverbestätigungen
+    // oder Aufgabenwechsel zurücksetzen.
+
+    if (
+      !this.angehalten &&
+      !this.inaktiv
+    ) {
+
+      this.erfassen();
+
+      return;
+
+    }
 
     this.angehalten = false;
     this.inaktiv = false;
@@ -919,6 +941,12 @@ const Zeitmessung = {
      ======================================================= */
 
 
+  
+  /* =======================================================
+     14 – SERVERKOORDINATION
+     ======================================================= */
+
+
   // -------------------------------------------------------
   // 14.1 – Antwortspeicherung beginnt
   // -------------------------------------------------------
@@ -926,6 +954,9 @@ const Zeitmessung = {
   antwortSpeicherungBeginnen() {
 
     this.antwortSpeicherungAktiv = true;
+
+    // Die Antwortspeicherung läuft im Hintergrund.
+    // Die Lernzeit wird hier nicht angehalten.
 
   },
 
@@ -940,7 +971,7 @@ const Zeitmessung = {
 
     if (
       this.speicherungVerschoben &&
-      this.warteschlange.size
+      this.warteschlange.size > 0
     ) {
 
       this.wiederholungPlanen();
@@ -956,27 +987,7 @@ const Zeitmessung = {
 
   serverBeschaeftigt() {
 
-    if (this.antwortSpeicherungAktiv) {
-
-      return true;
-
-    }
-
-
-    // Kompatibilität mit dem Trainingsmodul.
-
-    if (
-      this.trainingsmodulVerfuegbar() &&
-      Training.speichert
-    ) {
-
-      return true;
-
-    }
-
-
-    // Menü- und Anmeldeanfragen ebenfalls
-    // nicht unnötig verzögern.
+    // Anmeldung und Trainingsstart haben Vorrang.
 
     if (
       typeof laufendeServerAnfrage !== "undefined" &&
@@ -990,6 +1001,43 @@ const Zeitmessung = {
     if (
       typeof trainingStartet !== "undefined" &&
       trainingStartet
+    ) {
+
+      return true;
+
+    }
+
+    // Größere Mengen an Zeitblöcken dürfen
+    // nicht unbegrenzt aufgeschoben werden.
+
+    if (this.warteschlange.size >= 100) {
+
+      return false;
+
+    }
+
+    // Neues Speichermodul berücksichtigen.
+
+    if (
+      typeof Speicherung !== "undefined" &&
+      Speicherung.aktiv
+    ) {
+
+      return Speicherung.speichert;
+
+    }
+
+    // Kompatibilität mit älteren Trainingsmodulen.
+
+    if (this.antwortSpeicherungAktiv) {
+
+      return true;
+
+    }
+
+    if (
+      this.trainingsmodulVerfuegbar() &&
+      Training.speichert
     ) {
 
       return true;
@@ -1077,6 +1125,9 @@ const Zeitmessung = {
     }
 
   },
+
+
+
 
 
   /* =======================================================
