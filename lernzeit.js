@@ -267,14 +267,17 @@ const Lernzeit = {
 
     const neu = new Map();
 
-    for (
+        for (
       const block
       of zeitabgleich.bloecke
     ) {
 
       if (
-        block.datum !==
-          zeitabgleich.datum
+
+        block.datum !== undefined &&
+
+        block.datum !== zeitabgleich.datum
+
       ) {
 
         throw new Error(
@@ -284,8 +287,17 @@ const Lernzeit = {
       }
 
       this.blockEinfuegen(
+
         neu,
-        block
+
+        {
+
+          ...block,
+
+          datum: zeitabgleich.datum
+
+        }
+
       );
 
     }
