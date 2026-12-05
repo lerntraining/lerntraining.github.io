@@ -1,7 +1,7 @@
 
 /* =========================================================
    LERNTRAINER – ELTERNZENTRALE
-   VERSION 1.5.1
+   VERSION 1.5.2
 
    INHALTSVERZEICHNIS
 
@@ -25,7 +25,7 @@
    18 – Zeiterfassungseinstellungen
    19 – Speicherung und Performance
    20 – Browserereignisse
-   21 – Initialisierung
+   21 – Initialisierung\n   22 – Historische Backend-Kommunikation\n   23 – Backend-Kompatibilitätstests
 
    ========================================================= */
 
@@ -39,11 +39,12 @@
 const ELTERN_API =
   "https://script.google.com/macros/s/AKfycbx6F3oZPn5pFdMUbZvpFOuTuvMVMVS3vMbRLn0aKB-14H-r84Iw1GNd3iaMJr-p3_IE/exec";
 
-const ELTERN_VERSION = "1.5.1";
+const ELTERN_VERSION = "1.5.2";
 
 const ELTERN_SERVER_VERSIONEN = [
   "1.5",
-  "1.5.1"
+  "1.5.1",
+  "1.5.2"
 ];
 
 const STORAGE = {
@@ -683,6 +684,19 @@ async function apiAnfrage(
       Eltern.zeitraum
     );
 
+    if (
+      aktion === "eltern_historie" &&
+      daten &&
+      daten.datum
+    ) {
+
+      parameter.set(
+        "datum",
+        daten.datum
+      );
+
+    }
+
     parameter.set(
       "_",
       String(Date.now())
@@ -1110,39 +1124,49 @@ function fachansichtAnzeigen(
 
 async function dashboardAbrufen() {
 
-  const daten = await apiAnfrage(
-    "eltern_dashboard"
+  const historie =
+
+    typeof ElternHistorie !== "undefined"
+
+      ? ElternHistorie
+
+      : null;
+
+  const datum = historie
+
+    ? historie.datum || historie.heute()
+
+    : null;
+
+  const ergebnis = await elternDashboardDatenAbrufen(
+
+    apiAnfrage,
+
+    Eltern.zeitraum,
+
+    datum,
+
+    historie
+
   );
 
-  if (
-    !ELTERN_SERVER_VERSIONEN.includes(
-      daten.version
-    )
-  ) {
+  if (historie) {
 
-    throw new Error(
-      "Das Eltern-Backend ist nicht kompatibel."
-    );
+    if (ergebnis.historisch) {
 
-  }
+      historie.uebernehmen(ergebnis.daten);
 
-  if (
-    !daten.zeiten ||
-    !daten.stand ||
-    !daten.einstellungen ||
-    !daten.regeln ||
-    !Array.isArray(daten.faecher)
-  ) {
+    } else {
 
-    throw new Error(
-      "Unvollständige Serverdaten."
-    );
+      historie.zuruecksetzen();
+
+    }
 
   }
 
-  Eltern.daten = daten;
+  Eltern.daten = ergebnis.daten;
 
-  return daten;
+  return ergebnis.daten;
 
 }
 
@@ -3276,3 +3300,1075 @@ elternAppStarten();
 /* =========================================================
    ENDE – ELTERNZENTRALE VERSION 1.5.1
    ========================================================= */
+
+
+
+/* =========================================================
+   22 – HISTORISCHE BACKEND-KOMMUNIKATION
+   ========================================================= */
+
+function elternDashboardDatenPruefen(daten) {
+
+  if (
+    !daten ||
+    !ELTERN_SERVER_VERSIONEN.includes(
+      daten.version
+    )
+  ) {
+
+    throw new Error(
+      "Das Eltern-Backend ist nicht kompatibel."
+    );
+
+  }
+
+  if (
+    !daten.zeiten ||
+    !daten.stand ||
+    !daten.einstellungen ||
+    !daten.regeln ||
+    !Array.isArray(daten.faecher)
+  ) {
+
+    throw new Error(
+      "Unvollständige Serverdaten."
+    );
+
+  }
+
+  return true;
+
+}
+
+
+async function elternDashboardDatenAbrufen(
+
+  anfrage,
+
+  zeitraum,
+
+  datum,
+
+  historie
+
+) {
+
+  if (
+    !["heute", "tag", "woche", "monat",
+      "jahr", "gesamt"].includes(zeitraum)
+  ) {
+
+    throw new Error(
+      "Ungültiger Zeitraum."
+    );
+
+  }
+
+
+  /* -----------------------------------------------------
+     22.1 – Historienmodul nicht verfügbar
+     ----------------------------------------------------- */
+
+  if (!historie) {
+
+    const daten = await anfrage(
+      "eltern_dashboard"
+    );
+
+    elternDashboardDatenPruefen(daten);
+
+    return {
+
+      daten,
+
+      historisch: false
+
+    };
+
+  }
+
+
+  /* -----------------------------------------------------
+     22.2 – Bezugsdatum prüfen
+     ----------------------------------------------------- */
+
+  const heute = historie.heute();
+
+  if (
+    !historie.datumGueltig(datum) ||
+    datum > heute
+  ) {
+
+    throw new Error(
+      "Ungültiges historisches Bezugsdatum."
+    );
+
+  }
+
+
+  /* -----------------------------------------------------
+     22.3 – Historisches Backend anfragen
+     ----------------------------------------------------- */
+
+  let daten;
+
+  try {
+
+    daten = await anfrage(
+
+      "eltern_historie",
+
+      "GET",
+
+      {datum}
+
+    );
+
+  } catch (fehler) {
+
+
+    /* ---------------------------------------------------
+       22.4 – Kontrollierter Kompatibilitätsmodus
+       --------------------------------------------------- */
+
+    if (!fehler.zugangVerweigert) {
+
+      throw fehler;
+
+    }
+
+    if (
+      datum !== heute &&
+      zeitraum !== "gesamt"
+    ) {
+
+      throw new Error(
+
+        "Historische Daten konnten nicht geladen " +
+        "werden. Bitte die Verbindung oder den " +
+        "Eltern-Zugang prüfen."
+
+      );
+
+    }
+
+    daten = await anfrage(
+      "eltern_dashboard"
+    );
+
+    elternDashboardDatenPruefen(daten);
+
+    return {
+
+      daten,
+
+      historisch: false
+
+    };
+
+  }
+
+
+  /* -----------------------------------------------------
+     22.5 – Historische Antwort validieren
+     ----------------------------------------------------- */
+
+  elternDashboardDatenPruefen(daten);
+
+  historie.pruefen(daten);
+
+  const erwartet = zeitraum === "heute"
+
+    ? "tag"
+
+    : zeitraum;
+
+  if (
+    daten.kalender.zeitraum !== erwartet
+  ) {
+
+    throw new Error(
+      "Der Server lieferte einen falschen Zeitraum."
+    );
+
+  }
+
+  if (
+    erwartet !== "gesamt" &&
+    daten.kalender.bezugsdatum !== datum
+  ) {
+
+    throw new Error(
+      "Der Server lieferte ein falsches Bezugsdatum."
+    );
+
+  }
+
+  return {
+
+    daten,
+
+    historisch: true
+
+  };
+
+}
+
+
+/* =========================================================
+   23 – BACKEND-KOMPATIBILITÄTSTESTS
+
+   Ausschließlich simulierte Serverantworten.
+   Keine echten Serveranfragen.
+   Keine Änderungen an Lerndaten.
+   ========================================================= */
+
+async function elternBackendKompatibilitaetTesten() {
+
+  let bestanden = 0;
+
+  let gesamt = 0;
+
+  const heute = "2026-12-05";
+
+  const gestern = "2026-12-04";
+
+
+  /* -----------------------------------------------------
+     23.1 – Testhilfen
+     ----------------------------------------------------- */
+
+  async function test(name, fn) {
+
+    gesamt++;
+
+    try {
+
+      if (!await fn()) {
+
+        throw new Error(
+          "Prüfung fehlgeschlagen."
+        );
+
+      }
+
+      bestanden++;
+
+      console.log("OK: " + name);
+
+    } catch (fehler) {
+
+      console.error(
+
+        "FEHLER: " + name +
+        " – " + fehler.message
+
+      );
+
+    }
+
+  }
+
+  async function abgelehnt(fn) {
+
+    try {
+
+      await fn();
+
+      return false;
+
+    } catch {
+
+      return true;
+
+    }
+
+  }
+
+  function zugangsfehler() {
+
+    const fehler = new Error(
+      "Zugang verweigert."
+    );
+
+    fehler.zugangVerweigert = true;
+
+    return fehler;
+
+  }
+
+  function alteDaten(version = "1.5") {
+
+    return {
+
+      status: "OK",
+
+      version,
+
+      zeiten: {},
+
+      stand: {},
+
+      einstellungen: {},
+
+      regeln: {},
+
+      faecher: []
+
+    };
+
+  }
+
+  function neueDaten(
+
+    zeitraum = "tag",
+
+    datum = heute
+
+  ) {
+
+    return {
+
+      ...alteDaten("1.5.2"),
+
+      kalender: {
+
+        zeitraum,
+
+        bezugsdatum: datum
+
+      },
+
+      diagramm: {}
+
+    };
+
+  }
+
+  function historieErstellen() {
+
+    return {
+
+      heute: () => heute,
+
+      datumGueltig: datum =>
+
+        ElternHistorie.datumGueltig(datum),
+
+      pruefen(daten) {
+
+        if (
+          daten.version !== "1.5.2" ||
+          !daten.kalender ||
+          !daten.diagramm
+        ) {
+
+          throw new Error(
+            "Historische Daten ungültig."
+          );
+
+        }
+
+        return true;
+
+      }
+
+    };
+
+  }
+
+  function simulation(antworten) {
+
+    const aufrufe = [];
+
+    async function anfrage(
+
+      aktion,
+
+      methode = "GET",
+
+      daten = null
+
+    ) {
+
+      aufrufe.push({
+
+        aktion,
+
+        methode,
+
+        daten
+
+      });
+
+      if (!antworten.length) {
+
+        throw new Error(
+          "Unerwartete Serveranfrage."
+        );
+
+      }
+
+      const antwort = antworten.shift();
+
+      if (antwort instanceof Error) {
+
+        throw antwort;
+
+      }
+
+      return antwort;
+
+    }
+
+    return {
+
+      anfrage,
+
+      aufrufe
+
+    };
+
+  }
+
+
+  /* -----------------------------------------------------
+     23.2 – Versionen und Grunddaten
+     ----------------------------------------------------- */
+
+  console.log("===== VERSIONEN =====");
+
+  for (const version of [
+    "1.5", "1.5.1", "1.5.2"
+  ]) {
+
+    await test(
+
+      "Version " + version + " akzeptiert",
+
+      () => elternDashboardDatenPruefen(
+        alteDaten(version)
+      )
+
+    );
+
+  }
+
+  await test(
+
+    "Unbekannte Version abgelehnt",
+
+    () => abgelehnt(
+
+      () => elternDashboardDatenPruefen(
+        alteDaten("9.0")
+      )
+
+    )
+
+  );
+
+  for (const feld of [
+
+    "zeiten",
+
+    "stand",
+
+    "einstellungen",
+
+    "regeln",
+
+    "faecher"
+
+  ]) {
+
+    await test(
+
+      "Fehlendes Feld abgelehnt: " + feld,
+
+      () => {
+
+        const daten = alteDaten();
+
+        delete daten[feld];
+
+        return abgelehnt(
+
+          () => elternDashboardDatenPruefen(daten)
+
+        );
+
+      }
+
+    );
+
+  }
+
+
+  /* -----------------------------------------------------
+     23.3 – Neues Backend
+     ----------------------------------------------------- */
+
+  console.log("===== NEUES BACKEND =====");
+
+  await test(
+
+    "Historische Anfrage erfolgreich",
+
+    async () => {
+
+      const s = simulation([neueDaten()]);
+
+      const r = await elternDashboardDatenAbrufen(
+
+        s.anfrage,
+
+        "heute",
+
+        heute,
+
+        historieErstellen()
+
+      );
+
+      return r.historisch &&
+
+        r.daten.version === "1.5.2" &&
+
+        s.aufrufe.length === 1;
+
+    }
+
+  );
+
+  await test(
+
+    "Bezugsdatum korrekt übertragen",
+
+    async () => {
+
+      const s = simulation([
+        neueDaten("tag", gestern)
+      ]);
+
+      await elternDashboardDatenAbrufen(
+
+        s.anfrage,
+
+        "heute",
+
+        gestern,
+
+        historieErstellen()
+
+      );
+
+      return (
+
+        s.aufrufe[0].aktion === "eltern_historie" &&
+
+        s.aufrufe[0].methode === "GET" &&
+
+        s.aufrufe[0].daten.datum === gestern
+
+      );
+
+    }
+
+  );
+
+  for (const zeitraum of [
+
+    "tag",
+
+    "woche",
+
+    "monat",
+
+    "jahr",
+
+    "gesamt"
+
+  ]) {
+
+    await test(
+
+      "Zeitraum unterstützt: " + zeitraum,
+
+      async () => {
+
+        const s = simulation([
+          neueDaten(zeitraum)
+        ]);
+
+        const r = await elternDashboardDatenAbrufen(
+
+          s.anfrage,
+
+          zeitraum,
+
+          heute,
+
+          historieErstellen()
+
+        );
+
+        return r.historisch;
+
+      }
+
+    );
+
+  }
+
+
+  /* -----------------------------------------------------
+     23.4 – Altes Backend
+     ----------------------------------------------------- */
+
+  console.log("===== KOMPATIBILITÄT =====");
+
+  for (const zeitraum of [
+
+    "heute",
+
+    "woche",
+
+    "monat",
+
+    "jahr",
+
+    "gesamt"
+
+  ]) {
+
+    await test(
+
+      "Altes Backend: " + zeitraum,
+
+      async () => {
+
+        const s = simulation([
+
+          zugangsfehler(),
+
+          alteDaten()
+
+        ]);
+
+        const r = await elternDashboardDatenAbrufen(
+
+          s.anfrage,
+
+          zeitraum,
+
+          heute,
+
+          historieErstellen()
+
+        );
+
+        return (
+
+          !r.historisch &&
+
+          s.aufrufe.length === 2 &&
+
+          s.aufrufe[0].aktion === "eltern_historie" &&
+
+          s.aufrufe[1].aktion === "eltern_dashboard"
+
+        );
+
+      }
+
+    );
+
+  }
+
+  await test(
+
+    "Fehlendes Historienmodul",
+
+    async () => {
+
+      const s = simulation([alteDaten()]);
+
+      const r = await elternDashboardDatenAbrufen(
+
+        s.anfrage,
+
+        "heute",
+
+        null,
+
+        null
+
+      );
+
+      return !r.historisch &&
+
+        s.aufrufe.length === 1 &&
+
+        s.aufrufe[0].aktion === "eltern_dashboard";
+
+    }
+
+  );
+
+
+  /* -----------------------------------------------------
+     23.5 – Fehler und Sicherheitsprüfungen
+     ----------------------------------------------------- */
+
+  console.log("===== FEHLERBEHANDLUNG =====");
+
+  await test(
+
+    "Netzwerkfehler ohne Rückfall",
+
+    async () => {
+
+      const s = simulation([
+        new Error("Netzwerkfehler")
+      ]);
+
+      const fehler = await abgelehnt(
+
+        () => elternDashboardDatenAbrufen(
+
+          s.anfrage,
+
+          "heute",
+
+          heute,
+
+          historieErstellen()
+
+        )
+
+      );
+
+      return fehler && s.aufrufe.length === 1;
+
+    }
+
+  );
+
+  await test(
+
+    "Historischer Tag ohne falsche Ersatzdaten",
+
+    async () => {
+
+      const s = simulation([zugangsfehler()]);
+
+      const fehler = await abgelehnt(
+
+        () => elternDashboardDatenAbrufen(
+
+          s.anfrage,
+
+          "heute",
+
+          gestern,
+
+          historieErstellen()
+
+        )
+
+      );
+
+      return fehler && s.aufrufe.length === 1;
+
+    }
+
+  );
+
+  await test(
+
+    "Ungültiger Zugang bleibt erkennbar",
+
+    async () => {
+
+      const s = simulation([
+
+        zugangsfehler(),
+
+        zugangsfehler()
+
+      ]);
+
+      try {
+
+        await elternDashboardDatenAbrufen(
+
+          s.anfrage,
+
+          "heute",
+
+          heute,
+
+          historieErstellen()
+
+        );
+
+        return false;
+
+      } catch (fehler) {
+
+        return fehler.zugangVerweigert === true &&
+
+          s.aufrufe.length === 2;
+
+      }
+
+    }
+
+  );
+
+  await test(
+
+    "Falscher Zeitraum abgelehnt",
+
+    () => {
+
+      const s = simulation([
+        neueDaten("monat")
+      ]);
+
+      return abgelehnt(
+
+        () => elternDashboardDatenAbrufen(
+
+          s.anfrage,
+
+          "woche",
+
+          heute,
+
+          historieErstellen()
+
+        )
+
+      );
+
+    }
+
+  );
+
+  await test(
+
+    "Falsches Bezugsdatum abgelehnt",
+
+    () => {
+
+      const s = simulation([
+        neueDaten("tag", gestern)
+      ]);
+
+      return abgelehnt(
+
+        () => elternDashboardDatenAbrufen(
+
+          s.anfrage,
+
+          "heute",
+
+          heute,
+
+          historieErstellen()
+
+        )
+
+      );
+
+    }
+
+  );
+
+  await test(
+
+    "Ungültige historische Antwort ohne Rückfall",
+
+    async () => {
+
+      const s = simulation([alteDaten()]);
+
+      const fehler = await abgelehnt(
+
+        () => elternDashboardDatenAbrufen(
+
+          s.anfrage,
+
+          "heute",
+
+          heute,
+
+          historieErstellen()
+
+        )
+
+      );
+
+      return fehler && s.aufrufe.length === 1;
+
+    }
+
+  );
+
+  await test(
+
+    "Zukünftiges Datum ohne Serveranfrage",
+
+    async () => {
+
+      const s = simulation([]);
+
+      const fehler = await abgelehnt(
+
+        () => elternDashboardDatenAbrufen(
+
+          s.anfrage,
+
+          "heute",
+
+          "2026-12-06",
+
+          historieErstellen()
+
+        )
+
+      );
+
+      return fehler && s.aufrufe.length === 0;
+
+    }
+
+  );
+
+  await test(
+
+    "Ungültiges Datum ohne Serveranfrage",
+
+    async () => {
+
+      const s = simulation([]);
+
+      const fehler = await abgelehnt(
+
+        () => elternDashboardDatenAbrufen(
+
+          s.anfrage,
+
+          "heute",
+
+          "2026-02-30",
+
+          historieErstellen()
+
+        )
+
+      );
+
+      return fehler && s.aufrufe.length === 0;
+
+    }
+
+  );
+
+  await test(
+
+    "Ungültiger Zeitraum ohne Serveranfrage",
+
+    async () => {
+
+      const s = simulation([]);
+
+      const fehler = await abgelehnt(
+
+        () => elternDashboardDatenAbrufen(
+
+          s.anfrage,
+
+          "unbekannt",
+
+          heute,
+
+          historieErstellen()
+
+        )
+
+      );
+
+      return fehler && s.aufrufe.length === 0;
+
+    }
+
+  );
+
+  await test(
+
+    "Fehlerhafte Ersatzantwort abgelehnt",
+
+    () => {
+
+      const s = simulation([
+
+        zugangsfehler(),
+
+        alteDaten("9.0")
+
+      ]);
+
+      return abgelehnt(
+
+        () => elternDashboardDatenAbrufen(
+
+          s.anfrage,
+
+          "heute",
+
+          heute,
+
+          historieErstellen()
+
+        )
+
+      );
+
+    }
+
+  );
+
+
+  /* -----------------------------------------------------
+     23.6 – Ergebnis
+     ----------------------------------------------------- */
+
+  console.log("============================");
+
+  console.log(
+
+    bestanden + "/" + gesamt +
+
+    " Backend-Kompatibilitätstests bestanden."
+
+  );
+
+  console.log(
+
+    "Keine echten Serveranfragen."
+
+  );
+
+  console.log(
+
+    "Keine Änderungen an Lerndaten."
+
+  );
+
+  return {bestanden, gesamt};
+
+}
+
