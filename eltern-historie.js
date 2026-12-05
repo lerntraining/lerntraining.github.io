@@ -14,6 +14,7 @@
    07 – Diagrammdarstellung
    08 – Aktualisierung
    09 – Automatische Tests
+   10 – Kalender- und Filterregression
    ========================================================= */
 
 "use strict";
@@ -24,7 +25,7 @@ const ElternHistorie = {
 
   datum: null,
 
-  filter: "overall",
+  filter: "lernzeit",
 
   auswahl: null,
 
@@ -195,6 +196,60 @@ const ElternHistorie = {
      03 – DATENVALIDIERUNG
      ===================================================== */
 
+  kalenderStimmenUeberein(kalender, diagrammKalender) {
+
+    if (
+      !kalender ||
+      !diagrammKalender ||
+      typeof kalender !== "object" ||
+      typeof diagrammKalender !== "object" ||
+      Array.isArray(kalender) ||
+      Array.isArray(diagrammKalender)
+    ) {
+
+      return false;
+
+    }
+
+    const felder = [
+
+      "zeitraum",
+      "heute",
+      "bezugsdatum",
+      "start",
+      "ende",
+      "kalenderStart",
+      "kalenderEnde",
+      "aktuellerZeitraum",
+      "enthaeltZukunft"
+
+    ];
+
+    if (
+      typeof kalender.aktuellerZeitraum !== "boolean" ||
+      typeof kalender.enthaeltZukunft !== "boolean"
+    ) {
+
+      return false;
+
+    }
+
+    return felder.every(
+
+      feld =>
+        Object.prototype.hasOwnProperty.call(
+          kalender, feld
+        ) &&
+        Object.prototype.hasOwnProperty.call(
+          diagrammKalender, feld
+        ) &&
+        kalender[feld] === diagrammKalender[feld]
+
+    );
+
+  },
+
+
   pruefen(daten) {
 
     if (
@@ -227,7 +282,10 @@ const ElternHistorie = {
       k.bezugsdatum > k.heute ||
       k.ende > k.heute ||
       k.start > k.ende ||
-      daten.diagramm.zeitraum !== k.zeitraum
+      !this.kalenderStimmenUeberein(
+        k,
+        daten.diagramm.zeitraum
+      )
     ) {
 
       throw new Error(
@@ -999,7 +1057,7 @@ const ElternHistorie = {
 
     this.auswahl = null;
 
-    this.filter = "overall";
+    this.filter = "lernzeit";
 
     if (this.container) {
 
@@ -1359,13 +1417,37 @@ function elternHistorieClientTesten() {
 
       kalenderStart: "2026-12-04",
 
-      kalenderEnde: "2026-12-04"
+      kalenderEnde: "2026-12-04",
+
+      aktuellerZeitraum: false,
+
+      enthaeltZukunft: false
 
     },
 
     diagramm: {
 
-      zeitraum: "tag",
+      zeitraum: {
+
+        zeitraum: "tag",
+
+        heute: "2026-12-05",
+
+        bezugsdatum: "2026-12-04",
+
+        start: "2026-12-04",
+
+        ende: "2026-12-04",
+
+        kalenderStart: "2026-12-04",
+
+        kalenderEnde: "2026-12-04",
+
+        aktuellerZeitraum: false,
+
+        enthaeltZukunft: false
+
+      },
 
       summen: {...summen},
 
@@ -1507,6 +1589,708 @@ function elternHistorieClientTesten() {
 
   console.log(
     "Keine Serveranfragen oder Datenänderungen."
+  );
+
+  return {bestanden, gesamt};
+
+}
+
+
+
+
+/* =========================================================
+   10 – KALENDER- UND FILTERREGRESSION
+
+   Keine Serveranfragen.
+   Keine Änderungen an echten Lerndaten.
+   ========================================================= */
+
+function elternHistorieRegressionTesten() {
+
+  const h = Object.create(ElternHistorie);
+
+  h.container = null;
+  h.elemente = {};
+  h.daten = null;
+  h.datum = null;
+  h.auswahl = null;
+
+  let bestanden = 0;
+  let gesamt = 0;
+
+  function test(name, fn) {
+
+    gesamt++;
+
+    try {
+
+      if (!fn()) {
+
+        throw new Error("Prüfung fehlgeschlagen.");
+
+      }
+
+      bestanden++;
+
+      console.log("OK: " + name);
+
+    } catch (e) {
+
+      console.error(
+        "FEHLER: " + name + " – " + e.message
+      );
+
+    }
+
+  }
+
+  function abgelehnt(fn) {
+
+    try {
+
+      fn();
+
+      return false;
+
+    } catch {
+
+      return true;
+
+    }
+
+  }
+
+
+  /* -----------------------------------------------------
+     10.1 – Standardfilter
+     ----------------------------------------------------- */
+
+  console.log("===== STANDARDFILTER =====");
+
+  test(
+
+    "Aktive Lernzeit als Standard",
+
+    () => ElternHistorie.filter === "lernzeit"
+
+  );
+
+  test(
+
+    "Lernzeitfilter blendet Menüzeit aus",
+
+    () => h.balkenWert({
+
+      lernzeit: 0,
+
+      menue: 60,
+
+      overall: 60,
+
+      pause: 0,
+
+      zukunft: false
+
+    }) === 0
+
+  );
+
+  test(
+
+    "Lernzeitfilter zeigt aktive Lernzeit",
+
+    () => h.balkenWert({
+
+      lernzeit: 120,
+
+      menue: 60,
+
+      overall: 180,
+
+      pause: 0,
+
+      zukunft: false
+
+    }) === 120
+
+  );
+
+  test(
+
+    "Zurücksetzen von Gesamt auf Lernen",
+
+    () => {
+
+      h.filter = "overall";
+
+      h.zuruecksetzen();
+
+      return h.filter === "lernzeit";
+
+    }
+
+  );
+
+  test(
+
+    "Zurücksetzen von Menü auf Lernen",
+
+    () => {
+
+      h.filter = "menue";
+
+      h.zuruecksetzen();
+
+      return h.filter === "lernzeit";
+
+    }
+
+  );
+
+  test(
+
+    "Zurücksetzen von Pause auf Lernen",
+
+    () => {
+
+      h.filter = "pause";
+
+      h.zuruecksetzen();
+
+      return h.filter === "lernzeit";
+
+    }
+
+  );
+
+
+  /* -----------------------------------------------------
+     10.2 – Realistisches Serverformat
+     ----------------------------------------------------- */
+
+  console.log("===== KALENDEROBJEKT =====");
+
+  const kalender = {
+
+    version: "1.5.2",
+
+    zeitraum: "tag",
+
+    heute: "2026-12-05",
+
+    bezugsdatum: "2026-12-04",
+
+    start: "2026-12-04",
+
+    ende: "2026-12-04",
+
+    kalenderStart: "2026-12-04",
+
+    kalenderEnde: "2026-12-04",
+
+    aktuellerZeitraum: false,
+
+    enthaeltZukunft: false
+
+  };
+
+  const summen = {
+
+    overall: 210,
+
+    lernzeit: 120,
+
+    menue: 60,
+
+    pause: 30
+
+  };
+
+  const daten = {
+
+    status: "OK",
+
+    version: "1.5.2",
+
+    kalender: {...kalender},
+
+    zeiten: {...summen},
+
+    diagramm: {
+
+      version: "1.5.2",
+
+      zeitraum: {...kalender},
+
+      summen: {...summen},
+
+      balken: [
+
+        {
+
+          id: "training",
+
+          label: "Lernen",
+
+          start: kalender.start,
+
+          ende: kalender.ende,
+
+          bereich: "training",
+
+          zukunft: false,
+
+          teilweiseZukunft: false,
+
+          overall: 120,
+
+          lernzeit: 120,
+
+          menue: 0,
+
+          pause: 0
+
+        },
+
+        {
+
+          id: "menue",
+
+          label: "Menü",
+
+          start: kalender.start,
+
+          ende: kalender.ende,
+
+          bereich: "menue",
+
+          zukunft: false,
+
+          teilweiseZukunft: false,
+
+          overall: 60,
+
+          lernzeit: 0,
+
+          menue: 60,
+
+          pause: 0
+
+        },
+
+        {
+
+          id: "pause",
+
+          label: "Pause",
+
+          start: kalender.start,
+
+          ende: kalender.ende,
+
+          bereich: "pause",
+
+          zukunft: false,
+
+          teilweiseZukunft: false,
+
+          overall: 30,
+
+          lernzeit: 0,
+
+          menue: 0,
+
+          pause: 30
+
+        }
+
+      ]
+
+    }
+
+  };
+
+  function kopie() {
+
+    return JSON.parse(JSON.stringify(daten));
+
+  }
+
+  test(
+
+    "Vollständiges Kalenderobjekt akzeptiert",
+
+    () => h.pruefen(kopie())
+
+  );
+
+  test(
+
+    "Getrennte identische Kalenderobjekte akzeptiert",
+
+    () => h.kalenderStimmenUeberein(
+      kalender, {...kalender}
+    )
+
+  );
+
+  test(
+
+    "Andere Reihenfolge der Eigenschaften erlaubt",
+
+    () => h.kalenderStimmenUeberein(
+
+      kalender,
+
+      Object.fromEntries(
+        Object.entries(kalender).reverse()
+      )
+
+    )
+
+  );
+
+  test(
+
+    "Altes Zeichenkettenformat abgelehnt",
+
+    () => {
+
+      const d = kopie();
+
+      d.diagramm.zeitraum = "tag";
+
+      return abgelehnt(() => h.pruefen(d));
+
+    }
+
+  );
+
+  test(
+
+    "Fehlendes Kalenderobjekt abgelehnt",
+
+    () => {
+
+      const d = kopie();
+
+      delete d.diagramm.zeitraum;
+
+      return abgelehnt(() => h.pruefen(d));
+
+    }
+
+  );
+
+  test(
+
+    "Null-Kalender abgelehnt",
+
+    () => {
+
+      const d = kopie();
+
+      d.diagramm.zeitraum = null;
+
+      return abgelehnt(() => h.pruefen(d));
+
+    }
+
+  );
+
+  test(
+
+    "Array statt Kalender abgelehnt",
+
+    () => {
+
+      const d = kopie();
+
+      d.diagramm.zeitraum = [];
+
+      return abgelehnt(() => h.pruefen(d));
+
+    }
+
+  );
+
+
+  /* -----------------------------------------------------
+     10.3 – Abweichende Kalenderdaten
+     ----------------------------------------------------- */
+
+  console.log("===== KALENDERABWEICHUNGEN =====");
+
+  const abweichungen = {
+
+    zeitraum: "woche",
+
+    heute: "2026-12-06",
+
+    bezugsdatum: "2026-12-03",
+
+    start: "2026-12-03",
+
+    ende: "2026-12-05",
+
+    kalenderStart: "2026-12-03",
+
+    kalenderEnde: "2026-12-05",
+
+    aktuellerZeitraum: true,
+
+    enthaeltZukunft: true
+
+  };
+
+  for (const [feld, wert] of Object.entries(
+    abweichungen
+  )) {
+
+    test(
+
+      "Abweichung erkannt: " + feld,
+
+      () => {
+
+        const d = kopie();
+
+        d.diagramm.zeitraum[feld] = wert;
+
+        return abgelehnt(() => h.pruefen(d));
+
+      }
+
+    );
+
+  }
+
+  for (const feld of Object.keys(abweichungen)) {
+
+    test(
+
+      "Fehlendes Kalenderfeld erkannt: " + feld,
+
+      () => {
+
+        const d = kopie();
+
+        delete d.diagramm.zeitraum[feld];
+
+        return abgelehnt(() => h.pruefen(d));
+
+      }
+
+    );
+
+  }
+
+  test(
+
+    "Fehlender Kalenderstatus in beiden Objekten",
+
+    () => {
+
+      const d = kopie();
+
+      delete d.kalender.aktuellerZeitraum;
+
+      delete d.diagramm.zeitraum.aktuellerZeitraum;
+
+      return abgelehnt(() => h.pruefen(d));
+
+    }
+
+  );
+
+  test(
+
+    "Ungültiger Statusdatentyp abgelehnt",
+
+    () => {
+
+      const d = kopie();
+
+      d.kalender.enthaeltZukunft = "false";
+
+      d.diagramm.zeitraum.enthaeltZukunft = "false";
+
+      return abgelehnt(() => h.pruefen(d));
+
+    }
+
+  );
+
+
+  /* -----------------------------------------------------
+     10.4 – Übernahme und Filtererhalt
+     ----------------------------------------------------- */
+
+  console.log("===== DATENÜBERNAHME =====");
+
+  test(
+
+    "Serverdaten erfolgreich übernommen",
+
+    () => {
+
+      h.uebernehmen(kopie());
+
+      return h.datum === kalender.bezugsdatum;
+
+    }
+
+  );
+
+  test(
+
+    "Lernzeitfilter bleibt bei Aktualisierung",
+
+    () => {
+
+      h.filter = "lernzeit";
+
+      h.uebernehmen(kopie());
+
+      return h.filter === "lernzeit";
+
+    }
+
+  );
+
+  test(
+
+    "Manuell gewählter Gesamtfilter bleibt erhalten",
+
+    () => {
+
+      h.filter = "overall";
+
+      h.uebernehmen(kopie());
+
+      return h.filter === "overall";
+
+    }
+
+  );
+
+  test(
+
+    "Manuell gewählter Menüfilter bleibt erhalten",
+
+    () => {
+
+      h.filter = "menue";
+
+      h.uebernehmen(kopie());
+
+      return h.filter === "menue";
+
+    }
+
+  );
+
+  test(
+
+    "Manuell gewählter Pausenfilter bleibt erhalten",
+
+    () => {
+
+      h.filter = "pause";
+
+      h.uebernehmen(kopie());
+
+      return h.filter === "pause";
+
+    }
+
+  );
+
+  test(
+
+    "Fehlerhafte Daten ersetzen gültige Daten nicht",
+
+    () => {
+
+      h.uebernehmen(kopie());
+
+      const vorher = h.daten;
+
+      const d = kopie();
+
+      d.diagramm.zeitraum = "tag";
+
+      const fehler = abgelehnt(
+        () => h.uebernehmen(d)
+      );
+
+      return fehler && h.daten === vorher;
+
+    }
+
+  );
+
+  test(
+
+    "Eingehende Daten werden nicht verändert",
+
+    () => {
+
+      const d = kopie();
+
+      const vorher = JSON.stringify(d);
+
+      h.uebernehmen(d);
+
+      return JSON.stringify(d) === vorher;
+
+    }
+
+  );
+
+  test(
+
+    "Zurücksetzen entfernt historische Daten",
+
+    () => {
+
+      h.zuruecksetzen();
+
+      return (
+
+        h.daten === null &&
+
+        h.datum === null &&
+
+        h.auswahl === null &&
+
+        h.filter === "lernzeit"
+
+      );
+
+    }
+
+  );
+
+
+  /* -----------------------------------------------------
+     10.5 – Ergebnis
+     ----------------------------------------------------- */
+
+  console.log("============================");
+
+  console.log(
+
+    bestanden + "/" + gesamt +
+
+    " Kalender- und Filtertests bestanden."
+
+  );
+
+  console.log(
+
+    "Keine Serveranfragen oder Datenänderungen."
+
   );
 
   return {bestanden, gesamt};
