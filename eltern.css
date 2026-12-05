@@ -1604,1271 +1604,263 @@ input[type="range"]::-moz-range-thumb {
   }
 }
 
-[Log] Elternzentrale 1.5.2 gestartet. (eltern.js, line 3277)
-> (() => {
 
-  const pruefungen = [
+/* =====================================================
+   VERSION 1.5.2 – TAGESZIELE ELTERNZENTRALE
+   =====================================================
 
-    [
-      "Eltern-App Version 1.5.2",
-      ELTERN_VERSION === "1.5.2"
-    ],
+   01 – Tageszielcontainer
+   02 – Einzelne Tagesziele
+   03 – Titel und Fortschrittswerte
+   04 – Fortschrittsbalken
+   05 – Hinweise
+   06 – Erreichte Tagesziele
+   07 – Deaktivierte Lernzeitziele
+   08 – Mobile Darstellung
+   09 – Reduzierte Animationen
 
-    [
-      "Neue Cache-Version geladen",
-      [...document.scripts].some(s =>
-        s.getAttribute("src") ===
-        "eltern.js?v=1.5.2.1"
-      )
-    ],
+   ===================================================== */
 
-    [
-      "Historieninitialisierung vorhanden",
-      typeof elternHistorieInitialisieren === "function"
-    ],
 
-    [
-      "Historienanzeige vorhanden",
-      typeof elternHistorieAnzeigeAktualisieren === "function"
-    ],
+/* =====================================================
+   01 – TAGESZIELCONTAINER
+   ===================================================== */
 
-    [
-      "Historiencontainer erstellt",
-      !!ElternHistorie.container
-    ],
+.tagesziele {
 
-    [
-      "Historiencontainer im Dokument",
-      !!ElternHistorie.container &&
-      ElternHistorie.container.isConnected
-    ],
-
-    [
-      "Nur ein Historiencontainer",
-      document.querySelectorAll(".historie").length === 1
-    ],
-
-    [
-      "Standardfilter aktive Lernzeit",
-      ElternHistorie.filter === "lernzeit"
-    ],
-
-    [
-      "Bisheriges Backend weiterhin erreichbar",
-      Eltern.daten?.version === "1.5"
-    ],
-
-    [
-      "Historie beim alten Backend ausgeblendet",
-      ElternHistorie.container?.hidden === true
-    ]
-
-  ];
-
-  let bestanden = 0;
-
-  console.log("===== HISTORIEN-LIVEKONTROLLE =====");
-
-  for (const [name, ok] of pruefungen) {
-
-    if (ok) {
-
-      bestanden++;
-
-      console.log("OK: " + name);
-
-    } else {
-
-      console.error("FEHLER: " + name);
-
-    }
-
-  }
-
-  console.log("============================");
-
-  console.log(
-    bestanden + "/" + pruefungen.length +
-    " Prüfungen bestanden."
-  );
-
-  console.log("Keine Tabellendaten verändert.");
-
-})();
-[Log] ===== HISTORIEN-LIVEKONTROLLE =====
-[Log] OK: Eltern-App Version 1.5.2
-[Log] OK: Neue Cache-Version geladen
-[Log] OK: Historieninitialisierung vorhanden
-[Log] OK: Historienanzeige vorhanden
-[Log] OK: Historiencontainer erstellt
-[Log] OK: Historiencontainer im Dokument
-[Log] OK: Nur ein Historiencontainer
-[Log] OK: Standardfilter aktive Lernzeit
-[Log] OK: Bisheriges Backend weiterhin erreichbar
-[Log] OK: Historie beim alten Backend ausgeblendet
-[Log] ============================
-[Log] 10/10 Prüfungen bestanden.
-[Log] Keine Tabellendaten verändert.
-< undefined
-> 
-(async () => {
-
-  /* =====================================================
-     01 – DARSTELLUNGSFUNKTIONEN
-     ===================================================== */
-
-  console.log("===== DARSTELLUNGSFUNKTIONEN =====");
-
-  const funktionen = {
-
-    statistikBalken,
-    zeitdashboardAnzeigen,
-    elementErstellen,
-    zeitText,
-    prozentText,
-    allesAnzeigen,
-    anmelden,
-    abmelden,
-    beschaeftigtSetzen,
-    zeitraumWaehlen
-
-  };
-
-  for (const [name, funktion] of
-    Object.entries(funktionen)) {
-
-    console.log(
-
-      "\n===== " + name + " =====\n" +
-      funktion.toString()
-
-    );
-
-  }
-
-
-  /* =====================================================
-     02 – CSS-DATEI ERMITTELN
-     ===================================================== */
-
-  const cssLink = [
-
-    ...document.querySelectorAll(
-      'link[rel="stylesheet"]'
-    )
-
-  ].find(link =>
-
-    new URL(link.href)
-      .pathname.endsWith("/eltern.css")
-
-  );
-
-  if (!cssLink) {
-
-    throw new Error(
-      "eltern.css nicht gefunden."
-    );
-
-  }
-
-  const url = new URL(cssLink.href);
-
-  url.searchParams.set(
-    "kontrolle",
-    Date.now()
-  );
-
-  const antwort = await fetch(
-
-    url.href,
-
-    {cache: "no-store"}
-
-  );
-
-  if (!antwort.ok) {
-
-    throw new Error(
-      "CSS konnte nicht geladen werden."
-    );
-
-  }
-
-  const css = await antwort.text();
-
-
-  /* =====================================================
-     03 – CSS-FARBVARIABLEN
-     ===================================================== */
-
-  console.log("===== CSS-FARBVARIABLEN =====");
-
-  const variablen = css.match(
-
-    /--[\w-]+\s*:[^;{}]+;/g
-
-  ) || [];
-
-  console.log(
-
-    [...new Set(variablen)].join("\n")
-
-  );
-
-
-  /* =====================================================
-     04 – BESTEHENDE BALKENGESTALTUNG
-     ===================================================== */
-
-  console.log("===== BALKEN-CSS =====");
-
-  const regeln = css.match(
-
-    /[^{}]*\{[^{}]*\}/g
-
-  ) || [];
-
-  for (const regel of regeln) {
-
-    const selektor =
-      regel.split("{")[0];
-
-    if (
-
-      selektor.includes(".balken-") ||
-
-      selektor.includes(".historie-")
-
-    ) {
-
-      console.log(regel.trim());
-
-    }
-
-  }
-
-
-  /* =====================================================
-     05 – AKTUELLE DASHBOARD-DATEN
-     ===================================================== */
-
-  console.log("===== DASHBOARD-DATEN =====");
-
-  console.log(
-    "Backend-Version:",
-    Eltern.daten?.version
-  );
-
-  console.log(
-    "Zeitraum:",
-    Eltern.zeitraum
-  );
-
-  console.log(
-    "Historisches Bezugsdatum:",
-    ElternHistorie.datum
-  );
-
-  console.log(
-    "Schulfächer:",
-    JSON.stringify(
-      Eltern.daten?.faecher || [],
-      null,
-      2
-    )
-  );
-
-  console.log(
-    "Tagesziele vorhanden:",
-    !!Eltern.daten?.tagesziele
-  );
-
-  console.log(
-    "Tagesziele:",
-    JSON.stringify(
-      Eltern.daten?.tagesziele || null,
-      null,
-      2
-    )
-  );
-
-  console.log(
-    "Lernzeitbalken:",
-    $("fachZeitBalken").outerHTML
-  );
-
-
-  /* =====================================================
-     06 – DATEIVERSIONEN
-     ===================================================== */
-
-  console.log("===== DATEIVERSIONEN =====");
-
-  console.log(
-    "Eltern-App:",
-    ELTERN_VERSION
-  );
-
-  console.log(
-    "Historienmodul:",
-    ElternHistorie.version
-  );
-
-  console.log(
-    "CSS:",
-    cssLink.getAttribute("href")
-  );
-
-  console.log(
-    "Skripte:",
-    [...document.scripts]
-      .map(s => s.getAttribute("src"))
-      .filter(s => s && s.includes("eltern"))
-  );
-
-  console.log("============================");
-
-  console.log("Bestandsprüfung abgeschlossen.");
-
-  console.log("Keine Dateien verändert.");
-
-  console.log("Keine Tabellendaten verändert.");
-
-})();
-
-[Log] ===== DARSTELLUNGSFUNKTIONEN =====
-[Log] 
-===== statistikBalken =====
-function statistikBalken(
-  container,
-  name,
-  wert,
-  prozentwert,
-  farbe = "var(--blau)",
-  info = "",
-  schwaeche = false
-) {
-
-  const eintrag = elementErstellen(
-    "div",
-    schwaeche
-      ? "balken-eintrag schwaeche-eintrag"
-      : "balken-eintrag"
-  );
-
-  const kopf = elementErstellen(
-    "div",
-    "balken-kopf"
-  );
-
-  kopf.appendChild(
-    elementErstellen("span", "", name)
-  );
-
-  kopf.appendChild(
-    elementErstellen("span", "", wert)
-  );
-
-  const hintergrund = elementErstellen(
-    "div",
-    "balken-hintergrund"
-  );
-
-  const fuellung = elementErstellen(
-    "div",
-    "balken-fuellung"
-  );
-
-  fuellung.style.width =
-    prozent(prozentwert) + "%";
-
-  fuellung.style.background = farbe;
-
-  hintergrund.appendChild(fuellung);
-
-  eintrag.appendChild(kopf);
-  eintrag.appendChild(hintergrund);
-
-  if (info) {
-
-    eintrag.appendChild(
-      elementErstellen(
-        "div",
-        "balken-info",
-        info
-      )
-    );
-
-  }
-
-  container.appendChild(eintrag);
-
-}
-[Log] 
-===== zeitdashboardAnzeigen =====
-function zeitdashboardAnzeigen() {
-
-  const zeiten = Eltern.daten.zeiten;
-
-  textSetzen(
-    "overallTime",
-    zeitText(zeiten.overall)
-  );
-
-  textSetzen(
-    "aktiveLernzeit",
-    zeitText(zeiten.lernzeit)
-  );
-
-  textSetzen(
-    "menueZeit",
-    zeitText(zeiten.menue)
-  );
-
-  textSetzen(
-    "pausenZeit",
-    zeitText(zeiten.pause)
-  );
-
-  const aktivAnteil = anteil(
-    zahl(zeiten.lernzeit),
-    zahl(zeiten.overall)
-  );
-
-  textSetzen(
-    "aktivAnteil",
-    prozentText(aktivAnteil)
-  );
-
-  balkenSetzen(
-    "aktivBalken",
-    aktivAnteil
-  );
-
-  if (Eltern.zeitraum === "gesamt") {
-
-    textSetzen(
-      "zeitraumAnzeige",
-      "Gesamter Zeitraum"
-    );
-
-  } else if (zeiten.start === zeiten.ende) {
-
-    textSetzen(
-      "zeitraumAnzeige",
-      datumText(zeiten.start)
-    );
-
-  } else {
-
-    textSetzen(
-      "zeitraumAnzeige",
-      datumText(zeiten.start) +
-      " – " +
-      datumText(zeiten.ende)
-    );
-
-  }
-
-  const container = $("fachZeitBalken");
-
-  container.replaceChildren();
-
-  const faecher = [
-    ...(zeiten.faecher || [])
-  ].sort(
-    (a, b) => zahl(b.sekunden) -
-              zahl(a.sekunden)
-  );
-
-  if (!faecher.length) {
-
-    leertext(
-      container,
-      "Noch keine Schulfächer vorhanden."
-    );
-
-  }
-
-  faecher.forEach(fach => {
-
-    const p = anteil(
-      zahl(fach.sekunden),
-      zahl(zeiten.lernzeit)
-    );
-
-    statistikBalken(
-      container,
-      fach.name,
-      zeitText(fach.sekunden),
-      p,
-      fach.farbe || "var(--blau)",
-      prozentText(p) + " der aktiven Lernzeit"
-    );
-
-  });
-
-}
-[Log] 
-===== elementErstellen =====
-function elementErstellen(
-  typ,
-  klasse,
-  text
-) {
-
-  const element =
-    document.createElement(typ);
-
-  if (klasse) {
-
-    element.className = klasse;
-
-  }
-
-  if (text !== undefined) {
-
-    element.textContent = text;
-
-  }
-
-  return element;
-
-}
-[Log] 
-===== zeitText =====
-function zeitText(sekunden) {
-
-  const s = Math.max(
-    0,
-    Math.floor(zahl(sekunden))
-  );
-
-  const stunden = Math.floor(s / 3600);
-  const minuten = Math.floor(s % 3600 / 60);
-  const rest = s % 60;
-
-  if (stunden > 0) {
-
-    return stunden + " Std. " +
-      minuten + " Min.";
-
-  }
-
-  if (minuten > 0) {
-
-    return minuten + " Min. " +
-      rest + " Sek.";
-
-  }
-
-  return rest + " Sek.";
-
-}
-[Log] 
-===== prozentText =====
-function prozentText(wert) {
-
-  return Math.round(prozent(wert)) + " %";
-
-}
-[Log] 
-===== allesAnzeigen =====
-function allesAnzeigen() {
-
-  if (!Eltern.daten) return;
-
-  zeitraumButtonsAktualisieren();
-
-  zeitdashboardAnzeigen();
-
-  fachKachelnAnzeigen();
-
-  fachAnzeigen();
-
-  verwaltungAnzeigen();
-
-  elternHistorieAnzeigeAktualisieren();
-
-}
-[Log] 
-===== anmelden =====
-async function anmelden(
-  schluessel,
-  merken = false
-) {
-
-  if (Eltern.beschaeftigt) return;
-
-  beschaeftigtSetzen(true);
-
-  Eltern.schluessel =
-    String(schluessel || "").trim();
-
-  $("loginButton").disabled = true;
-
-  textSetzen(
-    "loginButton",
-    "Anmeldung läuft ..."
-  );
-
-  meldung("loginMeldung", "");
-
-  try {
-
-    if (!Eltern.schluessel) {
-
-      throw new Error(
-        "Bitte Zugangsschlüssel eingeben."
-      );
-
-    }
-
-    await dashboardAbrufen();
-
-    let gespeichert = true;
-
-    if (merken) {
-
-      gespeichert = speicherSchreiben(
-        STORAGE.zugang,
-        Eltern.schluessel
-      );
-
-    } else {
-
-      speicherLoeschen(STORAGE.zugang);
-
-    }
-
-    $("elternSchluessel").value = "";
-
-    $("anmeldung").hidden = true;
-    $("elternApp").hidden = false;
-
-    Eltern.geaendert = false;
-
-    seiteAnzeigen("startseite", true);
-
-    allesAnzeigen();
-
-    if (!gespeichert) {
-
-      meldung(
-        "appMeldung",
-        "Die Anmeldung konnte nicht dauerhaft gespeichert werden.",
-        "hinweis"
-      );
-
-    }
-
-  } catch (fehler) {
-
-    Eltern.schluessel = "";
-    Eltern.daten = null;
-
-    $("elternApp").hidden = true;
-    $("anmeldung").hidden = false;
-
-    if (fehler.zugangVerweigert) {
-
-      speicherLoeschen(STORAGE.zugang);
-
-    }
-
-    meldung(
-      "loginMeldung",
-      fehler.message,
-      "fehler"
-    );
-
-  } finally {
-
-    beschaeftigtSetzen(false);
-
-    $("loginButton").disabled = false;
-
-    textSetzen(
-      "loginButton",
-      "Anmelden"
-    );
-
-  }
-
-}
-[Log] 
-===== abmelden =====
-function abmelden(erzwungen = false) {
-
-  if (
-    !erzwungen &&
-    !aenderungenVerwerfen()
-  ) return;
-
-  speicherLoeschen(STORAGE.zugang);
-
-  Eltern.schluessel = "";
-  Eltern.daten = null;
-  Eltern.geaendert = false;
-  Eltern.zeitraum = "heute";
-  Eltern.fachansicht = "statistik";
-  Eltern.fach = "mathematik";
-
-  $("elternApp").hidden = true;
-  $("anmeldung").hidden = false;
-
-  $("elternSchluessel").value = "";
-  $("zugangMerken").checked = false;
-
-  meldung("loginMeldung", "");
-  meldung("appMeldung", "");
-  meldung("speicherMeldung", "");
-
-  verwaltungsreglerZuruecksetzen();
-
-  // Das Erscheinungsbild bleibt erhalten.
-
-}
-[Log] 
-===== beschaeftigtSetzen =====
-function beschaeftigtSetzen(wert) {
-
-  Eltern.beschaeftigt = Boolean(wert);
-
-  verwaltungsreglerAktualisieren();
-
-  if ($("aktualisierenButton")) {
-
-    $("aktualisierenButton").disabled =
-      Eltern.beschaeftigt;
-
-  }
-
-  if ($("gewichtungSumme")) {
-
-    gewichtungAktualisieren();
-
-  }
-
-}
-[Log] 
-===== zeitraumWaehlen =====
-async function zeitraumWaehlen(zeitraum) {
-
-  if (Eltern.beschaeftigt) return;
-
-  if (zeitraum === Eltern.zeitraum) return;
-
-  if (!aenderungenVerwerfen()) return;
-
-  const vorher = Eltern.zeitraum;
-
-  Eltern.zeitraum = zeitraum;
-
-  zeitraumButtonsAktualisieren();
-
-  const ok = await dashboardLaden();
-
-  if (!ok) {
-
-    Eltern.zeitraum = vorher;
-
-    zeitraumButtonsAktualisieren();
-
-  }
-
-}
-< Promise {status: "pending"}
-[Log] ===== CSS-FARBVARIABLEN =====
-[Log] --hintergrund: #0d1117;
---karte: #161e2b;
---karte-innen: #1c2635;
---navy: #101827;
---kopf: #111827;
---blau: #3b82f6;
---blau-dunkel: #60a5fa;
---blau-hover: #2563eb;
---gruen: #34d399;
---gold: #fbbf24;
---rot: #f87171;
---text: #f1f5f9;
---titel: #ffffff;
---sekundaer: #94a3b8;
---linie: #2b3748;
---balken: #293548;
---navigation: #202b3b;
---eingabe: #101827;
---button-sekundaer: #253247;
---button-hover: #334155;
---fehler-bg: #391e27;
---erfolg-bg: #15362d;
---hinweis-bg: #392f1c;
---lade-bg: #172d4c;
---radius: 18px;
---schatten: 0 4px 18px rgba(0,0,0,.18);
---hintergrund: #f0f3f8;
---karte: #ffffff;
---karte-innen: #f8fafc;
---navy: #14243c;
---kopf: #14243c;
---blau-dunkel: #2563eb;
---blau-hover: #1d4ed8;
---gruen: #15803d;
---gold: #b77908;
---rot: #dc2626;
---text: #172033;
---titel: #14243c;
---sekundaer: #64748b;
---linie: #e2e8f0;
---balken: #e9eef5;
---navigation: #e3e9f2;
---eingabe: #f8fafc;
---button-sekundaer: #edf2f8;
---button-hover: #e2e8f0;
---fehler-bg: #fef2f2;
---erfolg-bg: #f0fdf4;
---hinweis-bg: #fffbeb;
---lade-bg: #eaf2ff;
---schatten: 0 3px 14px rgba(20,36,60,.06);
-[Log] ===== BALKEN-CSS =====
-[Log] /* =========================================
-   STATISTIKBALKEN
-   ========================================= */
-
-.balken-liste {
   display: flex;
   flex-direction: column;
-  gap: 20px;
-}
-[Log] .balken-eintrag {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-[Log] .balken-kopf {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
 
-  gap: 10px;
+  gap: 12px;
 
-  font-size: 15px;
-  font-weight: 600;
-}
-[Log] .balken-kopf span:last-child {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-[Log] .balken-hintergrund {
-  width: 100%;
-  height: 22px;
-
-  border-radius: 7px;
-  background: var(--balken);
-  overflow: hidden;
-}
-[Log] .balken-fuellung {
-  height: 100%;
-  width: 0;
-
-  border-radius: 7px;
-  background: var(--blau);
-
-  transition: width .35s ease;
-}
-[Log] .balken-info {
-  font-size: 12px;
-  color: var(--sekundaer);
-}
-[Log] .schwaeche-eintrag .balken-kopf {
-  margin-bottom: 10px;
-}
-[Log] .schwaeche-eintrag .balken-info {
-  margin-top: 7px;
-}
-[Log] .balken-hintergrund {
-    height: 20px;
-  }
-[Log] .balken-kopf {
-    font-size: 14px;
-  }
-[Log] .historie-navigation {
-  display: grid;
-  grid-template-columns: 42px minmax(0, 1fr) 42px;
-  align-items: center;
-  gap: 8px;
-}
-[Log] .historie-navigation button,
-.historie-aktionen button {
-  min-height: 42px;
-  border: 1px solid var(--linie);
-  border-radius: 10px;
-  background: var(--button-sekundaer);
-  color: var(--text);
-  font-weight: 650;
-}
-[Log] .historie-datum {
-  text-align: center;
-  font-weight: 700;
-  font-size: 15px;
-}
-[Log] .historie-filter {
-  display: flex;
-  gap: 4px;
-  padding: 4px;
-  background: var(--navigation);
-  border-radius: 12px;
-}
-[Log] .historie-filter button {
-  flex: 1;
-  min-width: 0;
-  min-height: 38px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--sekundaer);
-  font-size: 13px;
-  font-weight: 600;
-}
-[Log] .historie-filter button.aktiv {
-  background: var(--karte);
-  color: var(--titel);
-}
-[Log] .historie-diagramm {
+  margin-top: 5px;
   padding: 12px;
+
   background: var(--karte-innen);
+
   border: 1px solid var(--linie);
-  border-radius: 14px;
-}
-[Log] .historie-tooltip {
-  display: flex;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-  min-height: 48px;
-  font-size: 13px;
-}
-[Log] .historie-tooltip strong {
-  color: var(--gold);
-}
-[Log] .historie-scroll {
-  overflow-x: auto;
-  padding: 6px 0;
-}
-[Log] .historie-plot {
-  display: flex;
-  align-items: stretch;
-  gap: 5px;
-  height: 190px;
-}
-[Log] .historie-saeule {
-  flex: 1;
+  border-radius: 12px;
+
   min-width: 0;
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) 24px;
-  align-items: end;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--sekundaer);
+
 }
-[Log] .historie-saeulenfeld {
-  height: 100%;
-  width: 100%;
+
+
+/* =====================================================
+   02 – EINZELNE TAGESZIELE
+   ===================================================== */
+
+.tagesziel-eintrag {
+
   display: flex;
-  align-items: end;
-  justify-content: center;
-  border-bottom: 1px solid var(--linie);
+  flex-direction: column;
+
+  gap: 7px;
+
+  min-width: 0;
+
 }
-[Log] .historie-saeulenwert {
-  width: 76%;
-  max-width: 64px;
-  background: var(--gold);
-  border-radius: 4px 4px 0 0;
-  opacity: .55;
+
+.tagesziel-eintrag +
+.tagesziel-eintrag {
+
+  padding-top: 12px;
+
+  border-top: 1px solid var(--linie);
+
 }
-[Log] .historie-saeule.aktiv .historie-saeulenwert {
-  opacity: 1;
-}
-[Log] .historie-saeule.aktiv {
-  color: var(--gold);
-}
-[Log] .historie-saeule:disabled {
-  opacity: .25;
-}
-[Log] .historie-saeulenlabel {
-  font-size: 11px;
-  text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-}
-[Log] .historie-aktionen {
+
+
+/* =====================================================
+   03 – TITEL UND FORTSCHRITTSWERTE
+   ===================================================== */
+
+.tagesziel-kopf {
+
   display: flex;
+
   align-items: center;
+  justify-content: space-between;
+
   flex-wrap: wrap;
-  gap: 8px;
+
+  gap: 5px 12px;
+
 }
-[Log] .historie-aktionen button {
-  padding: 8px 14px;
+
+.tagesziel-titel {
+
   font-size: 13px;
-}
-[Log] .historie-aktionen input {
-  min-height: 42px;
-  max-width: 100%;
-  padding: 6px 10px;
-  border: 1px solid var(--linie);
-  border-radius: 10px;
-  background: var(--eingabe);
+  font-weight: 600;
+
   color: var(--text);
+
 }
-[Log] .historie-summe {
+
+.tagesziel-wert {
+
+  font-size: 13px;
+  font-weight: 700;
+
   color: var(--titel);
-  font-size: 26px;
-  font-weight: 800;
+
+  font-variant-numeric: tabular-nums;
+
+  white-space: nowrap;
+
 }
-[Log] .historie-plot {
-    height: 160px;
-    gap: 3px;
-  }
-[Log] .historie-diagramm {
+
+
+/* =====================================================
+   04 – FORTSCHRITTSBALKEN
+   ===================================================== */
+
+.tagesziel-balken {
+
+  width: 100%;
+  height: 9px;
+
+  border-radius: 999px;
+
+  background: var(--balken);
+
+  overflow: hidden;
+
+}
+
+.tagesziel-fuellung {
+
+  width: 0;
+  height: 100%;
+
+  border-radius: 999px;
+
+  background: var(--gold);
+
+  transition:
+
+    width .35s ease,
+
+    background-color .25s ease;
+
+}
+
+
+/* =====================================================
+   05 – HINWEISE
+   ===================================================== */
+
+.tagesziel-hinweis {
+
+  font-size: 12px;
+
+  line-height: 1.4;
+
+  color: var(--sekundaer);
+
+}
+
+
+/* =====================================================
+   06 – ERREICHTE TAGESZIELE
+   ===================================================== */
+
+.tagesziel-eintrag.erreicht
+.tagesziel-fuellung {
+
+  background: var(--gruen);
+
+}
+
+.tagesziel-eintrag.erreicht
+.tagesziel-hinweis {
+
+  color: var(--gruen);
+
+  font-weight: 650;
+
+}
+
+.tagesziel-eintrag.erreicht
+.tagesziel-wert {
+
+  color: var(--gruen);
+
+}
+
+
+/* =====================================================
+   07 – DEAKTIVIERTE LERNZEITZIELE
+   ===================================================== */
+
+.tagesziel-eintrag.ohne-ziel
+.tagesziel-balken {
+
+  display: none;
+
+}
+
+.tagesziel-eintrag.ohne-ziel
+.tagesziel-hinweis {
+
+  color: var(--sekundaer);
+
+}
+
+
+/* =====================================================
+   08 – MOBILE DARSTELLUNG
+   ===================================================== */
+
+@media (max-width: 480px) {
+
+  .tagesziele {
+
     padding: 10px;
+
+    gap: 10px;
+
   }
-[Log] .historie-saeulenlabel {
-    font-size: 10px;
-  }
-[Log] .historie-filter button {
+
+  .tagesziel-titel,
+  .tagesziel-wert {
+
     font-size: 12px;
-  }
-[Log] ===== DASHBOARD-DATEN =====
-[Log] Backend-Version: – "1.5"
-[Log] Zeitraum: – "heute"
-[Log] Historisches Bezugsdatum: – null
-[Log] Schulfächer: – "[↵  {↵    \"id\": \"mathematik\",↵    \"name\": \"Mathematik\",↵    \"bild\": \"mathe.png\",↵    \"farbe\": \"#3b82f6\",↵    \"kategorien\": [↵    …"
-"[
-  {
-    \"id\": \"mathematik\",
-    \"name\": \"Mathematik\",
-    \"bild\": \"mathe.png\",
-    \"farbe\": \"#3b82f6\",
-    \"kategorien\": [
-      \"Addition\",
-      \"Subtraktion\",
-      \"Multiplikation\",
-      \"Division\",
-      \"Division_mit_Rest\"
-    ]
-  }
-]"
-[Log] Tagesziele vorhanden: – false
-[Log] Tagesziele: – "null"
-[Log] Lernzeitbalken: – "<div id=\"fachZeitBalken\" class=\"balken-liste\"><div class=\"balken-eintrag\"><div class=\"balken-kopf\"><span>Mathematik</span><span>…"
-"<div id=\"fachZeitBalken\" class=\"balken-liste\"><div class=\"balken-eintrag\"><div class=\"balken-kopf\"><span>Mathematik</span><span>0 Sek.</span></div><div class=\"balken-hintergrund\"><div class=\"balken-fuellung\" style=\"width: 0%; background: rgb(59, 130, 246);\"></div></div><div class=\"balken-info\">0 % der aktiven Lernzeit</div></div></div>"
-[Log] ===== DATEIVERSIONEN =====
-[Log] Eltern-App: – "1.5.2"
-[Log] Historienmodul: – "1.5.2"
-[Log] CSS: – "eltern.css?v=1.5.1.5"
-[Log] Skripte: – ["eltern-historie.js?v=1.5.2.1", "eltern.js?v=1.5.2.1"] (2)
-[Log] ============================
-[Log] Bestandsprüfung abgeschlossen.
-[Log] Keine Dateien verändert.
-[Log] Keine Tabellendaten verändert.
-> 
-(async () => {
-
-  console.log(
-    "===== TAGESZIELMODUL LADEN ====="
-  );
-
-  const antwort = await fetch(
-
-    "eltern-tagesziele.js?test=" + Date.now(),
-
-    {cache: "no-store"}
-
-  );
-
-  if (!antwort.ok) {
-
-    throw new Error(
-
-      "HTTP-Fehler: " + antwort.status
-
-    );
 
   }
 
-  const code = await antwort.text();
+  .tagesziel-hinweis {
 
-  console.log(
-    "HTTP-Status:", antwort.status
-  );
-
-  console.log(
-
-    "Dateizeilen:",
-
-    code.split("\n").length
-
-  );
-
-  const ausfuehren = new Function(
-
-    "elementErstellen",
-
-    code +
-
-    "\nreturn {" +
-
-    "modul: ElternTagesziele," +
-
-    "testen: elternTageszieleTesten" +
-
-    "};"
-
-  );
-
-  const test = ausfuehren(
-    elementErstellen
-  );
-
-  console.log(
-
-    "Modulversion:",
-
-    test.modul.version
-
-  );
-
-  const ergebnis = test.testen();
-
-  console.log("============================");
-
-  console.log(
-
-    "GESAMTERGEBNIS: " +
-
-    ergebnis.bestanden + "/" +
-
-    ergebnis.gesamt
-
-  );
-
-  if (
-
-    ergebnis.bestanden === ergebnis.gesamt &&
-
-    ergebnis.gesamt === 64
-
-  ) {
-
-    console.log(
-
-      "OK: Tageszielmodul vollständig getestet."
-
-    );
-
-    window.tageszielTestModul = test.modul;
-
-  } else {
-
-    console.error(
-
-      "Tageszielmodul noch nicht freigegeben."
-
-    );
+    font-size: 11px;
 
   }
 
-  console.log(
-    "Keine Tabellendaten verändert."
-  );
+  .tagesziel-balken {
 
-  return ergebnis;
+    height: 8px;
 
-})();
+  }
 
-[Log] ===== TAGESZIELMODUL LADEN =====
-< Promise {status: "pending"}
-[Log] HTTP-Status: – 200
-[Log] Dateizeilen: – 1623
-[Log] Modulversion: – "1.5.2"
-[Log] ===== SICHTBARKEIT =====
-[Log] OK: Aktueller Tag sichtbar
-[Log] OK: Zeitraum tag unterstützt
-[Log] OK: woche ohne Tagesziele
-[Log] OK: monat ohne Tagesziele
-[Log] OK: jahr ohne Tagesziele
-[Log] OK: gesamt ohne Tagesziele
-[Log] OK: Historischer Tag ausgeblendet
-[Log] OK: Veraltete Tagesziele ausgeblendet
-[Log] OK: Altes Backend ohne Tagesziele
-[Log] OK: Fehlende Dashboard-Daten
-[Log] OK: Falsche Tageszielversion
-[Log] OK: Fehlende Schulfächer
-[Log] OK: Dashboard ohne Kalender unterstützt
-[Log] OK: Falscher Zeitraum ohne Kalender
-[Log] ===== AUFGABEN =====
-[Log] OK: 24 von 30 Aufgaben
-[Log] OK: Keine Aufgabe erledigt
-[Log] OK: Noch genau eine Aufgabe
-[Log] OK: Aufgabenziel erreicht
-[Log] OK: Aufgabenziel überschritten
-[Log] OK: Aufgabenziel erhöht
-[Log] OK: Aufgabenziel reduziert
-[Log] OK: Ungültiges Aufgabenziel
-[Log] OK: Negative Aufgabenzahl
-[Log] OK: Dezimale Aufgabenzahl
-[Log] ===== LERNZEIT =====
-[Log] OK: 18:24 Minuten korrekt
-[Log] OK: Lernzeitziel deaktiviert
-[Log] OK: Noch keine Lernzeit
-[Log] OK: Lernzeitziel exakt erreicht
-[Log] OK: Lernzeitziel überschritten
-[Log] OK: Knapp vor Ziel nicht erreicht
-[Log] OK: Lernzeitziel erhöht
-[Log] OK: Lernzeitziel reduziert
-[Log] OK: Negative Lernzeit abgelehnt
-[Log] OK: Unendliche Lernzeit abgelehnt
-[Log] OK: NaN-Lernzeit abgelehnt
-[Log] OK: Negatives Lernzeitziel abgelehnt
-[Log] OK: Lernzeitziel über 60 abgelehnt
-[Log] OK: Dezimales Lernzeitziel abgelehnt
-[Log] OK: Zeichenkette nicht als Ziel akzeptiert
-[Log] ===== ZEITFORMAT =====
-[Log] OK: Null Sekunden
-[Log] OK: Sekunden zweistellig
-[Log] OK: Sekunden abgerundet
-[Log] OK: Restzeit aufgerundet
-[Log] OK: Mehr als eine Stunde
-[Log] ===== SCHULFÄCHER =====
-[Log] OK: Mathematik mit zwei Zielen
-[Log] OK: Unbekanntes Schulfach
-[Log] OK: Deutsch ohne Aufgabenziel
-[Log] OK: Fehlerhafte Fach-ID abgelehnt
-[Log] OK: Ungültiges Lernzeitziel unabhängig
-[Log] OK: Ungültiges Aufgabenziel unabhängig
-[Log] OK: Serverdaten bleiben unverändert
-[Log] ===== DOM-DARSTELLUNG =====
-[Log] OK: Tageszielkarte erstellt
-[Log] OK: Zwei Tageszieleinträge
-[Log] OK: Zwei Fortschrittsbalken
-[Log] OK: Aufgabenbalken 80 Prozent
-[Log] OK: Barrierefreier Fortschrittswert
-[Log] OK: Erfolgsanzeige bei Aufgabenziel
-[Log] OK: Erfolgsanzeige bei Lernzeitziel
-[Log] OK: Deaktiviertes Ziel ohne Balken
-[Log] OK: Keine doppelte Tageszielkarte
-[Log] OK: Zeitraumwechsel entfernt Tagesziele
-[Log] OK: Altes Backend entfernt Tagesziele
-[Log] OK: Bestehender Fachbalken bleibt erhalten
-[Log] OK: Fehlender Container toleriert
-[Log] ============================
-[Log] 64/64 Tageszieltests bestanden.
-[Log] Keine echten Serveranfragen.
-[Log] Keine Änderungen an Lerndaten.
-[Log] Keine Änderungen am sichtbaren Dashboard.
-[Log] ============================
-[Log] GESAMTERGEBNIS: 64/64
-[Log] OK: Tageszielmodul vollständig getestet.
-[Log] Keine Tabellendaten verändert.
+  .tagesziel-eintrag +
+  .tagesziel-eintrag {
+
+    padding-top: 10px;
+
+  }
+
+}
+
+
+/* =====================================================
+   09 – REDUZIERTE ANIMATIONEN
+   ===================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .tagesziel-fuellung {
+
+    transition: none;
+
+  }
+
+}
