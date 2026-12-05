@@ -1463,6 +1463,14 @@ function zeitdashboardAnzeigen() {
       prozentText(p) + " der aktiven Lernzeit"
     );
 
+    elternTageszieleFachAnzeigen(
+
+      container.lastElementChild,
+
+      fach.id
+
+    );
+
   });
 
 }
@@ -4875,6 +4883,452 @@ function elternHistorieIntegrationTesten() {
     gesamt
 
   };
+
+}
+
+
+
+
+/* =====================================================
+   26 – TAGESZIELE IM ZEITDASHBOARD
+   VERSION 1.5.2
+   ===================================================== */
+
+function elternTageszieleFachAnzeigen(
+
+  container,
+
+  fachId,
+
+  eltern = Eltern,
+
+  modul = typeof ElternTagesziele !== "undefined"
+    ? ElternTagesziele
+    : null
+
+) {
+
+  if (
+
+    !container ||
+
+    typeof fachId !== "string" ||
+
+    !fachId ||
+
+    !eltern ||
+
+    !eltern.daten ||
+
+    !modul ||
+
+    typeof modul.anzeigen !== "function" ||
+
+    typeof modul.heute !== "function"
+
+  ) {
+
+    return false;
+
+  }
+
+  try {
+
+    modul.anzeigen(
+
+      container,
+
+      fachId,
+
+      eltern.daten,
+
+      eltern.zeitraum,
+
+      modul.heute()
+
+    );
+
+    return true;
+
+  } catch (fehler) {
+
+    console.warn(
+
+      "[Tagesziele] Anzeige fehlgeschlagen:",
+
+      fehler.message
+
+    );
+
+    return false;
+
+  }
+
+}
+
+
+/* =====================================================
+   27 – TAGESZIEL-INTEGRATIONSTESTS
+   ===================================================== */
+
+function elternTageszieleIntegrationTesten() {
+
+  let bestanden = 0;
+
+  let gesamt = 0;
+
+  function pruefen(name, test) {
+
+    gesamt++;
+
+    try {
+
+      if (test() !== true) {
+
+        throw new Error(
+          "Prüfung fehlgeschlagen."
+        );
+
+      }
+
+      bestanden++;
+
+      console.log("OK: " + name);
+
+    } catch (fehler) {
+
+      console.error(
+
+        "FEHLER: " + name +
+        " – " + fehler.message
+
+      );
+
+    }
+
+  }
+
+  const heute = "2026-12-06";
+
+  const container =
+    document.createElement("div");
+
+  const daten = {
+
+    version: "1.5.2",
+
+    tagesziele: {}
+
+  };
+
+  const eltern = {
+
+    daten,
+
+    zeitraum: "heute"
+
+  };
+
+  const aufrufe = [];
+
+  const modul = {
+
+    heute() {
+
+      return heute;
+
+    },
+
+    anzeigen(...argumente) {
+
+      aufrufe.push(argumente);
+
+    }
+
+  };
+
+  function ausfuehren(
+
+    ziel = container,
+
+    fach = "mathematik",
+
+    zustand = eltern,
+
+    testModul = modul
+
+  ) {
+
+    return elternTageszieleFachAnzeigen(
+
+      ziel,
+
+      fach,
+
+      zustand,
+
+      testModul
+
+    );
+
+  }
+
+
+  /* =====================================================
+     01 – KORREKTE DATENÜBERGABE
+     ===================================================== */
+
+  console.log("===== DATENÜBERGABE =====");
+
+  pruefen("Tageszielmodul aufgerufen", () =>
+
+    ausfuehren() === true
+
+  );
+
+  pruefen("Genau ein Modulaufruf", () =>
+
+    aufrufe.length === 1
+
+  );
+
+  pruefen("Richtiger Fachcontainer", () =>
+
+    aufrufe[0][0] === container
+
+  );
+
+  pruefen("Richtige Fach-ID", () =>
+
+    aufrufe[0][1] === "mathematik"
+
+  );
+
+  pruefen("Originale Dashboard-Daten", () =>
+
+    aufrufe[0][2] === daten
+
+  );
+
+  pruefen("Richtiger Zeitraum", () =>
+
+    aufrufe[0][3] === "heute"
+
+  );
+
+  pruefen("Aktuelles Datum übergeben", () =>
+
+    aufrufe[0][4] === heute
+
+  );
+
+
+  /* =====================================================
+     02 – WEITERE FÄCHER UND ZEITRÄUME
+     ===================================================== */
+
+  console.log("===== FÄCHER UND ZEITRÄUME =====");
+
+  pruefen("Deutsch unterstützt", () =>
+
+    ausfuehren(container, "deutsch") &&
+
+    aufrufe.at(-1)[1] === "deutsch"
+
+  );
+
+  pruefen("HSU unterstützt", () =>
+
+    ausfuehren(container, "hsu") &&
+
+    aufrufe.at(-1)[1] === "hsu"
+
+  );
+
+  for (const zeitraum of [
+
+    "tag",
+
+    "woche",
+
+    "monat",
+
+    "jahr",
+
+    "gesamt"
+
+  ]) {
+
+    pruefen("Zeitraum " + zeitraum, () =>
+
+      ausfuehren(
+
+        container,
+
+        "mathematik",
+
+        {...eltern, zeitraum}
+
+      ) &&
+
+      aufrufe.at(-1)[3] === zeitraum
+
+    );
+
+  }
+
+
+  /* =====================================================
+     03 – FEHLERTOLERANZ
+     ===================================================== */
+
+  console.log("===== FEHLERTOLERANZ =====");
+
+  pruefen("Fehlender Container", () =>
+
+    ausfuehren(null) === false
+
+  );
+
+  pruefen("Leere Fach-ID", () =>
+
+    ausfuehren(container, "") === false
+
+  );
+
+  pruefen("Ungültige Fach-ID", () =>
+
+    ausfuehren(container, 123) === false
+
+  );
+
+  pruefen("Fehlender Elternzustand", () =>
+
+    ausfuehren(
+
+      container,
+
+      "mathematik",
+
+      null
+
+    ) === false
+
+  );
+
+  pruefen("Fehlende Dashboard-Daten", () =>
+
+    ausfuehren(
+
+      container,
+
+      "mathematik",
+
+      {daten: null}
+
+    ) === false
+
+  );
+
+  pruefen("Fehlendes Tageszielmodul", () =>
+
+    ausfuehren(
+
+      container,
+
+      "mathematik",
+
+      eltern,
+
+      null
+
+    ) === false
+
+  );
+
+  pruefen("Unvollständiges Modul", () =>
+
+    ausfuehren(
+
+      container,
+
+      "mathematik",
+
+      eltern,
+
+      {}
+
+    ) === false
+
+  );
+
+  pruefen("Fehlerhaftes Modul abgefangen", () =>
+
+    ausfuehren(
+
+      container,
+
+      "mathematik",
+
+      eltern,
+
+      {
+
+        heute: () => heute,
+
+        anzeigen() {
+
+          throw new Error(
+            "Absichtlicher Testfehler"
+          );
+
+        }
+
+      }
+
+    ) === false
+
+  );
+
+
+  /* =====================================================
+     04 – DATENSICHERHEIT
+     ===================================================== */
+
+  console.log("===== DATENSICHERHEIT =====");
+
+  const vorher = JSON.stringify(eltern);
+
+  ausfuehren();
+
+  pruefen("Dashboard-Daten unverändert", () =>
+
+    JSON.stringify(eltern) === vorher
+
+  );
+
+  pruefen("Kein sichtbarer Testcontainer", () =>
+
+    !container.isConnected
+
+  );
+
+
+  /* =====================================================
+     05 – ERGEBNIS
+     ===================================================== */
+
+  console.log("============================");
+
+  console.log(
+
+    bestanden + "/" + gesamt +
+
+    " Tagesziel-Integrationstests bestanden."
+
+  );
+
+  return {bestanden, gesamt};
 
 }
 
