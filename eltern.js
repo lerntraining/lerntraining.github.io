@@ -1208,6 +1208,8 @@ async function dashboardLaden() {
 
     beschaeftigtSetzen(false);
 
+    elternHistorieAnzeigeAktualisieren();
+
   }
 
 }
@@ -1225,6 +1227,8 @@ function allesAnzeigen() {
   fachAnzeigen();
 
   verwaltungAnzeigen();
+
+  elternHistorieAnzeigeAktualisieren();
 
 }
 
@@ -3266,6 +3270,8 @@ function elternAppStarten() {
     zeitKarte
   );
 
+  elternHistorieInitialisieren();
+
   ereignisseEinrichten();
 
   console.log(
@@ -4369,6 +4375,506 @@ async function elternBackendKompatibilitaetTesten() {
   );
 
   return {bestanden, gesamt};
+
+}
+
+
+
+
+/* =====================================================
+   24 – HISTORIENMODUL INTEGRATION
+   ===================================================== */
+
+function elternHistorieInitialisieren(
+
+  historie = typeof ElternHistorie !== "undefined"
+    ? ElternHistorie
+    : null
+
+) {
+
+  if (
+
+    !historie ||
+
+    typeof historie.einrichten !== "function"
+
+  ) {
+
+    return false;
+
+  }
+
+  historie.einrichten();
+
+  return true;
+
+}
+
+
+function elternHistorieAnzeigeAktualisieren(
+
+  historie = typeof ElternHistorie !== "undefined"
+    ? ElternHistorie
+    : null,
+
+  eltern = Eltern
+
+) {
+
+  if (
+
+    !historie ||
+
+    typeof historie.anzeigen !== "function" ||
+
+    typeof historie.zuruecksetzen !== "function"
+
+  ) {
+
+    return false;
+
+  }
+
+  if (
+
+    !eltern.schluessel ||
+
+    !eltern.daten ||
+
+    !eltern.daten.diagramm ||
+
+    !eltern.daten.kalender
+
+  ) {
+
+    historie.zuruecksetzen();
+
+    return false;
+
+  }
+
+  historie.anzeigen();
+
+  return true;
+
+}
+
+
+/* =====================================================
+   25 – HISTORIENINTEGRATION TESTEN
+   ===================================================== */
+
+function elternHistorieIntegrationTesten() {
+
+  let bestanden = 0;
+
+  let gesamt = 0;
+
+  function pruefen(name, test) {
+
+    gesamt++;
+
+    try {
+
+      if (test() !== true) {
+
+        throw new Error(
+          "Prüfung fehlgeschlagen"
+        );
+
+      }
+
+      bestanden++;
+
+      console.log("OK: " + name);
+
+    } catch (fehler) {
+
+      console.error(
+
+        "FEHLER: " + name +
+        " – " + fehler.message
+
+      );
+
+    }
+
+  }
+
+  function umgebung() {
+
+    const aufrufe = {
+
+      einrichten: 0,
+
+      anzeigen: 0,
+
+      zuruecksetzen: 0
+
+    };
+
+    const historie = {
+
+      einrichten() {
+
+        aufrufe.einrichten++;
+
+      },
+
+      anzeigen() {
+
+        aufrufe.anzeigen++;
+
+      },
+
+      zuruecksetzen() {
+
+        aufrufe.zuruecksetzen++;
+
+      }
+
+    };
+
+    const eltern = {
+
+      schluessel: "TEST",
+
+      beschaeftigt: false,
+
+      daten: {
+
+        version: "1.5.2",
+
+        diagramm: {},
+
+        kalender: {}
+
+      }
+
+    };
+
+    return {
+
+      aufrufe,
+
+      historie,
+
+      eltern
+
+    };
+
+  }
+
+
+  console.log("===== INITIALISIERUNG =====");
+
+
+  pruefen("Historienmodul initialisiert", () => {
+
+    const u = umgebung();
+
+    return (
+
+      elternHistorieInitialisieren(
+        u.historie
+      ) === true &&
+
+      u.aufrufe.einrichten === 1
+
+    );
+
+  });
+
+
+  pruefen("Fehlendes Modul toleriert", () => {
+
+    return elternHistorieInitialisieren(
+      null
+    ) === false;
+
+  });
+
+
+  pruefen("Fehlende Initialisierung toleriert", () => {
+
+    return elternHistorieInitialisieren(
+      {}
+    ) === false;
+
+  });
+
+
+  console.log("===== HISTORISCHE ANZEIGE =====");
+
+
+  pruefen("Historische Daten angezeigt", () => {
+
+    const u = umgebung();
+
+    return (
+
+      elternHistorieAnzeigeAktualisieren(
+
+        u.historie,
+
+        u.eltern
+
+      ) === true &&
+
+      u.aufrufe.anzeigen === 1 &&
+
+      u.aufrufe.zuruecksetzen === 0
+
+    );
+
+  });
+
+
+  pruefen("Aktualisierung während Laden", () => {
+
+    const u = umgebung();
+
+    u.eltern.beschaeftigt = true;
+
+    return (
+
+      elternHistorieAnzeigeAktualisieren(
+
+        u.historie,
+
+        u.eltern
+
+      ) === true &&
+
+      u.aufrufe.anzeigen === 1
+
+    );
+
+  });
+
+
+  pruefen("Aktualisierung nach Laden", () => {
+
+    const u = umgebung();
+
+    u.eltern.beschaeftigt = true;
+
+    elternHistorieAnzeigeAktualisieren(
+
+      u.historie,
+
+      u.eltern
+
+    );
+
+    u.eltern.beschaeftigt = false;
+
+    elternHistorieAnzeigeAktualisieren(
+
+      u.historie,
+
+      u.eltern
+
+    );
+
+    return u.aufrufe.anzeigen === 2;
+
+  });
+
+
+  console.log("===== KOMPATIBILITÄT =====");
+
+
+  pruefen("Altes Backend blendet Historie aus", () => {
+
+    const u = umgebung();
+
+    u.eltern.daten = {
+
+      version: "1.5"
+
+    };
+
+    return (
+
+      elternHistorieAnzeigeAktualisieren(
+
+        u.historie,
+
+        u.eltern
+
+      ) === false &&
+
+      u.aufrufe.zuruecksetzen === 1 &&
+
+      u.aufrufe.anzeigen === 0
+
+    );
+
+  });
+
+
+  pruefen("Fehlendes Diagramm", () => {
+
+    const u = umgebung();
+
+    delete u.eltern.daten.diagramm;
+
+    return (
+
+      elternHistorieAnzeigeAktualisieren(
+
+        u.historie,
+
+        u.eltern
+
+      ) === false &&
+
+      u.aufrufe.zuruecksetzen === 1
+
+    );
+
+  });
+
+
+  pruefen("Fehlender Kalender", () => {
+
+    const u = umgebung();
+
+    delete u.eltern.daten.kalender;
+
+    return (
+
+      elternHistorieAnzeigeAktualisieren(
+
+        u.historie,
+
+        u.eltern
+
+      ) === false &&
+
+      u.aufrufe.zuruecksetzen === 1
+
+    );
+
+  });
+
+
+  pruefen("Keine geladenen Daten", () => {
+
+    const u = umgebung();
+
+    u.eltern.daten = null;
+
+    return (
+
+      elternHistorieAnzeigeAktualisieren(
+
+        u.historie,
+
+        u.eltern
+
+      ) === false &&
+
+      u.aufrufe.zuruecksetzen === 1
+
+    );
+
+  });
+
+
+  pruefen("Kein Zugangsschlüssel", () => {
+
+    const u = umgebung();
+
+    u.eltern.schluessel = "";
+
+    return (
+
+      elternHistorieAnzeigeAktualisieren(
+
+        u.historie,
+
+        u.eltern
+
+      ) === false &&
+
+      u.aufrufe.zuruecksetzen === 1 &&
+
+      u.aufrufe.anzeigen === 0
+
+    );
+
+  });
+
+
+  pruefen("Fehlendes Historienmodul", () => {
+
+    const u = umgebung();
+
+    return elternHistorieAnzeigeAktualisieren(
+
+      null,
+
+      u.eltern
+
+    ) === false;
+
+  });
+
+
+  pruefen("Unvollständiges Historienmodul", () => {
+
+    const u = umgebung();
+
+    return elternHistorieAnzeigeAktualisieren(
+
+      {},
+
+      u.eltern
+
+    ) === false;
+
+  });
+
+
+  pruefen("Dashboard-Daten unverändert", () => {
+
+    const u = umgebung();
+
+    const vorher = JSON.stringify(u.eltern);
+
+    elternHistorieAnzeigeAktualisieren(
+
+      u.historie,
+
+      u.eltern
+
+    );
+
+    return JSON.stringify(u.eltern) === vorher;
+
+  });
+
+
+  console.log("============================");
+
+  console.log(
+
+    bestanden + "/" + gesamt +
+
+    " Historienintegrationstests bestanden."
+
+  );
+
+  return {
+
+    bestanden,
+
+    gesamt
+
+  };
 
 }
 
