@@ -1852,6 +1852,586 @@ function lernzeitClientTesten() {
 
 
 /* =========================================================
+   12 – AUTOMATISCHE TESTS – API-KOMPATIBILITÄT
+   VERSION 1.5.2
+   ========================================================= */
+
+function lernzeitApiFormatTesten() {
+
+  const tests = [];
+
+  const datum = "2026-12-05";
+
+  function pruefen(name, ok) {
+
+    tests.push({
+      name,
+      ok: Boolean(ok)
+    });
+
+    console.log(
+
+      (ok ? "OK: " : "FEHLER: ") + name
+
+    );
+
+  }
+
+
+  // -------------------------------------------------------
+  // 12.1 – Isolierte Testumgebung
+  // -------------------------------------------------------
+
+  const test = {
+
+    ...Lernzeit,
+
+    datum: null,
+
+    tagesziele: null,
+
+    serverBloecke: new Map(),
+
+    quittierteBloecke: new Map(),
+
+    bereit: false
+
+  };
+
+  const lokal = {
+
+    zeitbloecke: new Map(),
+
+    bestaetigteZeitbloecke: new Map(),
+
+    warteschlange: new Map()
+
+  };
+
+
+  // -------------------------------------------------------
+  // 12.2 – Tatsächliches Serverdatenformat
+  // -------------------------------------------------------
+
+  const ziele = {
+
+    version: "1.5.2",
+
+    datum,
+
+    faecher: {
+
+      mathematik: {
+
+        id: "mathematik",
+
+        name: "Mathematik",
+
+        lernzeit: {
+
+          sekunden: 900.125,
+
+          bestaetigteSekunden: 600,
+
+          vorlaeufigeSekunden: 300.125,
+
+          tagestraining: 600,
+
+          freiesUeben: 300.125,
+
+          zielMinuten: 30,
+
+          zielSekunden: 1800,
+
+          aktiv: true,
+
+          erreicht: false
+
+        }
+
+      }
+
+    }
+
+  };
+
+  const abgleich = {
+
+    version: "1.5.2",
+
+    datum,
+
+    bloecke: [
+
+      {
+
+        zeitblockId: "API-A",
+
+        sitzungsId: "TESTSITZUNG",
+
+        fach: "mathematik",
+
+        modus: "tag",
+
+        millisekunden: 600000,
+
+        status: "bestaetigt",
+
+        revision: 5
+
+      },
+
+      {
+
+        zeitblockId: "API-B",
+
+        sitzungsId: "TESTSITZUNG",
+
+        fach: "mathematik",
+
+        modus: "frei",
+
+        millisekunden: 300125,
+
+        status: "vorlaeufig",
+
+        revision: 8
+
+      }
+
+    ]
+
+  };
+
+  function fortschritt() {
+
+    return test.fachFortschritt(
+
+      "mathematik",
+
+      datum,
+
+      lokal
+
+    );
+
+  }
+
+
+  // -------------------------------------------------------
+  // 12.3 – Datenübernahme
+  // -------------------------------------------------------
+
+  console.log("===== API-DATENFORMAT =====");
+
+  pruefen(
+
+    "Serverblöcke ohne eigenes Datum akzeptiert",
+
+    test.serverUebernehmen(
+      ziele,
+      abgleich
+    )
+
+  );
+
+  pruefen(
+
+    "Zwei Serverblöcke übernommen",
+
+    test.serverBloecke.size === 2
+
+  );
+
+  pruefen(
+
+    "Datum automatisch ergänzt",
+
+    [...test.serverBloecke.values()]
+
+      .every(b => b.datum === datum)
+
+  );
+
+  pruefen(
+
+    "Originaldaten unverändert",
+
+    abgleich.bloecke.every(
+
+      b => b.datum === undefined
+
+    )
+
+  );
+
+  pruefen(
+
+    "Lernzeit millisekundengenau übernommen",
+
+    fortschritt().sekunden === 900.125
+
+  );
+
+  pruefen(
+
+    "Bestätigte Zeit korrekt",
+
+    fortschritt().bestaetigteSekunden === 600
+
+  );
+
+  pruefen(
+
+    "Vorläufige Zeit korrekt",
+
+    fortschritt().vorlaeufigeSekunden === 300.125
+
+  );
+
+  pruefen(
+
+    "Tagestraining korrekt",
+
+    fortschritt().tagestraining === 600
+
+  );
+
+  pruefen(
+
+    "Freies Üben korrekt",
+
+    fortschritt().freiesUeben === 300.125
+
+  );
+
+  pruefen(
+
+    "Lernzeitziel übernommen",
+
+    fortschritt().zielMinuten === 30
+
+  );
+
+  pruefen(
+
+    "Tagesdaten vollständig",
+
+    fortschritt().vollstaendig
+
+  );
+
+
+  // -------------------------------------------------------
+  // 12.4 – Abweichende Datumsangaben
+  // -------------------------------------------------------
+
+  console.log("===== DATUMSPRÜFUNG =====");
+
+  pruefen(
+
+    "Explizites korrektes Datum akzeptiert",
+
+    test.serverUebernehmen(
+
+      ziele,
+
+      {
+
+        ...abgleich,
+
+        bloecke: abgleich.bloecke.map(
+
+          b => ({ ...b, datum })
+
+        )
+
+      }
+
+    )
+
+  );
+
+  let abgelehnt = false;
+
+  try {
+
+    test.serverUebernehmen(
+
+      ziele,
+
+      {
+
+        ...abgleich,
+
+        bloecke: [
+
+          {
+
+            ...abgleich.bloecke[0],
+
+            datum: "2026-12-04"
+
+          }
+
+        ]
+
+      }
+
+    );
+
+  } catch (fehler) {
+
+    abgelehnt = true;
+
+  }
+
+  pruefen(
+
+    "Falsches Blockdatum abgelehnt",
+
+    abgelehnt
+
+  );
+
+  pruefen(
+
+    "Bisherige Lernzeit nach Fehler erhalten",
+
+    fortschritt().sekunden === 900.125
+
+  );
+
+
+  // -------------------------------------------------------
+  // 12.5 – Lokaler Revisionsabgleich
+  // -------------------------------------------------------
+
+  console.log("===== REVISIONEN =====");
+
+  lokal.warteschlange.set(
+
+    "API-B",
+
+    {
+
+      ...abgleich.bloecke[1],
+
+      datum,
+
+      bereich: "training"
+
+    }
+
+  );
+
+  pruefen(
+
+    "Identische Revision nicht doppelt gezählt",
+
+    fortschritt().sekunden === 900.125
+
+  );
+
+  lokal.warteschlange.set(
+
+    "API-B",
+
+    {
+
+      ...abgleich.bloecke[1],
+
+      datum,
+
+      bereich: "training",
+
+      millisekunden: 360125,
+
+      revision: 9
+
+    }
+
+  );
+
+  pruefen(
+
+    "Neuere lokale Revision übernommen",
+
+    fortschritt().sekunden === 960.125
+
+  );
+
+  lokal.warteschlange.set(
+
+    "API-B",
+
+    {
+
+      ...abgleich.bloecke[1],
+
+      datum,
+
+      bereich: "training",
+
+      millisekunden: 360125,
+
+      revision: 10,
+
+      status: "verworfen"
+
+    }
+
+  );
+
+  pruefen(
+
+    "Verworfene Zeit vollständig abgezogen",
+
+    fortschritt().sekunden === 600
+
+  );
+
+
+  // -------------------------------------------------------
+  // 12.6 – Verworfene Serverbuchungen
+  // -------------------------------------------------------
+
+  console.log("===== VERWORFENE BUCHUNGEN =====");
+
+  lokal.warteschlange.clear();
+
+  const abgleichNeu = {
+
+    ...abgleich,
+
+    bloecke: [
+
+      abgleich.bloecke[0],
+
+      {
+
+        ...abgleich.bloecke[1],
+
+        millisekunden: 0,
+
+        revision: 10,
+
+        status: "verworfen"
+
+      }
+
+    ]
+
+  };
+
+  pruefen(
+
+    "Verworfener Serverblock akzeptiert",
+
+    test.serverUebernehmen(
+
+      ziele,
+
+      abgleichNeu
+
+    )
+
+  );
+
+  pruefen(
+
+    "Verworfener Serverblock zählt nicht",
+
+    fortschritt().sekunden === 600
+
+  );
+
+  lokal.warteschlange.set(
+
+    "API-B",
+
+    {
+
+      ...abgleich.bloecke[1],
+
+      datum,
+
+      bereich: "training",
+
+      revision: 9
+
+    }
+
+  );
+
+  pruefen(
+
+    "Alte Revision reaktiviert keine Lernzeit",
+
+    fortschritt().sekunden === 600
+
+  );
+
+  pruefen(
+
+    "Verworfene Serverrevision bleibt erhalten",
+
+    test.serverBloecke.get("API-B")
+
+      ?.revision === 10
+
+  );
+
+
+  // -------------------------------------------------------
+  // 12.7 – Testergebnis
+  // -------------------------------------------------------
+
+  const bestanden = tests.filter(
+
+    t => t.ok
+
+  ).length;
+
+  console.log(
+
+    "================================="
+
+  );
+
+  console.log(
+
+    bestanden + "/" + tests.length +
+
+    " API-Format-Tests bestanden."
+
+  );
+
+  console.log(
+
+    "Keine echten Serveranfragen ausgeführt."
+
+  );
+
+  console.log(
+
+    "Keine Tabellendaten verändert."
+
+  );
+
+  return {
+
+    bestanden,
+
+    gesamt: tests.length,
+
+    fehler: tests.filter(t => !t.ok)
+
+  };
+
+}
+
+/* =========================================================
    ENDE – LERNZEIT VERSION 1.5.2
    ========================================================= */
 
