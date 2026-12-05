@@ -2795,3 +2795,804 @@ function lernzeitServeranbindungTesten() {
 /* =========================================================
    ENDE – LERNZEIT-SERVERDATENANBINDUNG
    ========================================================= */
+
+
+/* =========================================================
+   VERSION 1.5.2
+   PRODUKTIVE LERNZEITANZEIGE
+
+   Inhaltsverzeichnis
+   01 – Zeitformatierung
+   02 – Anzeigedaten berechnen
+   03 – Anzeige aktualisieren
+   04 – Automatische Aktualisierung
+   05 – Automatische Funktionstests
+   ========================================================= */
+
+
+/* =========================================================
+   01 – ZEITFORMATIERUNG
+   ========================================================= */
+
+function lernzeitAnzeigeZeittext(sekunden) {
+
+  const zeit = Math.max(
+    0,
+    Math.floor(sekunden)
+  );
+
+  const minuten = Math.floor(zeit / 60);
+
+  const rest = zeit % 60;
+
+  return minuten + ":" +
+    String(rest).padStart(2, "0");
+
+}
+
+
+/* =========================================================
+   02 – ANZEIGEDATEN BERECHNEN
+   ========================================================= */
+
+function lernzeitAnzeigeDaten(
+  sekunden,
+  zielMinuten,
+  vollstaendig = true
+) {
+
+  if (
+
+    !Number.isFinite(sekunden) ||
+    sekunden < 0 ||
+    !Number.isInteger(zielMinuten) ||
+    zielMinuten < 0 ||
+    zielMinuten > 60
+
+  ) {
+
+    throw new Error(
+      "Ungültige Lernzeitanzeigedaten."
+    );
+
+  }
+
+  const zeittext =
+    lernzeitAnzeigeZeittext(sekunden);
+
+  const zielSekunden = zielMinuten * 60;
+
+  const aktiv = zielMinuten > 0;
+
+  const erreicht =
+
+    vollstaendig &&
+    aktiv &&
+    sekunden >= zielSekunden;
+
+  const prozent = aktiv
+
+    ? Math.min(
+        100,
+        sekunden / zielSekunden * 100
+      )
+
+    : 0;
+
+  let wert;
+  let hinweis;
+
+  if (!vollstaendig) {
+
+    wert = zeittext + " Min.";
+
+    hinweis =
+      "Tagesdaten noch nicht vollständig geladen";
+
+  } else if (!aktiv) {
+
+    wert = zeittext + " Min.";
+
+    hinweis =
+      "Kein Lernzeitziel festgelegt";
+
+  } else {
+
+    wert = zeittext +
+      " / " + zielMinuten + " Min.";
+
+    if (erreicht) {
+
+      hinweis = "✓ Lernzeitziel erreicht";
+
+    } else {
+
+      const rest = Math.ceil(
+        zielSekunden - sekunden
+      );
+
+      hinweis =
+
+        "Noch " +
+        lernzeitAnzeigeZeittext(rest) +
+        " Min. bis zum Tagesziel";
+
+    }
+
+  }
+
+  return {
+
+    wert,
+    hinweis,
+    prozent,
+    erreicht,
+
+    balkenSichtbar:
+      vollstaendig && aktiv
+
+  };
+
+}
+
+
+/* =========================================================
+   03 – ANZEIGE AKTUALISIEREN
+   ========================================================= */
+
+function lernzeitAnzeigeDarstellen(
+  container,
+  daten
+) {
+
+  if (!container) return false;
+
+  const id = container.id;
+
+  const wert = document.getElementById(
+    id + "Wert"
+  );
+
+  const balken = document.getElementById(
+    id + "Balken"
+  );
+
+  const fuellung = document.getElementById(
+    id + "Fuellung"
+  );
+
+  const hinweis = document.getElementById(
+    id + "Hinweis"
+  );
+
+  if (
+
+    !wert ||
+    !balken ||
+    !fuellung ||
+    !hinweis
+
+  ) {
+
+    return false;
+
+  }
+
+  wert.textContent = daten.wert;
+
+  hinweis.textContent = daten.hinweis;
+
+  balken.hidden = !daten.balkenSichtbar;
+
+  fuellung.style.width =
+    daten.prozent + "%";
+
+  balken.setAttribute(
+
+    "aria-valuenow",
+
+    String(
+      Math.floor(daten.prozent)
+    )
+
+  );
+
+  container.classList.toggle(
+    "erreicht",
+    daten.erreicht
+  );
+
+  container.hidden = false;
+
+  return true;
+
+}
+
+
+function lernzeitAnzeigenAktualisieren() {
+
+  if (
+
+    typeof Lernzeit === "undefined" ||
+    document.hidden ||
+    !zugang ||
+    !serverDatenGueltig ||
+    !imMenue()
+
+  ) {
+
+    return;
+
+  }
+
+  const datum = Lernzeit.heute();
+
+  const containerListe =
+    document.querySelectorAll(
+      ".fachLernzeit[data-fach]"
+    );
+
+  for (const container of containerListe) {
+
+    try {
+
+      const fach = container.dataset.fach;
+
+      const zeit = Lernzeit.berechnen(
+        fach,
+        datum
+      );
+
+      const ziel = Lernzeit.zielLesen(
+        fach
+      );
+
+      const daten = lernzeitAnzeigeDaten(
+
+        zeit.sekunden,
+        ziel,
+        zeit.vollstaendig
+
+      );
+
+      lernzeitAnzeigeDarstellen(
+        container,
+        daten
+      );
+
+    } catch (fehler) {
+
+      container.hidden = true;
+
+      console.warn(
+
+        "[Lernzeit] Anzeige fehlgeschlagen:",
+
+        fehler.message
+
+      );
+
+    }
+
+  }
+
+}
+
+
+/* =========================================================
+   04 – AUTOMATISCHE AKTUALISIERUNG
+   ========================================================= */
+
+setInterval(
+
+  lernzeitAnzeigenAktualisieren,
+
+  1000
+
+);
+
+document.addEventListener(
+
+  "visibilitychange",
+
+  () => {
+
+    if (!document.hidden) {
+
+      lernzeitAnzeigenAktualisieren();
+
+    }
+
+  }
+
+);
+
+console.log(
+  "Lernzeit – Live-Anzeige verbunden."
+);
+
+
+/* =========================================================
+   05 – AUTOMATISCHE FUNKTIONSTESTS
+   ========================================================= */
+
+function lernzeitAnzeigeTesten() {
+
+  const tests = [];
+
+  function pruefen(name, fn) {
+
+    let ok = false;
+    let fehler = "";
+
+    try {
+
+      ok = Boolean(fn());
+
+    } catch (e) {
+
+      fehler = e.message;
+
+    }
+
+    tests.push({
+
+      name,
+      ok,
+      fehler
+
+    });
+
+    console.log(
+
+      (ok ? "OK: " : "FEHLER: ") +
+      name +
+      (fehler ? " – " + fehler : "")
+
+    );
+
+  }
+
+  function ablehnen(fn) {
+
+    try {
+
+      fn();
+
+      return false;
+
+    } catch {
+
+      return true;
+
+    }
+
+  }
+
+
+  /* 05.1 – Zeitformatierung */
+
+  console.log("===== ZEITFORMATIERUNG =====");
+
+  pruefen(
+
+    "Null Sekunden",
+
+    () => lernzeitAnzeigeZeittext(0)
+      === "0:00"
+
+  );
+
+  pruefen(
+
+    "Einzelne Sekunde",
+
+    () => lernzeitAnzeigeZeittext(1)
+      === "0:01"
+
+  );
+
+  pruefen(
+
+    "59 Sekunden",
+
+    () => lernzeitAnzeigeZeittext(59)
+      === "0:59"
+
+  );
+
+  pruefen(
+
+    "Eine Minute",
+
+    () => lernzeitAnzeigeZeittext(60)
+      === "1:00"
+
+  );
+
+  pruefen(
+
+    "18 Minuten 24 Sekunden",
+
+    () => lernzeitAnzeigeZeittext(1104)
+      === "18:24"
+
+  );
+
+  pruefen(
+
+    "Sekundenbruchteile abgerundet",
+
+    () => lernzeitAnzeigeZeittext(59.999)
+      === "0:59"
+
+  );
+
+  pruefen(
+
+    "Lernzeit über einer Stunde",
+
+    () => lernzeitAnzeigeZeittext(3661)
+      === "61:01"
+
+  );
+
+
+  /* 05.2 – Deaktiviertes Ziel */
+
+  console.log("===== OHNE LERNZEITZIEL =====");
+
+  pruefen(
+
+    "Zeit wird ohne Ziel angezeigt",
+
+    () => lernzeitAnzeigeDaten(1104, 0)
+      .wert === "18:24 Min."
+
+  );
+
+  pruefen(
+
+    "Kein Fortschrittsbalken",
+
+    () => !lernzeitAnzeigeDaten(1104, 0)
+      .balkenSichtbar
+
+  );
+
+  pruefen(
+
+    "Kein Zielstatus erreicht",
+
+    () => !lernzeitAnzeigeDaten(1104, 0)
+      .erreicht
+
+  );
+
+  pruefen(
+
+    "Hinweis ohne Lernzeitziel",
+
+    () => lernzeitAnzeigeDaten(1104, 0)
+      .hinweis ===
+      "Kein Lernzeitziel festgelegt"
+
+  );
+
+
+  /* 05.3 – Aktives Lernzeitziel */
+
+  console.log("===== AKTIVES LERNZEITZIEL =====");
+
+  pruefen(
+
+    "Zeit und Ziel korrekt angezeigt",
+
+    () => lernzeitAnzeigeDaten(1104, 30)
+      .wert === "18:24 / 30 Min."
+
+  );
+
+  pruefen(
+
+    "Fortschrittsbalken sichtbar",
+
+    () => lernzeitAnzeigeDaten(1104, 30)
+      .balkenSichtbar
+
+  );
+
+  pruefen(
+
+    "Fortschritt korrekt berechnet",
+
+    () => Math.abs(
+
+      lernzeitAnzeigeDaten(1104, 30)
+        .prozent - 61.3333333333
+
+    ) < 0.00001
+
+  );
+
+  pruefen(
+
+    "Restzeit korrekt berechnet",
+
+    () => lernzeitAnzeigeDaten(1104, 30)
+      .hinweis ===
+      "Noch 11:36 Min. bis zum Tagesziel"
+
+  );
+
+  pruefen(
+
+    "Restzeit vor Ziel aufgerundet",
+
+    () => lernzeitAnzeigeDaten(1799.9, 30)
+      .hinweis ===
+      "Noch 0:01 Min. bis zum Tagesziel"
+
+  );
+
+  pruefen(
+
+    "Tagesbeginn mit null Prozent",
+
+    () => lernzeitAnzeigeDaten(0, 30)
+      .prozent === 0
+
+  );
+
+  pruefen(
+
+    "Tagesziel noch nicht erreicht",
+
+    () => !lernzeitAnzeigeDaten(1799.9, 30)
+      .erreicht
+
+  );
+
+
+  /* 05.4 – Erreichtes Lernzeitziel */
+
+  console.log("===== LERNZEITZIEL ERREICHT =====");
+
+  pruefen(
+
+    "Ziel exakt erreicht",
+
+    () => lernzeitAnzeigeDaten(1800, 30)
+      .erreicht
+
+  );
+
+  pruefen(
+
+    "Ziel überschritten",
+
+    () => lernzeitAnzeigeDaten(2400, 30)
+      .erreicht
+
+  );
+
+  pruefen(
+
+    "Balken auf 100 Prozent begrenzt",
+
+    () => lernzeitAnzeigeDaten(2400, 30)
+      .prozent === 100
+
+  );
+
+  pruefen(
+
+    "Tatsächliche Lernzeit bleibt erhalten",
+
+    () => lernzeitAnzeigeDaten(2400, 30)
+      .wert === "40:00 / 30 Min."
+
+  );
+
+  pruefen(
+
+    "Erledigt-Hinweis korrekt",
+
+    () => lernzeitAnzeigeDaten(1800, 30)
+      .hinweis === "✓ Lernzeitziel erreicht"
+
+  );
+
+
+  /* 05.5 – Unvollständige Serverdaten */
+
+  console.log("===== SERVERDATEN =====");
+
+  pruefen(
+
+    "Unvollständige Daten gekennzeichnet",
+
+    () => lernzeitAnzeigeDaten(600, 30, false)
+      .hinweis ===
+      "Tagesdaten noch nicht vollständig geladen"
+
+  );
+
+  pruefen(
+
+    "Kein falsches Erledigt-Signal",
+
+    () => !lernzeitAnzeigeDaten(1800, 30, false)
+      .erreicht
+
+  );
+
+  pruefen(
+
+    "Unvollständiger Fortschritt ausgeblendet",
+
+    () => !lernzeitAnzeigeDaten(600, 30, false)
+      .balkenSichtbar
+
+  );
+
+  pruefen(
+
+    "Lokale Lernzeit bleibt sichtbar",
+
+    () => lernzeitAnzeigeDaten(600, 30, false)
+      .wert === "10:00 Min."
+
+  );
+
+
+  /* 05.6 – Fehlerabsicherung */
+
+  console.log("===== FEHLERABSICHERUNG =====");
+
+  pruefen(
+
+    "Negative Lernzeit abgelehnt",
+
+    () => ablehnen(
+
+      () => lernzeitAnzeigeDaten(-1, 30)
+
+    )
+
+  );
+
+  pruefen(
+
+    "Ungültige Lernzeit abgelehnt",
+
+    () => ablehnen(
+
+      () => lernzeitAnzeigeDaten(NaN, 30)
+
+    )
+
+  );
+
+  pruefen(
+
+    "Negatives Ziel abgelehnt",
+
+    () => ablehnen(
+
+      () => lernzeitAnzeigeDaten(0, -1)
+
+    )
+
+  );
+
+  pruefen(
+
+    "Ziel über 60 Minuten abgelehnt",
+
+    () => ablehnen(
+
+      () => lernzeitAnzeigeDaten(0, 61)
+
+    )
+
+  );
+
+  pruefen(
+
+    "Dezimalziel abgelehnt",
+
+    () => ablehnen(
+
+      () => lernzeitAnzeigeDaten(0, 1.5)
+
+    )
+
+  );
+
+
+  /* 05.7 – Produktive Einbindung */
+
+  console.log("===== PRODUKTIVE EINBINDUNG =====");
+
+  pruefen(
+
+    "Lernzeitmodul verfügbar",
+
+    () => typeof Lernzeit === "object"
+
+  );
+
+  pruefen(
+
+    "Mathematikcontainer vorhanden",
+
+    () => Boolean(
+
+      document.getElementById(
+        "fachLernzeitMathematik"
+      )
+
+    )
+
+  );
+
+  pruefen(
+
+    "Fehlender Container abgefangen",
+
+    () => lernzeitAnzeigeDarstellen(
+      null,
+      {}
+    ) === false
+
+  );
+
+  pruefen(
+
+    "Live-Aktualisierung verfügbar",
+
+    () => typeof
+      lernzeitAnzeigenAktualisieren
+      === "function"
+
+  );
+
+
+  /* 05.8 – Testergebnis */
+
+  const bestanden = tests.filter(
+    t => t.ok
+  ).length;
+
+  console.log("=================================");
+
+  console.log(
+
+    bestanden + "/" + tests.length +
+    " Lernzeitanzeige-Tests bestanden."
+
+  );
+
+  console.log(
+    "Keine echten Serveranfragen durch Tests."
+  );
+
+  console.log(
+    "Keine Tabellendaten durch Tests verändert."
+  );
+
+  return {
+
+    bestanden,
+    gesamt: tests.length,
+    fehler: tests.filter(t => !t.ok)
+
+  };
+
+}
+
+
+/* =========================================================
+   ENDE – PRODUKTIVE LERNZEITANZEIGE
+   ========================================================= */
