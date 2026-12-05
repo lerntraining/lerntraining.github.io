@@ -878,6 +878,7 @@ const Lernzeit = {
   },
 
 
+
   /* =======================================================
      04 – SERVERDATEN ÜBERNEHMEN
      ======================================================= */
@@ -912,19 +913,35 @@ const Lernzeit = {
 
     }
 
-    const neu = new Map();
 
-        for (
+    /* =====================================
+       04.1 – VERALTETEN TAG ABLEHNEN
+       ===================================== */
+
+    if (
+      this.datum &&
+      tagesziele.datum < this.datum
+    ) {
+
+      return false;
+
+    }
+
+
+    /* =====================================
+       04.2 – SERVERANTWORT VALIDIEREN
+       ===================================== */
+
+    const empfangen = new Map();
+
+    for (
       const block
       of zeitabgleich.bloecke
     ) {
 
       if (
-
         block.datum !== undefined &&
-
         block.datum !== zeitabgleich.datum
-
       ) {
 
         throw new Error(
@@ -935,7 +952,7 @@ const Lernzeit = {
 
       this.blockEinfuegen(
 
-        neu,
+        empfangen,
 
         {
 
@@ -949,31 +966,91 @@ const Lernzeit = {
 
     }
 
-    // Bereits quittierte Buchungen erst
-    // entfernen, wenn sie im Serverstand
-    // tatsächlich enthalten sind.
+
+    /* =====================================
+       04.3 – BISHERIGEN SERVERSTAND ERHALTEN
+       ===================================== */
+
+    const gleicherTag =
+
+      this.datum === tagesziele.datum;
+
+    const neu = gleicherTag
+
+      ? new Map(this.serverBloecke)
+
+      : new Map();
+
+    for (const block of empfangen.values()) {
+
+      this.blockEinfuegen(
+
+        neu,
+
+        block
+
+      );
+
+    }
+
+
+    /* =====================================
+       04.4 – QUITTIERTE BUCHUNGEN ABGLEICHEN
+       ===================================== */
+
+    const quittiert =
+
+      new Map(this.quittierteBloecke);
 
     for (
       const [id, block]
-      of this.quittierteBloecke
+      of quittiert
     ) {
+
+      if (block.datum < tagesziele.datum) {
+
+        quittiert.delete(id);
+
+        continue;
+
+      }
 
       const server = neu.get(id);
 
-      if (
-        block.datum < tagesziele.datum ||
+      if (!server) continue;
 
-        (
-          server &&
-          server.revision >= block.revision
-        )
+      // Endgültige Serverbuchungen sind
+      // unabhängig von der Revision verbindlich.
+
+      if (
+        server.status === "bestaetigt" ||
+        server.status === "verworfen"
       ) {
 
-        this.quittierteBloecke.delete(id);
+        quittiert.delete(id);
+
+        continue;
+
+      }
+
+      // Vorläufige Buchungen erst entfernen,
+      // wenn der Server mindestens dieselbe
+      // Revision erreicht hat.
+
+      if (
+        server.revision >= block.revision
+      ) {
+
+        quittiert.delete(id);
 
       }
 
     }
+
+
+    /* =====================================
+       04.5 – VALIDIERTE DATEN ÜBERNEHMEN
+       ===================================== */
 
     this.datum = tagesziele.datum;
 
@@ -981,11 +1058,1043 @@ const Lernzeit = {
 
     this.serverBloecke = neu;
 
+    this.quittierteBloecke = quittiert;
+
     this.bereit = true;
 
     return true;
 
   },
+
+
+  /* =======================================================
+     04.T – AUTOMATISCHE TESTS
+     SERVERÜBERNAHME UND ENDGÜLTIGE BUCHUNGEN
+     VERSION 1.5.2
+     ======================================================= */
+
+  serverUebernahmeTesten() {
+
+    const tests = [];
+
+    function pruefen(name, funktion) {
+
+      let ok = false;
+
+      let fehler = "";
+
+      try {
+
+        ok = Boolean(funktion());
+
+      } catch (e) {
+
+        fehler = e.message;
+
+      }
+
+      tests.push({ name, ok, fehler });
+
+      console.log(
+
+        (ok ? "OK: " : "FEHLER: ") +
+
+        name +
+
+        (fehler ? " – " + fehler : "")
+
+      );
+
+    }
+
+
+    /* =====================================
+       ISOLIERTE TESTUMGEBUNG
+       ===================================== */
+
+    const datum = "2026-12-05";
+
+    const morgen = "2026-12-06";
+
+    const gestern = "2026-12-04";
+
+    function umgebung() {
+
+      return {
+
+        ...Lernzeit,
+
+        datum: null,
+
+        tagesziele: null,
+
+        serverBloecke: new Map(),
+
+        quittierteBloecke: new Map(),
+
+        bereit: false
+
+      };
+
+    }
+
+    function block(optionen = {}) {
+
+      return {
+
+        datum,
+
+        zeitblockId: "SERVER-A",
+
+        sitzungsId: "TESTSITZUNG",
+
+        fach: "mathematik",
+
+        modus: "frei",
+
+        bereich: "training",
+
+        status: "vorlaeufig",
+
+        revision: 5,
+
+        millisekunden: 60000,
+
+        ...optionen
+
+      };
+
+    }
+
+    function laden(
+      test,
+      bloecke = [],
+      tag = datum,
+      minuten = 30
+    ) {
+
+      return test.serverUebernehmen(
+
+        {
+
+          version: "1.5.2",
+
+          datum: tag,
+
+          faecher: {
+
+            mathematik: {
+
+              lernzeit: {
+
+                zielMinuten: minuten
+
+              }
+
+            }
+
+          }
+
+        },
+
+        {
+
+          version: "1.5.2",
+
+          datum: tag,
+
+          bloecke
+
+        }
+
+      );
+
+    }
+
+    function sekunden(test, tag = datum) {
+
+      return test.berechnen(
+
+        "mathematik",
+
+        tag,
+
+        {
+
+          zeitbloecke: new Map(),
+
+          bestaetigteZeitbloecke: new Map(),
+
+          warteschlange: new Map()
+
+        }
+
+      ).sekunden;
+
+    }
+
+
+    /* =====================================
+       01 – VERSPÄTETE SERVERANTWORTEN
+       ===================================== */
+
+    console.log(
+      "===== VERSPÄTETE SERVERANTWORTEN ====="
+    );
+
+    pruefen(
+
+      "Bekannter Serverblock bleibt erhalten",
+
+      () => {
+
+        const test = umgebung();
+
+        laden(test, [block()]);
+
+        laden(test, []);
+
+        return sekunden(test) === 60;
+
+      }
+
+    );
+
+    pruefen(
+
+      "Ältere Revision überschreibt keine neuere",
+
+      () => {
+
+        const test = umgebung();
+
+        laden(test, [
+
+          block({
+
+            revision: 6,
+
+            millisekunden: 90000
+
+          })
+
+        ]);
+
+        laden(test, [block()]);
+
+        return sekunden(test) === 90;
+
+      }
+
+    );
+
+    pruefen(
+
+      "Neuere vorläufige Revision übernommen",
+
+      () => {
+
+        const test = umgebung();
+
+        laden(test, [block()]);
+
+        laden(test, [
+
+          block({
+
+            revision: 6,
+
+            millisekunden: 90000
+
+          })
+
+        ]);
+
+        return sekunden(test) === 90;
+
+      }
+
+    );
+
+    pruefen(
+
+      "Neue Server-ID ergänzt bisherigen Bestand",
+
+      () => {
+
+        const test = umgebung();
+
+        laden(test, [block()]);
+
+        laden(test, [
+
+          block({
+
+            zeitblockId: "SERVER-B"
+
+          })
+
+        ]);
+
+        return (
+
+          test.serverBloecke.size === 2 &&
+
+          sekunden(test) === 120
+
+        );
+
+      }
+
+    );
+
+    pruefen(
+
+      "Identische Antwort zählt nicht doppelt",
+
+      () => {
+
+        const test = umgebung();
+
+        laden(test, [block()]);
+
+        laden(test, [block()]);
+
+        return sekunden(test) === 60;
+
+      }
+
+    );
+
+    pruefen(
+
+      "Verworfene Zeit bleibt verworfen",
+
+      () => {
+
+        const test = umgebung();
+
+        laden(test, [
+
+          block({
+
+            revision: 6,
+
+            status: "verworfen"
+
+          })
+
+        ]);
+
+        laden(test, [block()]);
+
+        return sekunden(test) === 0;
+
+      }
+
+    );
+
+
+    /* =====================================
+       02 – ENDGÜLTIGE SERVERBUCHUNGEN
+       ===================================== */
+
+    console.log(
+      "===== ENDGÜLTIGE SERVERBUCHUNGEN ====="
+    );
+
+    pruefen(
+
+      "Bestätigter Serverblock bleibt verbindlich",
+
+      () => {
+
+        const test = umgebung();
+
+        laden(test, [
+
+          block({
+
+            status: "bestaetigt"
+
+          })
+
+        ]);
+
+        test.speicherungBestaetigen([
+
+          block({
+
+            revision: 6,
+
+            status: "verworfen"
+
+          })
+
+        ], datum);
+
+        laden(test, [
+
+          block({
+
+            status: "bestaetigt"
+
+          })
+
+        ]);
+
+        return (
+
+          sekunden(test) === 60 &&
+
+          test.quittierteBloecke.size === 0
+
+        );
+
+      }
+
+    );
+
+    pruefen(
+
+      "Verworfener Serverblock bleibt verbindlich",
+
+      () => {
+
+        const test = umgebung();
+
+        laden(test, [
+
+          block({
+
+            status: "verworfen"
+
+          })
+
+        ]);
+
+        test.speicherungBestaetigen([
+
+          block({
+
+            revision: 6,
+
+            status: "bestaetigt"
+
+          })
+
+        ], datum);
+
+        laden(test, [
+
+          block({
+
+            status: "verworfen"
+
+          })
+
+        ]);
+
+        return (
+
+          sekunden(test) === 0 &&
+
+          test.quittierteBloecke.size === 0
+
+        );
+
+      }
+
+    );
+
+    pruefen(
+
+      "Endgültiger Serverstatus mit gleicher Revision",
+
+      () => {
+
+        const test = umgebung();
+
+        test.speicherungBestaetigen([
+
+          block({
+
+            status: "verworfen"
+
+          })
+
+        ], datum);
+
+        laden(test, [
+
+          block({
+
+            status: "bestaetigt"
+
+          })
+
+        ]);
+
+        return (
+
+          sekunden(test) === 60 &&
+
+          test.quittierteBloecke.size === 0
+
+        );
+
+      }
+
+    );
+
+    pruefen(
+
+      "Endgültiger Serverblock nicht überschrieben",
+
+      () => {
+
+        const test = umgebung();
+
+        laden(test, [
+
+          block({
+
+            status: "bestaetigt"
+
+          })
+
+        ]);
+
+        laden(test, [
+
+          block({
+
+            revision: 6,
+
+            status: "verworfen"
+
+          })
+
+        ]);
+
+        return sekunden(test) === 60;
+
+      }
+
+    );
+
+
+    /* =====================================
+       03 – QUITTIERTE BUCHUNGEN
+       ===================================== */
+
+    console.log(
+      "===== QUITTIERTE BUCHUNGEN ====="
+    );
+
+    pruefen(
+
+      "Fehlende Serverbuchung bleibt quittiert",
+
+      () => {
+
+        const test = umgebung();
+
+        test.speicherungBestaetigen(
+
+          [block()],
+
+          datum
+
+        );
+
+        laden(test, []);
+
+        return (
+
+          sekunden(test) === 60 &&
+
+          test.quittierteBloecke.size === 1
+
+        );
+
+      }
+
+    );
+
+    pruefen(
+
+      "Neuere Quittierung bleibt erhalten",
+
+      () => {
+
+        const test = umgebung();
+
+        test.speicherungBestaetigen([
+
+          block({
+
+            revision: 6,
+
+            millisekunden: 90000
+
+          })
+
+        ], datum);
+
+        laden(test, [block()]);
+
+        return (
+
+          sekunden(test) === 90 &&
+
+          test.quittierteBloecke.size === 1
+
+        );
+
+      }
+
+    );
+
+    pruefen(
+
+      "Gleiche Serverrevision bereinigt Quittierung",
+
+      () => {
+
+        const test = umgebung();
+
+        test.speicherungBestaetigen(
+
+          [block()],
+
+          datum
+
+        );
+
+        laden(test, [block()]);
+
+        return (
+
+          sekunden(test) === 60 &&
+
+          test.quittierteBloecke.size === 0
+
+        );
+
+      }
+
+    );
+
+    pruefen(
+
+      "Neuere Serverrevision bereinigt Quittierung",
+
+      () => {
+
+        const test = umgebung();
+
+        test.speicherungBestaetigen(
+
+          [block()],
+
+          datum
+
+        );
+
+        laden(test, [
+
+          block({
+
+            revision: 6,
+
+            millisekunden: 90000
+
+          })
+
+        ]);
+
+        return (
+
+          sekunden(test) === 90 &&
+
+          test.quittierteBloecke.size === 0
+
+        );
+
+      }
+
+    );
+
+    pruefen(
+
+      "Bereinigte Quittierung geht nicht verloren",
+
+      () => {
+
+        const test = umgebung();
+
+        test.speicherungBestaetigen(
+
+          [block()],
+
+          datum
+
+        );
+
+        laden(test, [block()]);
+
+        laden(test, []);
+
+        return (
+
+          sekunden(test) === 60 &&
+
+          test.quittierteBloecke.size === 0
+
+        );
+
+      }
+
+    );
+
+
+    /* =====================================
+       04 – TAGESWECHSEL
+       ===================================== */
+
+    console.log("===== TAGESWECHSEL =====");
+
+    pruefen(
+
+      "Neuer Tag beginnt ohne alte Serverblöcke",
+
+      () => {
+
+        const test = umgebung();
+
+        laden(test, [block()]);
+
+        laden(test, [], morgen);
+
+        return (
+
+          test.serverBloecke.size === 0 &&
+
+          sekunden(test, morgen) === 0
+
+        );
+
+      }
+
+    );
+
+    pruefen(
+
+      "Alte Quittierungen werden entfernt",
+
+      () => {
+
+        const test = umgebung();
+
+        test.speicherungBestaetigen(
+
+          [block()],
+
+          datum
+
+        );
+
+        laden(test, [], morgen);
+
+        return test.quittierteBloecke.size === 0;
+
+      }
+
+    );
+
+    pruefen(
+
+      "Verspäteter Vortag wird abgelehnt",
+
+      () => {
+
+        const test = umgebung();
+
+        laden(test, []);
+
+        return (
+
+          laden(test, [], gestern) === false &&
+
+          test.datum === datum
+
+        );
+
+      }
+
+    );
+
+    pruefen(
+
+      "Neue Tagesdaten werden nicht zurückgesetzt",
+
+      () => {
+
+        const test = umgebung();
+
+        laden(test, [
+
+          block({
+
+            datum: morgen
+
+          })
+
+        ], morgen);
+
+        laden(test, [block()], datum);
+
+        return (
+
+          test.datum === morgen &&
+
+          sekunden(test, morgen) === 60
+
+        );
+
+      }
+
+    );
+
+
+    /* =====================================
+       05 – VALIDIERUNG UND DATENINTEGRITÄT
+       ===================================== */
+
+    console.log(
+      "===== VALIDIERUNG UND DATENINTEGRITÄT ====="
+    );
+
+    pruefen(
+
+      "Fehlerhafte Antwort verändert Bestand nicht",
+
+      () => {
+
+        const test = umgebung();
+
+        laden(test, [block()]);
+
+        try {
+
+          laden(test, [
+
+            block({
+
+              zeitblockId: "SERVER-B"
+
+            }),
+
+            block({
+
+              datum: gestern
+
+            })
+
+          ]);
+
+          return false;
+
+        } catch (e) {
+
+          return (
+
+            test.serverBloecke.size === 1 &&
+
+            sekunden(test) === 60
+
+          );
+
+        }
+
+      }
+
+    );
+
+    pruefen(
+
+      "Echter Revisionskonflikt bleibt erkennbar",
+
+      () => {
+
+        const test = umgebung();
+
+        laden(test, [block()]);
+
+        try {
+
+          laden(test, [
+
+            block({
+
+              millisekunden: 90000
+
+            })
+
+          ]);
+
+          return false;
+
+        } catch (e) {
+
+          return sekunden(test) === 60;
+
+        }
+
+      }
+
+    );
+
+    pruefen(
+
+      "Geändertes Lernzeitziel übernommen",
+
+      () => {
+
+        const test = umgebung();
+
+        laden(test, [block()], datum, 30);
+
+        laden(test, [], datum, 20);
+
+        return (
+
+          test.zielLesen("mathematik") === 20 &&
+
+          sekunden(test) === 60
+
+        );
+
+      }
+
+    );
+
+    pruefen(
+
+      "Serverantwort bleibt unverändert",
+
+      () => {
+
+        const test = umgebung();
+
+        const daten = [block()];
+
+        const vorher = JSON.stringify(daten);
+
+        laden(test, daten);
+
+        return JSON.stringify(daten) === vorher;
+
+      }
+
+    );
+
+    pruefen(
+
+      "Fehlerhafte Antwort bereinigt keine Quittierung",
+
+      () => {
+
+        const test = umgebung();
+
+        test.speicherungBestaetigen(
+
+          [block()],
+
+          datum
+
+        );
+
+        try {
+
+          laden(test, [
+
+            block(),
+
+            block({
+
+              datum: gestern
+
+            })
+
+          ]);
+
+          return false;
+
+        } catch (e) {
+
+          return (
+
+            test.quittierteBloecke.size === 1 &&
+
+            sekunden(test) === 60
+
+          );
+
+        }
+
+      }
+
+    );
+
+
+    /* =====================================
+       06 – TESTERGEBNIS
+       ===================================== */
+
+    const bestanden = tests.filter(
+
+      t => t.ok
+
+    ).length;
+
+    console.log("=================================");
+
+    console.log(
+
+      bestanden + "/" + tests.length +
+
+      " Serverübernahme-Tests bestanden."
+
+    );
+
+    console.log(
+
+      "Keine echten Serveranfragen ausgeführt."
+
+    );
+
+    console.log(
+
+      "Keine Tabellendaten verändert."
+
+    );
+
+    return {
+
+      bestanden,
+
+      gesamt: tests.length,
+
+      fehler: tests.filter(t => !t.ok)
+
+    };
+
+  },
+
+
+
 
 
   /* =======================================================
