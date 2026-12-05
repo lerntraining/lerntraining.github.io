@@ -233,7 +233,10 @@
     </div>
 
 
-    <!-- 03.3 – Fächerauswahl -->
+
+    <!-- =================================================
+         03.3 – FÄCHERAUSWAHL
+         ================================================= -->
 
     <h2 class="abschnittTitel">
 
@@ -244,13 +247,19 @@
     <div class="faecherRaster">
 
 
-      <!-- Fach: Mathematik -->
+      <!-- 03.3.1 – Fach Mathematik -->
 
       <button class="fachKachel fachKachelEinzeln"
               onclick="fachOeffnen('mathe')">
 
+
+        <!-- Fachgrafik -->
+
         <img src="mathe.png"
              alt="Mathematik">
+
+
+        <!-- Fachbeschreibung -->
 
         <div class="fachKachelText">
 
@@ -264,13 +273,76 @@
 
         </div>
 
+
+        <!-- 03.3.2 – Aktive Lernzeit Mathematik -->
+
+        <div class="fachLernzeit"
+             id="fachLernzeitMathematik"
+             data-fach="mathematik"
+             hidden>
+
+
+          <!-- Überschrift und Zeitangabe -->
+
+          <div class="fachLernzeitKopf">
+
+            <span class="fachLernzeitTitel">
+
+              ⏱ Aktive Lernzeit heute
+
+            </span>
+
+            <span id="fachLernzeitMathematikWert"
+                  class="fachLernzeitWert">
+
+              —
+
+            </span>
+
+          </div>
+
+
+          <!-- Fortschrittsbalken -->
+
+          <div id="fachLernzeitMathematikBalken"
+               class="fachLernzeitBalken"
+               role="progressbar"
+               aria-label="Lernzeitziel Mathematik"
+               aria-valuemin="0"
+               aria-valuemax="100"
+               aria-valuenow="0"
+               hidden>
+
+            <div id="fachLernzeitMathematikFuellung"
+                 class="fachLernzeitFuellung"
+                 style="width: 0%">
+            </div>
+
+          </div>
+
+
+          <!-- Zielstatus -->
+
+          <div id="fachLernzeitMathematikHinweis"
+               class="fachLernzeitHinweis">
+
+            Lernzeit wird geladen …
+
+          </div>
+
+        </div>
+
+
       </button>
 
+
+      <!-- 03.3.3 – Weitere Fächer -->
 
       <!-- Weitere Fächer werden hier ergänzt -->
 
 
     </div>
+
 
 
     <!-- 03.4 – Versionsanzeige -->
