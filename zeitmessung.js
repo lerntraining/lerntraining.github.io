@@ -535,7 +535,40 @@ bloeckeOhneZeitVermieden: 0,
   // 08.4 – Bestätigte Übertragung abschließen
   // -------------------------------------------------------
 
+
   uebertragungBestaetigen(bloecke) {
+
+    /* =====================================
+       LERNZEITQUITTIERUNG WEITERGEBEN
+       ===================================== */
+
+    if (
+      typeof this.beiSpeicherquittierung ===
+      "function"
+    ) {
+
+      try {
+
+        this.beiSpeicherquittierung(bloecke);
+
+      } catch (fehler) {
+
+        console.warn(
+
+          "Lernzeitquittierung fehlgeschlagen:",
+
+          fehler
+
+        );
+
+      }
+
+    }
+
+
+    /* =====================================
+       BESTEHENDE SPEICHERLOGIK
+       ===================================== */
 
     for (const block of bloecke) {
 
@@ -575,6 +608,874 @@ bloeckeOhneZeitVermieden: 0,
     }
 
   },
+
+
+  /* =======================================================
+     VERSION 1.5.2
+     AUTOMATISCHE TESTS – SPEICHERQUITTIERUNG
+     ======================================================= */
+
+  speicherquittierungTesten() {
+
+    const tests = [];
+
+    function pruefen(name, funktion) {
+
+      let ok = false;
+
+      let fehler = "";
+
+      try {
+
+        ok = Boolean(funktion());
+
+      } catch (e) {
+
+        fehler = e.message;
+
+      }
+
+      tests.push({
+
+        name,
+
+        ok,
+
+        fehler
+
+      });
+
+      console.log(
+
+        (ok ? "OK: " : "FEHLER: ") +
+
+        name +
+
+        (fehler ? " – " + fehler : "")
+
+      );
+
+    }
+
+
+    /* =====================================
+       01 – ISOLIERTE TESTUMGEBUNG
+       ===================================== */
+
+    const basis = {
+
+      datum: "2026-12-05",
+
+      zeitblockId: "QUITTIERUNG-A",
+
+      sitzungsId: "TESTSITZUNG",
+
+      fach: "mathematik",
+
+      kategorie: "Addition",
+
+      modus: "frei",
+
+      bereich: "training",
+
+      status: "vorlaeufig",
+
+      revision: 5,
+
+      sekunden: 30.125
+
+    };
+
+    function umgebung(block = basis) {
+
+      return {
+
+        uebertragungBestaetigen:
+
+          Zeitmessung.uebertragungBestaetigen,
+
+        warteschlange: new Map([
+
+          [block.zeitblockId, { ...block }]
+
+        ]),
+
+        versendeteBloecke: new Set([
+
+          block.zeitblockId
+
+        ]),
+
+        beiSpeicherquittierung: null
+
+      };
+
+    }
+
+
+    /* =====================================
+       02 – BISHERIGES VERHALTEN
+       ===================================== */
+
+    console.log("===== BESTEHENDE SPEICHERLOGIK =====");
+
+    pruefen(
+
+      "Speicherung ohne Lernzeitmodul möglich",
+
+      () => {
+
+        const test = umgebung();
+
+        test.uebertragungBestaetigen([basis]);
+
+        return test.warteschlange.size === 0;
+
+      }
+
+    );
+
+    pruefen(
+
+      "Vorläufige Buchung bleibt überwacht",
+
+      () => {
+
+        const test = umgebung();
+
+        test.uebertragungBestaetigen([basis]);
+
+        return test.versendeteBloecke.has(
+
+          basis.zeitblockId
+
+        );
+
+      }
+
+    );
+
+    pruefen(
+
+      "Bestätigte Buchung vollständig entfernt",
+
+      () => {
+
+        const block = {
+
+          ...basis,
+
+          status: "bestaetigt"
+
+        };
+
+        const test = umgebung(block);
+
+        test.uebertragungBestaetigen([block]);
+
+        return (
+
+          test.warteschlange.size === 0 &&
+
+          test.versendeteBloecke.size === 0
+
+        );
+
+      }
+
+    );
+
+    pruefen(
+
+      "Verworfene Buchung vollständig entfernt",
+
+      () => {
+
+        const block = {
+
+          ...basis,
+
+          status: "verworfen"
+
+        };
+
+        const test = umgebung(block);
+
+        test.uebertragungBestaetigen([block]);
+
+        return (
+
+          test.warteschlange.size === 0 &&
+
+          test.versendeteBloecke.size === 0
+
+        );
+
+      }
+
+    );
+
+    pruefen(
+
+      "Neuere Revision bleibt in Warteschlange",
+
+      () => {
+
+        const test = umgebung({
+
+          ...basis,
+
+          revision: 6
+
+        });
+
+        test.uebertragungBestaetigen([basis]);
+
+        return (
+
+          test.warteschlange.get(
+
+            basis.zeitblockId
+
+          )?.revision === 6
+
+        );
+
+      }
+
+    );
+
+    pruefen(
+
+      "Neuere Revision bleibt überwacht",
+
+      () => {
+
+        const test = umgebung({
+
+          ...basis,
+
+          revision: 6
+
+        });
+
+        test.uebertragungBestaetigen([
+
+          {
+
+            ...basis,
+
+            status: "bestaetigt"
+
+          }
+
+        ]);
+
+        return test.versendeteBloecke.has(
+
+          basis.zeitblockId
+
+        );
+
+      }
+
+    );
+
+
+    /* =====================================
+       03 – LERNZEITQUITTIERUNG
+       ===================================== */
+
+    console.log("===== LERNZEITQUITTIERUNG =====");
+
+    pruefen(
+
+      "Rückruffunktion wird ausgeführt",
+
+      () => {
+
+        const test = umgebung();
+
+        let aufgerufen = false;
+
+        test.beiSpeicherquittierung = () => {
+
+          aufgerufen = true;
+
+        };
+
+        test.uebertragungBestaetigen([basis]);
+
+        return aufgerufen;
+
+      }
+
+    );
+
+    pruefen(
+
+      "Quittierung vor Entfernen aus Warteschlange",
+
+      () => {
+
+        const test = umgebung();
+
+        let vorhanden = false;
+
+        test.beiSpeicherquittierung = () => {
+
+          vorhanden = test.warteschlange.has(
+
+            basis.zeitblockId
+
+          );
+
+        };
+
+        test.uebertragungBestaetigen([basis]);
+
+        return (
+
+          vorhanden &&
+
+          test.warteschlange.size === 0
+
+        );
+
+      }
+
+    );
+
+    pruefen(
+
+      "Vollständiger Zeitblock weitergegeben",
+
+      () => {
+
+        const test = umgebung();
+
+        let empfangen = null;
+
+        test.beiSpeicherquittierung = bloecke => {
+
+          empfangen = bloecke[0];
+
+        };
+
+        test.uebertragungBestaetigen([basis]);
+
+        return (
+
+          JSON.stringify(empfangen) ===
+
+          JSON.stringify(basis)
+
+        );
+
+      }
+
+    );
+
+    pruefen(
+
+      "Tatsächlich übertragene Revision weitergegeben",
+
+      () => {
+
+        const test = umgebung({
+
+          ...basis,
+
+          revision: 6,
+
+          sekunden: 40
+
+        });
+
+        let revision = null;
+
+        test.beiSpeicherquittierung = bloecke => {
+
+          revision = bloecke[0].revision;
+
+        };
+
+        test.uebertragungBestaetigen([basis]);
+
+        return (
+
+          revision === 5 &&
+
+          test.warteschlange.get(
+
+            basis.zeitblockId
+
+          )?.revision === 6
+
+        );
+
+      }
+
+    );
+
+    pruefen(
+
+      "Verworfener Status weitergegeben",
+
+      () => {
+
+        const block = {
+
+          ...basis,
+
+          status: "verworfen"
+
+        };
+
+        const test = umgebung(block);
+
+        let status = "";
+
+        test.beiSpeicherquittierung = bloecke => {
+
+          status = bloecke[0].status;
+
+        };
+
+        test.uebertragungBestaetigen([block]);
+
+        return status === "verworfen";
+
+      }
+
+    );
+
+    pruefen(
+
+      "Bestätigter Status weitergegeben",
+
+      () => {
+
+        const block = {
+
+          ...basis,
+
+          status: "bestaetigt"
+
+        };
+
+        const test = umgebung(block);
+
+        let status = "";
+
+        test.beiSpeicherquittierung = bloecke => {
+
+          status = bloecke[0].status;
+
+        };
+
+        test.uebertragungBestaetigen([block]);
+
+        return status === "bestaetigt";
+
+      }
+
+    );
+
+
+    /* =====================================
+       04 – MEHRERE ZEITBLÖCKE
+       ===================================== */
+
+    console.log("===== SAMMELQUITTIERUNG =====");
+
+    pruefen(
+
+      "Mehrere Zeitblöcke gemeinsam weitergegeben",
+
+      () => {
+
+        const test = umgebung();
+
+        const zweiter = {
+
+          ...basis,
+
+          zeitblockId: "QUITTIERUNG-B"
+
+        };
+
+        test.warteschlange.set(
+
+          zweiter.zeitblockId,
+
+          zweiter
+
+        );
+
+        let anzahl = 0;
+
+        test.beiSpeicherquittierung = bloecke => {
+
+          anzahl = bloecke.length;
+
+        };
+
+        test.uebertragungBestaetigen([
+
+          basis,
+
+          zweiter
+
+        ]);
+
+        return (
+
+          anzahl === 2 &&
+
+          test.warteschlange.size === 0
+
+        );
+
+      }
+
+    );
+
+    pruefen(
+
+      "Rückruffunktion nur einmal pro Paket",
+
+      () => {
+
+        const test = umgebung();
+
+        let aufrufe = 0;
+
+        test.beiSpeicherquittierung = () => {
+
+          aufrufe++;
+
+        };
+
+        test.uebertragungBestaetigen([
+
+          basis,
+
+          {
+
+            ...basis,
+
+            zeitblockId: "QUITTIERUNG-B"
+
+          }
+
+        ]);
+
+        return aufrufe === 1;
+
+      }
+
+    );
+
+    pruefen(
+
+      "Gemischte Bereiche vollständig weitergegeben",
+
+      () => {
+
+        const test = umgebung();
+
+        let empfangen = [];
+
+        test.beiSpeicherquittierung = bloecke => {
+
+          empfangen = bloecke.map(
+
+            b => b.bereich
+
+          );
+
+        };
+
+        test.uebertragungBestaetigen([
+
+          basis,
+
+          {
+
+            ...basis,
+
+            zeitblockId: "QUITTIERUNG-B",
+
+            bereich: "menue"
+
+          },
+
+          {
+
+            ...basis,
+
+            zeitblockId: "QUITTIERUNG-C",
+
+            bereich: "pause"
+
+          }
+
+        ]);
+
+        return (
+
+          empfangen.join(",") ===
+
+          "training,menue,pause"
+
+        );
+
+      }
+
+    );
+
+
+    /* =====================================
+       05 – FEHLERABSICHERUNG
+       ===================================== */
+
+    console.log("===== FEHLERABSICHERUNG =====");
+
+    pruefen(
+
+      "Fehler im Lernzeitmodul blockiert Speicherung nicht",
+
+      () => {
+
+        const test = umgebung();
+
+        test.beiSpeicherquittierung = () => {
+
+          throw new Error(
+
+            "Absichtlich erzeugter Testfehler"
+
+          );
+
+        };
+
+        test.uebertragungBestaetigen([basis]);
+
+        return test.warteschlange.size === 0;
+
+      }
+
+    );
+
+    pruefen(
+
+      "Endgültiger Block trotz Rückruffehler entfernt",
+
+      () => {
+
+        const block = {
+
+          ...basis,
+
+          status: "bestaetigt"
+
+        };
+
+        const test = umgebung(block);
+
+        test.beiSpeicherquittierung = () => {
+
+          throw new Error(
+
+            "Absichtlich erzeugter Testfehler"
+
+          );
+
+        };
+
+        test.uebertragungBestaetigen([block]);
+
+        return (
+
+          test.warteschlange.size === 0 &&
+
+          test.versendeteBloecke.size === 0
+
+        );
+
+      }
+
+    );
+
+    pruefen(
+
+      "Neuere Revision trotz Rückruffehler erhalten",
+
+      () => {
+
+        const test = umgebung({
+
+          ...basis,
+
+          revision: 6
+
+        });
+
+        test.beiSpeicherquittierung = () => {
+
+          throw new Error(
+
+            "Absichtlich erzeugter Testfehler"
+
+          );
+
+        };
+
+        test.uebertragungBestaetigen([basis]);
+
+        return (
+
+          test.warteschlange.get(
+
+            basis.zeitblockId
+
+          )?.revision === 6
+
+        );
+
+      }
+
+    );
+
+    pruefen(
+
+      "Fehlende Rückruffunktion unproblematisch",
+
+      () => {
+
+        const test = umgebung();
+
+        delete test.beiSpeicherquittierung;
+
+        test.uebertragungBestaetigen([basis]);
+
+        return test.warteschlange.size === 0;
+
+      }
+
+    );
+
+    pruefen(
+
+      "Leeres Paket unproblematisch",
+
+      () => {
+
+        const test = umgebung();
+
+        test.uebertragungBestaetigen([]);
+
+        return test.warteschlange.size === 1;
+
+      }
+
+    );
+
+
+    /* =====================================
+       06 – DATENINTEGRITÄT
+       ===================================== */
+
+    console.log("===== DATENINTEGRITÄT =====");
+
+    pruefen(
+
+      "Originalblock unverändert",
+
+      () => {
+
+        const vorher = JSON.stringify(basis);
+
+        const test = umgebung();
+
+        test.beiSpeicherquittierung = () => {};
+
+        test.uebertragungBestaetigen([basis]);
+
+        return (
+
+          JSON.stringify(basis) === vorher
+
+        );
+
+      }
+
+    );
+
+    pruefen(
+
+      "Wiederholte Quittierung unproblematisch",
+
+      () => {
+
+        const test = umgebung();
+
+        test.uebertragungBestaetigen([basis]);
+
+        test.uebertragungBestaetigen([basis]);
+
+        return test.warteschlange.size === 0;
+
+      }
+
+    );
+
+
+    /* =====================================
+       07 – TESTERGEBNIS
+       ===================================== */
+
+    const bestanden = tests.filter(
+
+      t => t.ok
+
+    ).length;
+
+    console.log("=================================");
+
+    console.log(
+
+      bestanden + "/" + tests.length +
+
+      " Speicherquittierungs-Tests bestanden."
+
+    );
+
+    console.log(
+
+      "Keine echten Serveranfragen ausgeführt."
+
+    );
+
+    console.log(
+
+      "Keine Tabellendaten verändert."
+
+    );
+
+    return {
+
+      bestanden,
+
+      gesamt: tests.length,
+
+      fehler: tests.filter(t => !t.ok)
+
+    };
+
+  },
+
 
 
   /* =======================================================
