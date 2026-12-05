@@ -1864,3 +1864,237 @@ input[type="range"]::-moz-range-thumb {
   }
 
 }
+
+/* =====================================================
+   LERNZEITZIEL – FACHBEZOGENE EINSTELLUNGEN
+   VERSION 1.5.2
+   ===================================================== */
+
+
+/* -----------------------------------------------------
+   01 – Karte und Einstellungsbereich
+   ----------------------------------------------------- */
+
+#lernzeitzielKarte[hidden] {
+  display: none !important;
+}
+
+.lernzeitziel-einstellung {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+
+/* -----------------------------------------------------
+   02 – Aktueller Zielwert
+   ----------------------------------------------------- */
+
+.lernzeitziel-kopf {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.lernzeitziel-wert {
+  color: var(--gold);
+  font-size: 24px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.lernzeitziel-wert.deaktiviert {
+  color: var(--sekundaer);
+}
+
+
+/* -----------------------------------------------------
+   03 – Schieberegler und Feinjustierung
+   ----------------------------------------------------- */
+
+.lernzeitziel-reglerzeile {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 12px;
+}
+
+.lernzeitziel-reglerbereich {
+  min-width: 0;
+}
+
+.lernzeitziel-regler {
+  width: 100%;
+  accent-color: var(--gold);
+}
+
+.lernzeitziel-regler::-webkit-slider-thumb {
+  background: var(--gold);
+}
+
+.lernzeitziel-regler::-moz-range-thumb {
+  background: var(--gold);
+}
+
+
+/* -----------------------------------------------------
+   04 – Plus- und Minus-Buttons
+   ----------------------------------------------------- */
+
+.lernzeitziel-schritt {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  width: 44px;
+  min-height: 44px;
+
+  padding: 0;
+
+  border: 1px solid var(--linie);
+  border-radius: 10px;
+
+  background: var(--karte-innen);
+  color: var(--text);
+
+  font-size: 23px;
+  font-weight: 650;
+
+  cursor: pointer;
+}
+
+.lernzeitziel-schritt:not(:disabled):hover {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+
+/* -----------------------------------------------------
+   05 – Schnellwahl
+   ----------------------------------------------------- */
+
+.lernzeitziel-schnellwahl {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.lernzeitziel-schnellwahl-button {
+  min-width: 0;
+  min-height: 44px;
+
+  padding: 6px 2px;
+
+  border: 1px solid var(--linie);
+  border-radius: 9px;
+
+  background: var(--karte-innen);
+  color: var(--text);
+
+  font-size: 14px;
+  font-weight: 650;
+
+  cursor: pointer;
+}
+
+.lernzeitziel-schnellwahl-button.aktiv {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: #111827;
+}
+
+.lernzeitziel-schnellwahl-button:not(:disabled):hover {
+  border-color: var(--gold);
+}
+
+
+/* -----------------------------------------------------
+   06 – Beschreibung und Hinweis
+   ----------------------------------------------------- */
+
+.lernzeitziel-beschreibung {
+  margin: 0;
+
+  color: var(--text);
+
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.lernzeitziel-hinweis {
+  margin: 0;
+  padding-top: 10px;
+
+  border-top: 1px solid var(--linie);
+
+  color: var(--sekundaer);
+
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+
+/* -----------------------------------------------------
+   07 – Gesperrte Bedienelemente
+   ----------------------------------------------------- */
+
+.lernzeitziel-schritt:disabled,
+.lernzeitziel-schnellwahl-button:disabled,
+.lernzeitziel-regler:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+
+/* -----------------------------------------------------
+   08 – Tastaturbedienung
+   ----------------------------------------------------- */
+
+.lernzeitziel-schritt:focus-visible,
+.lernzeitziel-schnellwahl-button:focus-visible,
+.lernzeitziel-regler:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+
+/* -----------------------------------------------------
+   09 – Smartphone-Darstellung
+   ----------------------------------------------------- */
+
+@media (max-width: 480px) {
+
+  .lernzeitziel-einstellung {
+    gap: 10px;
+  }
+
+  .lernzeitziel-wert {
+    font-size: 21px;
+  }
+
+  .lernzeitziel-reglerzeile {
+    gap: 8px;
+  }
+
+  .lernzeitziel-schnellwahl {
+    gap: 4px;
+  }
+
+  .lernzeitziel-schnellwahl-button {
+    font-size: 12px;
+  }
+
+  .lernzeitziel-beschreibung {
+    font-size: 12px;
+  }
+
+}
+
+
+/* =====================================================
+   ENDE – LERNZEITZIEL
+   ===================================================== */
