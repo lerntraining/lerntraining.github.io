@@ -1415,3 +1415,191 @@ input[type="range"]::-moz-range-thumb {
 
 }
 
+
+/* =========================================================
+   HISTORISCHE ZEITÜBERSICHT
+   VERSION 1.5.2
+   ========================================================= */
+
+.historie {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0 0 26px;
+  min-width: 0;
+}
+
+.historie-navigation {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) 42px;
+  align-items: center;
+  gap: 8px;
+}
+
+.historie-navigation button,
+.historie-aktionen button {
+  min-height: 42px;
+  border: 1px solid var(--linie);
+  border-radius: 10px;
+  background: var(--button-sekundaer);
+  color: var(--text);
+  font-weight: 650;
+}
+
+.historie-datum {
+  text-align: center;
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.historie-filter {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--navigation);
+  border-radius: 12px;
+}
+
+.historie-filter button {
+  flex: 1;
+  min-width: 0;
+  min-height: 38px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sekundaer);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.historie-filter button.aktiv {
+  background: var(--karte);
+  color: var(--titel);
+}
+
+.historie-diagramm {
+  padding: 12px;
+  background: var(--karte-innen);
+  border: 1px solid var(--linie);
+  border-radius: 14px;
+}
+
+.historie-tooltip {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 48px;
+  font-size: 13px;
+}
+
+.historie-tooltip strong {
+  color: var(--gold);
+}
+
+.historie-scroll {
+  overflow-x: auto;
+  padding: 6px 0;
+}
+
+.historie-plot {
+  display: flex;
+  align-items: stretch;
+  gap: 5px;
+  height: 190px;
+}
+
+.historie-saeule {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) 24px;
+  align-items: end;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--sekundaer);
+}
+
+.historie-saeulenfeld {
+  height: 100%;
+  width: 100%;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  border-bottom: 1px solid var(--linie);
+}
+
+.historie-saeulenwert {
+  width: 76%;
+  max-width: 64px;
+  background: var(--gold);
+  border-radius: 4px 4px 0 0;
+  opacity: .55;
+}
+
+.historie-saeule.aktiv .historie-saeulenwert {
+  opacity: 1;
+}
+
+.historie-saeule.aktiv {
+  color: var(--gold);
+}
+
+.historie-saeule:disabled {
+  opacity: .25;
+}
+
+.historie-saeulenlabel {
+  font-size: 11px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.historie-aktionen {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.historie-aktionen button {
+  padding: 8px 14px;
+  font-size: 13px;
+}
+
+.historie-aktionen input {
+  min-height: 42px;
+  max-width: 100%;
+  padding: 6px 10px;
+  border: 1px solid var(--linie);
+  border-radius: 10px;
+  background: var(--eingabe);
+  color: var(--text);
+}
+
+.historie-summe {
+  color: var(--titel);
+  font-size: 26px;
+  font-weight: 800;
+}
+
+@media (max-width: 600px) {
+  .historie-plot {
+    height: 160px;
+    gap: 3px;
+  }
+
+  .historie-diagramm {
+    padding: 10px;
+  }
+
+  .historie-saeulenlabel {
+    font-size: 10px;
+  }
+
+  .historie-filter button {
+    font-size: 12px;
+  }
+}
