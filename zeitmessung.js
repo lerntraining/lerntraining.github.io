@@ -74,8 +74,21 @@ const Zeitmessung = {
 
   // Zeitblöcke
 
-  zeitbloecke: new Map(),
-  warteschlange: new Map(),
+  
+zeitbloecke: new Map(),
+
+bestaetigteZeitbloecke: new Map(),
+
+warteschlange: new Map(),
+
+maxBlockMillisekunden: 900000,
+
+// Diagnose der Zeitverdichtung
+
+bloeckeZusammengefasst: 0,
+
+bloeckeOhneZeitVermieden: 0,
+
 
   // Bereits zur Übertragung vorgemerkte IDs.
   // Auch bei unklarer Serverantwort beibehalten.
@@ -450,9 +463,8 @@ const Zeitmessung = {
 
     block.revision++;
 
-    const sekunden = Math.round(
-      block.millisekunden / 100
-    ) / 10;
+    const sekunden =
+  block.millisekunden / 1000;
 
     this.warteschlange.set(
 
@@ -570,33 +582,238 @@ const Zeitmessung = {
      ======================================================= */
 
 
-  // -------------------------------------------------------
-  // 09.1 – Zeit bestätigen
-  // -------------------------------------------------------
+   
+/* =======================================================
+   09.0 – BESTÄTIGTE ZEITEN ZUSAMMENFASSEN
+   ======================================================= */
 
-  intervallBestaetigen() {
 
-    for (
-      const [key, block]
-      of this.zeitbloecke
+// -------------------------------------------------------
+// 09.0.1 – Gruppenschlüssel erstellen
+// -------------------------------------------------------
+
+bestaetigterBlockSchluessel(block) {
+
+  return JSON.stringify([
+
+    block.datum,
+
+    block.bereich,
+
+    block.fach,
+
+    block.kategorie,
+
+    block.modus
+
+  ]);
+
+},
+
+
+// -------------------------------------------------------
+// 09.0.2 – Bestätigte Zeit sammeln
+// -------------------------------------------------------
+
+bestaetigteZeitHinzufuegen(block) {
+
+  let rest = block.millisekunden;
+
+  if (rest <= 0) {
+
+    this.bloeckeOhneZeitVermieden++;
+
+    return;
+
+  }
+
+  const key =
+    this.bestaetigterBlockSchluessel(block);
+
+  while (rest > 0) {
+
+    let sammelblock =
+      this.bestaetigteZeitbloecke.get(key);
+
+    if (!sammelblock) {
+
+      sammelblock = {
+
+        datum: block.datum,
+
+        sitzungsId: block.sitzungsId,
+
+        intervallId: this.idErstellen(),
+
+        zeitblockId: this.idErstellen(),
+
+        fach: block.fach,
+
+        kategorie: block.kategorie,
+
+        modus: block.modus,
+
+        bereich: block.bereich,
+
+        millisekunden: 0,
+
+        status: "bestaetigt",
+
+        revision: 0
+
+      };
+
+      this.bestaetigteZeitbloecke.set(
+
+        key,
+
+        sammelblock
+
+      );
+
+    } else {
+
+      this.bloeckeZusammengefasst++;
+
+    }
+
+    const verfuegbar =
+
+      this.maxBlockMillisekunden -
+
+      sammelblock.millisekunden;
+
+    const anteil = Math.min(
+
+      rest,
+
+      verfuegbar
+
+    );
+
+    sammelblock.millisekunden += anteil;
+
+    rest -= anteil;
+
+    if (
+
+      sammelblock.millisekunden >=
+
+      this.maxBlockMillisekunden
+
     ) {
 
-      if (
-        block.intervallId !== this.intervallId
-      ) continue;
+      this.blockVormerken(sammelblock);
+
+      this.bestaetigteZeitbloecke.delete(key);
+
+    }
+
+  }
+
+},
+
+
+// -------------------------------------------------------
+// 09.0.3 – Gesammelte Zeit zur Speicherung vormerken
+// -------------------------------------------------------
+
+bestaetigteZeitVormerken() {
+
+  for (
+
+    const block
+
+    of this.bestaetigteZeitbloecke.values()
+
+  ) {
+
+    if (block.millisekunden > 0) {
+
+      this.blockVormerken(block);
+
+    } else {
+
+      this.bloeckeOhneZeitVermieden++;
+
+    }
+
+  }
+
+  this.bestaetigteZeitbloecke.clear();
+
+},
+
+   
+
+// -------------------------------------------------------
+// 09.1 – Zeit bestätigen
+// -------------------------------------------------------
+
+intervallBestaetigen() {
+
+  for (
+
+    const [key, block]
+
+    of this.zeitbloecke
+
+  ) {
+
+    if (
+
+      block.intervallId !== this.intervallId
+
+    ) continue;
+
+
+    // Bereits versendete Zeitblöcke müssen
+    // unter ihrer ursprünglichen ID
+    // abgeschlossen werden.
+
+    if (
+
+      this.versendeteBloecke.has(
+
+        block.zeitblockId
+
+      )
+
+    ) {
 
       block.status = "bestaetigt";
 
       this.blockVormerken(block);
 
-      this.zeitbloecke.delete(key);
+    } else {
+
+
+      // Noch nicht versendete Zeitblöcke
+      // aus der Warteschlange entfernen.
+
+      this.warteschlange.delete(
+
+        block.zeitblockId
+
+      );
+
+
+      // Bestätigte Zeit lokal zusammenfassen.
+
+      this.bestaetigteZeitHinzufuegen(block);
 
     }
 
-    this.intervallId =
-      this.idErstellen();
+    this.zeitbloecke.delete(key);
 
-  },
+  }
+
+  this.intervallId =
+
+    this.idErstellen();
+
+},
+
 
 
   // -------------------------------------------------------
@@ -1172,11 +1389,13 @@ const Zeitmessung = {
 
   async speichern() {
 
-    if (!this.aktiv) return;
+  if (!this.aktiv) return;
 
-    this.erfassen();
+  this.erfassen();
 
-    if (this.speichert) return;
+  if (this.speichert) return;
+
+  this.bestaetigteZeitVormerken();
 
     if (!this.warteschlange.size) {
 
@@ -1392,13 +1611,15 @@ const Zeitmessung = {
 
     this.erfassen();
 
-    if (!this.inaktiv) {
+if (!this.inaktiv) {
 
-      this.intervallBestaetigen();
+  this.intervallBestaetigen();
 
-    }
+}
 
-    if (!this.warteschlange.size) return;
+this.bestaetigteZeitVormerken();
+
+if (!this.warteschlange.size) return;
 
 
     // Beim Verlassen hat die Datensicherung
@@ -1857,6 +2078,33 @@ const Zeitmessung = {
 
       version: this.version,
 
+       bloeckeZusammengefasst:
+
+        this.bloeckeZusammengefasst,
+
+         bloeckeOhneZeitVermieden:
+
+        this.bloeckeOhneZeitVermieden,
+
+         lokaleSammelbloecke:
+
+        this.bestaetigteZeitbloecke.size,
+
+         lokaleBestaetigteSekunden:
+
+     [...this.bestaetigteZeitbloecke.values()]
+
+       .reduce(
+
+         (summe, block) =>
+
+           summe + block.millisekunden,
+
+            0
+
+             ) / 1000,
+
+       
       anfragenGesamt:
         this.anfragenGesamt,
 
