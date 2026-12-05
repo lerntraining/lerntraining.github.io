@@ -1,1 +1,1845 @@
 
+/* =========================================================
+   LERNTRAINER – TÄGLICHE LERNZEIT
+   VERSION 1.5.2
+
+   INHALTSVERZEICHNIS
+
+   01 – Variablen und Programmzustände
+   02 – Datum und Zeitblockvalidierung
+   03 – Zeitblöcke zusammenführen
+   04 – Serverdaten übernehmen
+   05 – Speicherbestätigungen übernehmen
+   06 – Lokale Zeitblöcke erfassen
+   07 – Tageslernzeit berechnen
+   08 – Lernzeitziel und Fortschritt
+   09 – Zeitformatierung
+   10 – Diagnose
+   11 – Automatische Tests
+
+   ========================================================= */
+
+"use strict";
+
+const Lernzeit = {
+
+  /* =======================================================
+     01 – VARIABLEN UND PROGRAMMZUSTÄNDE
+     ======================================================= */
+
+  version: "1.5.2",
+
+  datum: null,
+
+  tagesziele: null,
+
+  serverBloecke: new Map(),
+
+  quittierteBloecke: new Map(),
+
+  bereit: false,
+
+
+  /* =======================================================
+     02 – DATUM UND ZEITBLOCKVALIDIERUNG
+     ======================================================= */
+
+  datumGueltig(datum) {
+
+    if (
+      typeof datum !== "string" ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(datum)
+    ) return false;
+
+    const d = new Date(
+      datum + "T12:00:00Z"
+    );
+
+    return Number.isFinite(d.getTime()) &&
+      d.toISOString().slice(0, 10) === datum;
+
+  },
+
+
+  heute() {
+
+    return Zeitmessung.datumText(
+      Date.now()
+    );
+
+  },
+
+
+  blockNormalisieren(block) {
+
+    if (!block || typeof block !== "object") {
+
+      throw new Error(
+        "Ungültiger Lernzeitblock."
+      );
+
+    }
+
+    if (
+      !this.datumGueltig(block.datum) ||
+
+      typeof block.zeitblockId !== "string" ||
+      !block.zeitblockId ||
+
+      typeof block.sitzungsId !== "string" ||
+      !block.sitzungsId ||
+
+      typeof block.fach !== "string" ||
+      !block.fach ||
+
+      !["tag", "frei"].includes(block.modus) ||
+
+      ![
+        "vorlaeufig",
+        "bestaetigt",
+        "verworfen"
+      ].includes(block.status) ||
+
+      !Number.isInteger(block.revision) ||
+      block.revision < 0
+
+    ) {
+
+      throw new Error(
+        "Ungültige Lernzeitblockdaten."
+      );
+
+    }
+
+    const millisekunden =
+
+      block.millisekunden !== undefined
+
+        ? block.millisekunden
+
+        : Math.round(
+            block.sekunden * 1000
+          );
+
+    if (
+      !Number.isSafeInteger(millisekunden) ||
+      millisekunden < 0
+    ) {
+
+      throw new Error(
+        "Ungültige Lernzeitdauer."
+      );
+
+    }
+
+    return {
+
+      datum: block.datum,
+
+      zeitblockId: block.zeitblockId,
+
+      sitzungsId: block.sitzungsId,
+
+      fach: block.fach,
+
+      modus: block.modus,
+
+      bereich: "training",
+
+      status: block.status,
+
+      revision: block.revision,
+
+      millisekunden
+
+    };
+
+  },
+
+
+  /* =======================================================
+     03 – ZEITBLÖCKE ZUSAMMENFÜHREN
+     ======================================================= */
+
+  blockEinfuegen(ziel, block) {
+
+    const neu =
+      this.blockNormalisieren(block);
+
+    const alt =
+      ziel.get(neu.zeitblockId);
+
+    if (alt) {
+
+      if (
+        alt.datum !== neu.datum ||
+        alt.sitzungsId !== neu.sitzungsId ||
+        alt.fach !== neu.fach ||
+        alt.modus !== neu.modus
+      ) {
+
+        throw new Error(
+          "Widersprüchliche Zeitblock-ID."
+        );
+
+      }
+
+      if (neu.revision < alt.revision) {
+
+        return;
+
+      }
+
+      if (neu.revision === alt.revision) {
+
+        if (
+          neu.millisekunden !==
+            alt.millisekunden ||
+
+          neu.status !== alt.status
+        ) {
+
+          throw new Error(
+            "Widersprüchliche Zeitblockrevision."
+          );
+
+        }
+
+        return;
+
+      }
+
+      // Endgültige Serverbuchungen
+      // dürfen nicht verändert werden.
+
+      if (
+        alt.status === "verworfen" ||
+        alt.status === "bestaetigt"
+      ) {
+
+        return;
+
+      }
+
+    }
+
+    ziel.set(
+      neu.zeitblockId,
+      neu
+    );
+
+  },
+
+
+  /* =======================================================
+     04 – SERVERDATEN ÜBERNEHMEN
+     ======================================================= */
+
+  serverUebernehmen(
+    tagesziele,
+    zeitabgleich
+  ) {
+
+    if (
+      !tagesziele ||
+      !zeitabgleich ||
+
+      tagesziele.version !== this.version ||
+      zeitabgleich.version !== this.version ||
+
+      !this.datumGueltig(
+        tagesziele.datum
+      ) ||
+
+      tagesziele.datum !==
+        zeitabgleich.datum ||
+
+      !tagesziele.faecher ||
+
+      !Array.isArray(
+        zeitabgleich.bloecke
+      )
+    ) {
+
+      return false;
+
+    }
+
+    const neu = new Map();
+
+    for (
+      const block
+      of zeitabgleich.bloecke
+    ) {
+
+      if (
+        block.datum !==
+          zeitabgleich.datum
+      ) {
+
+        throw new Error(
+          "Zeitblock gehört zu anderem Tag."
+        );
+
+      }
+
+      this.blockEinfuegen(
+        neu,
+        block
+      );
+
+    }
+
+    // Bereits quittierte Buchungen erst
+    // entfernen, wenn sie im Serverstand
+    // tatsächlich enthalten sind.
+
+    for (
+      const [id, block]
+      of this.quittierteBloecke
+    ) {
+
+      const server = neu.get(id);
+
+      if (
+        block.datum < tagesziele.datum ||
+
+        (
+          server &&
+          server.revision >= block.revision
+        )
+      ) {
+
+        this.quittierteBloecke.delete(id);
+
+      }
+
+    }
+
+    this.datum = tagesziele.datum;
+
+    this.tagesziele = tagesziele;
+
+    this.serverBloecke = neu;
+
+    this.bereit = true;
+
+    return true;
+
+  },
+
+
+  /* =======================================================
+     05 – SPEICHERBESTÄTIGUNGEN ÜBERNEHMEN
+     ======================================================= */
+
+  speicherungBestaetigen(
+    bloecke,
+    datum = this.heute()
+  ) {
+
+    for (const block of bloecke) {
+
+      if (
+        block.bereich !== "training" ||
+        block.datum !== datum
+      ) continue;
+
+      this.blockEinfuegen(
+
+        this.quittierteBloecke,
+
+        block
+
+      );
+
+    }
+
+    // Alte Tage aus dem Zwischenspeicher
+    // entfernen.
+
+    for (
+      const [id, block]
+      of this.quittierteBloecke
+    ) {
+
+      if (block.datum < datum) {
+
+        this.quittierteBloecke.delete(id);
+
+      }
+
+    }
+
+  },
+
+
+  /* =======================================================
+     06 – LOKALE ZEITBLÖCKE ERFASSEN
+     ======================================================= */
+
+  lokaleBloecke(
+    zeitmessung,
+    datum
+  ) {
+
+    const ergebnis = new Map();
+
+    if (!zeitmessung) {
+
+      return ergebnis;
+
+    }
+
+    const quellen = [
+
+      zeitmessung.zeitbloecke,
+
+      zeitmessung.bestaetigteZeitbloecke,
+
+      zeitmessung.warteschlange
+
+    ];
+
+    for (const quelle of quellen) {
+
+      if (!(quelle instanceof Map)) {
+
+        continue;
+
+      }
+
+      for (const block of quelle.values()) {
+
+        if (
+          block.datum !== datum ||
+          block.bereich !== "training"
+        ) continue;
+
+        this.blockEinfuegen(
+          ergebnis,
+          block
+        );
+
+      }
+
+    }
+
+    return ergebnis;
+
+  },
+
+
+  /* =======================================================
+     07 – TAGESLERNZEIT BERECHNEN
+     ======================================================= */
+
+  berechnen(
+    fach,
+    datum = this.heute(),
+    zeitmessung = Zeitmessung
+  ) {
+
+    const bloecke = new Map();
+
+    const quellen = [
+
+      this.serverBloecke,
+
+      this.quittierteBloecke,
+
+      this.lokaleBloecke(
+        zeitmessung,
+        datum
+      )
+
+    ];
+
+    for (const quelle of quellen) {
+
+      for (const block of quelle.values()) {
+
+        if (
+          block.datum !== datum ||
+          block.fach !== fach
+        ) continue;
+
+        this.blockEinfuegen(
+          bloecke,
+          block
+        );
+
+      }
+
+    }
+
+    let bestaetigt = 0;
+    let vorlaeufig = 0;
+
+    let tagestraining = 0;
+    let freiesUeben = 0;
+
+    for (const block of bloecke.values()) {
+
+      if (
+        block.status === "verworfen"
+      ) continue;
+
+      const ms = block.millisekunden;
+
+      if (block.status === "bestaetigt") {
+
+        bestaetigt += ms;
+
+      } else {
+
+        vorlaeufig += ms;
+
+      }
+
+      if (block.modus === "tag") {
+
+        tagestraining += ms;
+
+      } else {
+
+        freiesUeben += ms;
+
+      }
+
+    }
+
+    return {
+
+      datum,
+
+      fach,
+
+      sekunden:
+        (bestaetigt + vorlaeufig) / 1000,
+
+      bestaetigteSekunden:
+        bestaetigt / 1000,
+
+      vorlaeufigeSekunden:
+        vorlaeufig / 1000,
+
+      tagestraining:
+        tagestraining / 1000,
+
+      freiesUeben:
+        freiesUeben / 1000,
+
+      vollstaendig:
+
+        this.bereit &&
+        this.datum === datum
+
+    };
+
+  },
+
+
+  /* =======================================================
+     08 – LERNZEITZIEL UND FORTSCHRITT
+     ======================================================= */
+
+  zielLesen(fach) {
+
+    const wert =
+
+      this.tagesziele
+        ?.faecher
+        ?.[fach]
+        ?.lernzeit
+        ?.zielMinuten;
+
+    return (
+
+      Number.isInteger(wert) &&
+      wert >= 0 &&
+      wert <= 60
+
+    ) ? wert : 0;
+
+  },
+
+
+  fortschrittBerechnen(
+    sekunden,
+    zielMinuten
+  ) {
+
+    if (
+      !Number.isFinite(sekunden) ||
+      sekunden < 0 ||
+
+      !Number.isInteger(zielMinuten) ||
+      zielMinuten < 0 ||
+      zielMinuten > 60
+    ) {
+
+      throw new Error(
+        "Ungültiger Lernzeitfortschritt."
+      );
+
+    }
+
+    const zielSekunden =
+      zielMinuten * 60;
+
+    const aktiv =
+      zielMinuten > 0;
+
+    return {
+
+      zielMinuten,
+
+      zielSekunden,
+
+      aktiv,
+
+      erreicht:
+
+        aktiv &&
+        sekunden >= zielSekunden,
+
+      restSekunden:
+
+        aktiv
+
+          ? Math.max(
+              0,
+              zielSekunden - sekunden
+            )
+
+          : 0,
+
+      fortschrittProzent:
+
+        aktiv
+
+          ? Math.min(
+              100,
+              sekunden / zielSekunden * 100
+            )
+
+          : 0
+
+    };
+
+  },
+
+
+  fachFortschritt(
+    fach,
+    datum = this.heute(),
+    zeitmessung = Zeitmessung
+  ) {
+
+    const zeit = this.berechnen(
+
+      fach,
+
+      datum,
+
+      zeitmessung
+
+    );
+
+    const ziel =
+      this.zielLesen(fach);
+
+    return {
+
+      ...zeit,
+
+      ...this.fortschrittBerechnen(
+
+        zeit.sekunden,
+
+        ziel
+
+      )
+
+    };
+
+  },
+
+
+  /* =======================================================
+     09 – ZEITFORMATIERUNG
+     ======================================================= */
+
+  zeitText(sekunden) {
+
+    const gesamt = Math.max(
+
+      0,
+
+      Math.floor(
+        Number(sekunden) || 0
+      )
+
+    );
+
+    const stunden =
+      Math.floor(gesamt / 3600);
+
+    const minuten =
+      Math.floor(gesamt / 60) % 60;
+
+    const rest =
+      gesamt % 60;
+
+    if (stunden > 0) {
+
+      return stunden + " h " +
+        minuten + " min";
+
+    }
+
+    return minuten + ":" +
+      String(rest).padStart(2, "0");
+
+  },
+
+
+  /* =======================================================
+     10 – DIAGNOSE
+     ======================================================= */
+
+  status() {
+
+    return {
+
+      version: this.version,
+
+      bereit: this.bereit,
+
+      datum: this.datum,
+
+      serverBloecke:
+        this.serverBloecke.size,
+
+      quittierteBloecke:
+        this.quittierteBloecke.size,
+
+      mathematik:
+
+        this.fachFortschritt(
+          "mathematik"
+        )
+
+    };
+
+  }
+
+};
+
+
+/* =========================================================
+   11 – AUTOMATISCHE TESTS
+   ========================================================= */
+
+function lernzeitClientTesten() {
+
+  const tests = [];
+
+  const datum = "2026-12-05";
+
+  const gestern = "2026-12-04";
+
+  function pruefen(name, ok) {
+
+    tests.push({
+
+      name,
+
+      ok: Boolean(ok)
+
+    });
+
+    console.log(
+
+      (ok ? "OK: " : "FEHLER: ") +
+
+      name
+
+    );
+
+  }
+
+
+  // -------------------------------------------------------
+  // 11.1 – Isolierte Testobjekte
+  // -------------------------------------------------------
+
+  function testobjekt() {
+
+    return {
+
+      ...Lernzeit,
+
+      datum: null,
+
+      tagesziele: null,
+
+      serverBloecke: new Map(),
+
+      quittierteBloecke: new Map(),
+
+      bereit: false
+
+    };
+
+  }
+
+  function lokaleZeit() {
+
+    return {
+
+      zeitbloecke: new Map(),
+
+      bestaetigteZeitbloecke: new Map(),
+
+      warteschlange: new Map()
+
+    };
+
+  }
+
+  function block(
+    id,
+    sekunden,
+    optionen = {}
+  ) {
+
+    return {
+
+      datum,
+
+      zeitblockId: id,
+
+      sitzungsId: "TESTSITZUNG",
+
+      fach: "mathematik",
+
+      bereich: "training",
+
+      modus: "tag",
+
+      sekunden,
+
+      status: "vorlaeufig",
+
+      revision: 1,
+
+      ...optionen
+
+    };
+
+  }
+
+  function ziele(
+    minuten = 0,
+    tag = datum
+  ) {
+
+    return {
+
+      version: "1.5.2",
+
+      datum: tag,
+
+      faecher: {
+
+        mathematik: {
+
+          lernzeit: {
+
+            zielMinuten: minuten
+
+          }
+
+        }
+
+      }
+
+    };
+
+  }
+
+  function abgleich(
+    bloecke = [],
+    tag = datum
+  ) {
+
+    return {
+
+      version: "1.5.2",
+
+      datum: tag,
+
+      bloecke
+
+    };
+
+  }
+
+  let test = testobjekt();
+
+  let lokal = lokaleZeit();
+
+  function sekunden(
+    fach = "mathematik",
+    tag = datum
+  ) {
+
+    return test.berechnen(
+
+      fach,
+
+      tag,
+
+      lokal
+
+    ).sekunden;
+
+  }
+
+
+  // -------------------------------------------------------
+  // 11.2 – Serverdaten
+  // -------------------------------------------------------
+
+  console.log("===== SERVERDATEN =====");
+
+  pruefen(
+
+    "Ohne Serverdaten nicht vollständig",
+
+    !test.berechnen(
+      "mathematik", datum, lokal
+    ).vollstaendig
+
+  );
+
+  pruefen(
+
+    "Leere Serverdaten akzeptiert",
+
+    test.serverUebernehmen(
+      ziele(),
+      abgleich()
+    )
+
+  );
+
+  pruefen(
+
+    "Leere Lernzeit ergibt 0 Sekunden",
+
+    sekunden() === 0
+
+  );
+
+  pruefen(
+
+    "Standardziel beträgt 0 Minuten",
+
+    test.zielLesen("mathematik") === 0
+
+  );
+
+  pruefen(
+
+    "Fehlendes Fach hat Standardziel 0",
+
+    test.zielLesen("deutsch") === 0
+
+  );
+
+  pruefen(
+
+    "Alter Server ohne Zusatzdaten akzeptierbar",
+
+    test.serverUebernehmen(
+      undefined,
+      undefined
+    ) === false
+
+  );
+
+  pruefen(
+
+    "Unterschiedliche Datumswerte abgelehnt",
+
+    !test.serverUebernehmen(
+
+      ziele(),
+
+      abgleich([], gestern)
+
+    )
+
+  );
+
+  test.serverUebernehmen(
+
+    ziele(30),
+
+    abgleich([
+
+      block("A", 600, {
+
+        status: "bestaetigt"
+
+      }),
+
+      block("B", 300, {
+
+        modus: "frei"
+
+      })
+
+    ])
+
+  );
+
+  pruefen(
+
+    "Serverlernzeit korrekt geladen",
+
+    sekunden() === 900
+
+  );
+
+  pruefen(
+
+    "Tagestraining korrekt",
+
+    test.berechnen(
+      "mathematik", datum, lokal
+    ).tagestraining === 600
+
+  );
+
+  pruefen(
+
+    "Freies Üben korrekt",
+
+    test.berechnen(
+      "mathematik", datum, lokal
+    ).freiesUeben === 300
+
+  );
+
+  pruefen(
+
+    "Bestätigte Zeit korrekt",
+
+    test.berechnen(
+      "mathematik", datum, lokal
+    ).bestaetigteSekunden === 600
+
+  );
+
+  pruefen(
+
+    "Vorläufige Zeit korrekt",
+
+    test.berechnen(
+      "mathematik", datum, lokal
+    ).vorlaeufigeSekunden === 300
+
+  );
+
+
+  // -------------------------------------------------------
+  // 11.3 – Doppelte Zeitblöcke
+  // -------------------------------------------------------
+
+  console.log("===== ZEITABGLEICH =====");
+
+  lokal.warteschlange.set(
+
+    "B",
+
+    block("B", 300, {
+
+      modus: "frei"
+
+    })
+
+  );
+
+  pruefen(
+
+    "Server und Warteschlange nicht doppelt",
+
+    sekunden() === 900
+
+  );
+
+  lokal.zeitbloecke.set(
+
+    "B",
+
+    block("B", 360, {
+
+      modus: "frei",
+
+      revision: 2
+
+    })
+
+  );
+
+  pruefen(
+
+    "Neueste lokale Revision zählt",
+
+    sekunden() === 960
+
+  );
+
+  lokal.bestaetigteZeitbloecke.set(
+
+    "C",
+
+    block("C", 60, {
+
+      status: "bestaetigt",
+
+      revision: 0
+
+    })
+
+  );
+
+  pruefen(
+
+    "Lokale Sammelblöcke berücksichtigt",
+
+    sekunden() === 1020
+
+  );
+
+  lokal.warteschlange.set(
+
+    "C",
+
+    block("C", 60, {
+
+      status: "bestaetigt"
+
+    })
+
+  );
+
+  pruefen(
+
+    "Sammelblock nicht doppelt gezählt",
+
+    sekunden() === 1020
+
+  );
+
+  lokal.warteschlange.set(
+
+    "D",
+
+    block("D", 120, {
+
+      bereich: "menue"
+
+    })
+
+  );
+
+  pruefen(
+
+    "Menüzeit ausgeschlossen",
+
+    sekunden() === 1020
+
+  );
+
+  lokal.warteschlange.set(
+
+    "E",
+
+    block("E", 120, {
+
+      bereich: "pause"
+
+    })
+
+  );
+
+  pruefen(
+
+    "Pausenzeit ausgeschlossen",
+
+    sekunden() === 1020
+
+  );
+
+  lokal.warteschlange.set(
+
+    "F",
+
+    block("F", 180, {
+
+      fach: "deutsch"
+
+    })
+
+  );
+
+  pruefen(
+
+    "Andere Fächer ausgeschlossen",
+
+    sekunden() === 1020
+
+  );
+
+  pruefen(
+
+    "Andere Fächer separat berechnet",
+
+    sekunden("deutsch") === 180
+
+  );
+
+
+  // -------------------------------------------------------
+  // 11.4 – Inaktivität
+  // -------------------------------------------------------
+
+  console.log("===== INAKTIVITÄT =====");
+
+  lokal.warteschlange.set(
+
+    "B",
+
+    block("B", 360, {
+
+      modus: "frei",
+
+      revision: 3,
+
+      status: "verworfen"
+
+    })
+
+  );
+
+  pruefen(
+
+    "Verworfene Zeit vollständig abgezogen",
+
+    sekunden() === 660
+
+  );
+
+  pruefen(
+
+    "Bestätigte Lernzeit bleibt erhalten",
+
+    test.berechnen(
+
+      "mathematik",
+
+      datum,
+
+      lokal
+
+    ).bestaetigteSekunden === 660
+
+  );
+
+  pruefen(
+
+    "Verworfene Zeit nicht vorläufig gezählt",
+
+    test.berechnen(
+
+      "mathematik",
+
+      datum,
+
+      lokal
+
+    ).vorlaeufigeSekunden === 0
+
+  );
+
+
+  // -------------------------------------------------------
+  // 11.5 – Erfolgreiche Speicherung
+  // -------------------------------------------------------
+
+  console.log("===== SPEICHERQUITTIERUNG =====");
+
+  test = testobjekt();
+
+  lokal = lokaleZeit();
+
+  test.serverUebernehmen(
+
+    ziele(30),
+
+    abgleich()
+
+  );
+
+  const gespeichert = block(
+
+    "G",
+
+    120,
+
+    {
+
+      status: "bestaetigt"
+
+    }
+
+  );
+
+  lokal.warteschlange.set(
+
+    "G",
+
+    gespeichert
+
+  );
+
+  pruefen(
+
+    "Zeit vor Speicherung sichtbar",
+
+    sekunden() === 120
+
+  );
+
+  test.speicherungBestaetigen(
+
+    [gespeichert],
+
+    datum
+
+  );
+
+  pruefen(
+
+    "Quittierung erzeugt keine Doppelzählung",
+
+    sekunden() === 120
+
+  );
+
+  lokal.warteschlange.clear();
+
+  pruefen(
+
+    "Kein Rücksprung nach Speicherung",
+
+    sekunden() === 120
+
+  );
+
+  test.serverUebernehmen(
+
+    ziele(30),
+
+    abgleich()
+
+  );
+
+  pruefen(
+
+    "Verspäteter Serverstand verliert keine Zeit",
+
+    sekunden() === 120
+
+  );
+
+  pruefen(
+
+    "Quittierter Block bleibt zwischengespeichert",
+
+    test.quittierteBloecke.size === 1
+
+  );
+
+  test.serverUebernehmen(
+
+    ziele(30),
+
+    abgleich([gespeichert])
+
+  );
+
+  pruefen(
+
+    "Serverübernahme ohne Doppelzählung",
+
+    sekunden() === 120
+
+  );
+
+  pruefen(
+
+    "Zwischenspeicher anschließend bereinigt",
+
+    test.quittierteBloecke.size === 0
+
+  );
+
+
+  // -------------------------------------------------------
+  // 11.6 – Verworfene Serverbuchung
+  // -------------------------------------------------------
+
+  test = testobjekt();
+
+  lokal = lokaleZeit();
+
+  test.serverUebernehmen(
+
+    ziele(),
+
+    abgleich([
+
+      block("H", 90)
+
+    ])
+
+  );
+
+  const verworfen = block(
+
+    "H",
+
+    90,
+
+    {
+
+      revision: 2,
+
+      status: "verworfen"
+
+    }
+
+  );
+
+  test.speicherungBestaetigen(
+
+    [verworfen],
+
+    datum
+
+  );
+
+  pruefen(
+
+    "Quittierte Verwerfung überschreibt Serverzeit",
+
+    sekunden() === 0
+
+  );
+
+  test.serverUebernehmen(
+
+    ziele(),
+
+    abgleich([
+
+      block("H", 90)
+
+    ])
+
+  );
+
+  pruefen(
+
+    "Alter Serverstand reaktiviert keine Inaktivität",
+
+    sekunden() === 0
+
+  );
+
+
+  // -------------------------------------------------------
+  // 11.7 – Tageswechsel
+  // -------------------------------------------------------
+
+  console.log("===== TAGESWECHSEL =====");
+
+  test = testobjekt();
+
+  lokal = lokaleZeit();
+
+  test.serverUebernehmen(
+
+    ziele(30, gestern),
+
+    abgleich([
+
+      block("I", 600, {
+
+        datum: gestern,
+
+        status: "bestaetigt"
+
+      })
+
+    ], gestern)
+
+  );
+
+  pruefen(
+
+    "Vorheriger Tag korrekt",
+
+    sekunden("mathematik", gestern) === 600
+
+  );
+
+  pruefen(
+
+    "Neuer Tag beginnt bei 0",
+
+    sekunden() === 0
+
+  );
+
+  pruefen(
+
+    "Neuer Tag noch nicht vollständig geladen",
+
+    !test.berechnen(
+
+      "mathematik",
+
+      datum,
+
+      lokal
+
+    ).vollstaendig
+
+  );
+
+  lokal.warteschlange.set(
+
+    "J",
+
+    block("J", 15)
+
+  );
+
+  pruefen(
+
+    "Neue lokale Tageszeit zählt sofort",
+
+    sekunden() === 15
+
+  );
+
+  test.serverUebernehmen(
+
+    ziele(30),
+
+    abgleich()
+
+  );
+
+  pruefen(
+
+    "Neuer Serverstand erhält lokale Zeit",
+
+    sekunden() === 15
+
+  );
+
+
+  // -------------------------------------------------------
+  // 11.8 – Lernzeitziel
+  // -------------------------------------------------------
+
+  console.log("===== LERNZEITZIELE =====");
+
+  let f = test.fortschrittBerechnen(
+
+    900,
+
+    30
+
+  );
+
+  pruefen(
+
+    "15 von 30 Minuten ergeben 50 Prozent",
+
+    f.fortschrittProzent === 50
+
+  );
+
+  pruefen(
+
+    "Restzeit beträgt 900 Sekunden",
+
+    f.restSekunden === 900
+
+  );
+
+  pruefen(
+
+    "Ziel noch nicht erreicht",
+
+    !f.erreicht
+
+  );
+
+  f = test.fortschrittBerechnen(
+
+    1800,
+
+    30
+
+  );
+
+  pruefen(
+
+    "Ziel exakt erreicht",
+
+    f.erreicht
+
+  );
+
+  pruefen(
+
+    "Zielerreichung ergibt 100 Prozent",
+
+    f.fortschrittProzent === 100
+
+  );
+
+  f = test.fortschrittBerechnen(
+
+    3600,
+
+    30
+
+  );
+
+  pruefen(
+
+    "Fortschrittsbalken auf 100 Prozent begrenzt",
+
+    f.fortschrittProzent === 100
+
+  );
+
+  pruefen(
+
+    "Keine negative Restzeit",
+
+    f.restSekunden === 0
+
+  );
+
+  f = test.fortschrittBerechnen(
+
+    1200,
+
+    0
+
+  );
+
+  pruefen(
+
+    "Null Minuten deaktiviert Ziel",
+
+    !f.aktiv
+
+  );
+
+  pruefen(
+
+    "Deaktiviertes Ziel nicht als erledigt markiert",
+
+    !f.erreicht
+
+  );
+
+  pruefen(
+
+    "Deaktiviertes Ziel ohne Restzeit",
+
+    f.restSekunden === 0
+
+  );
+
+  test.serverUebernehmen(
+
+    ziele(60),
+
+    abgleich()
+
+  );
+
+  pruefen(
+
+    "Geändertes Ziel übernommen",
+
+    test.zielLesen("mathematik") === 60
+
+  );
+
+  pruefen(
+
+    "Zieländerung erhält bisherige Lernzeit",
+
+    sekunden() === 15
+
+  );
+
+
+  // -------------------------------------------------------
+  // 11.9 – Zeitformatierung
+  // -------------------------------------------------------
+
+  console.log("===== ZEITFORMATIERUNG =====");
+
+  pruefen(
+
+    "Null Sekunden",
+
+    test.zeitText(0) === "0:00"
+
+  );
+
+  pruefen(
+
+    "Sekunden zweistellig",
+
+    test.zeitText(65) === "1:05"
+
+  );
+
+  pruefen(
+
+    "30 Minuten",
+
+    test.zeitText(1800) === "30:00"
+
+  );
+
+  pruefen(
+
+    "Mehr als eine Stunde",
+
+    test.zeitText(3900) === "1 h 5 min"
+
+  );
+
+
+  // -------------------------------------------------------
+  // 11.10 – Millisekundengenauigkeit
+  // -------------------------------------------------------
+
+  test = testobjekt();
+
+  lokal = lokaleZeit();
+
+  test.serverUebernehmen(
+
+    ziele(),
+
+    abgleich([
+
+      block("K", 0.035)
+
+    ])
+
+  );
+
+  lokal.warteschlange.set(
+
+    "L",
+
+    block("L", 0.017)
+
+  );
+
+  pruefen(
+
+    "Millisekunden exakt addiert",
+
+    sekunden() === 0.052
+
+  );
+
+
+  // -------------------------------------------------------
+  // 11.11 – Testergebnis
+  // -------------------------------------------------------
+
+  const bestanden = tests.filter(
+
+    test => test.ok
+
+  ).length;
+
+  console.log(
+
+    "================================="
+
+  );
+
+  console.log(
+
+    bestanden + "/" + tests.length +
+
+    " Lernzeit-Client-Tests bestanden."
+
+  );
+
+  console.log(
+
+    "Keine echten Serveranfragen."
+
+  );
+
+  console.log(
+
+    "Keine Tabellendaten verändert."
+
+  );
+
+  return {
+
+    bestanden,
+
+    gesamt: tests.length,
+
+    fehler: tests.filter(
+
+      test => !test.ok
+
+    )
+
+  };
+
+}
+
+
+/* =========================================================
+   ENDE – LERNZEIT VERSION 1.5.2
+   ========================================================= */
+
