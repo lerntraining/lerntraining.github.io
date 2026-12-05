@@ -360,10 +360,13 @@
        04 – MATHEMATIK-MENÜ
        ==================================================== -->
 
+
   <section id="startseite" hidden>
 
 
-    <!-- 04.1 – Fachübersicht -->
+    <!-- =================================================
+         04.1 – FACHÜBERSICHT
+         ================================================= -->
 
     <div class="fachKopf">
 
@@ -373,6 +376,65 @@
 
       <h1>Mathematik</h1>
 
+
+      <!-- 04.1.1 – Aktive Lernzeit -->
+
+      <div class="fachLernzeit"
+           id="menuLernzeitMathematik"
+           data-fach="mathematik"
+           hidden>
+
+        <div class="fachLernzeitKopf">
+
+          <span class="fachLernzeitTitel">
+
+            ⏱ Aktive Lernzeit heute
+
+          </span>
+
+          <span id="menuLernzeitMathematikWert"
+                class="fachLernzeitWert">
+
+            —
+
+          </span>
+
+        </div>
+
+
+        <!-- Lernzeit-Fortschrittsbalken -->
+
+        <div id="menuLernzeitMathematikBalken"
+             class="fachLernzeitBalken"
+             role="progressbar"
+             aria-label="Lernzeitziel Mathematik"
+             aria-valuemin="0"
+             aria-valuemax="100"
+             aria-valuenow="0"
+             hidden>
+
+          <div id="menuLernzeitMathematikFuellung"
+               class="fachLernzeitFuellung"
+               style="width: 0%">
+          </div>
+
+        </div>
+
+
+        <!-- Lernzeit-Zielstatus -->
+
+        <div id="menuLernzeitMathematikHinweis"
+             class="fachLernzeitHinweis">
+
+          Lernzeit wird geladen …
+
+        </div>
+
+      </div>
+
+
+      <!-- 04.1.2 – Begrüßung -->
+
       <h2>Ahoi, Kapitän!</h2>
 
       <p class="missionsHinweis">
@@ -380,6 +442,9 @@
         Welche Mission möchtest du starten?
 
       </p>
+
+
+      <!-- 04.1.3 – Goldkonto -->
 
       <div class="goldAnzeige">
 
@@ -392,62 +457,9 @@
     </div>
 
 
-    <!-- 04.2 – Freies Üben -->
-
-    <div class="missionsKarte">
-
-      <div class="missionsTitel">
-
-        Dein nächster Bonus-Schatz
-
-      </div>
-
-      <div id="menuUebungsZahl"
-           class="missionsZahl">
-
-        0 / 25
-
-      </div>
-
-      <div class="missionsBalken">
-
-        <div id="menuUebungsBalken"
-             class="missionsFuellung">
-        </div>
-
-      </div>
-
-      <div id="menuUebungsHinweis"
-           class="missionsText">
-
-        Noch 25 Aufgaben für 25 Gold!
-
-      </div>
-
-      <button id="uebungsTaste"
-              class="blau menuTaste"
-              onclick="training('frei')">
-
-        🧮 Üben
-
-        <small>
-
-          Trainiere ohne Limit!
-
-        </small>
-
-        <small id="uebungsBelohnung">
-
-          25 Aufgaben = 25 Gold
-
-        </small>
-
-      </button>
-
-    </div>
-
-
-    <!-- 04.3 – Tagestraining -->
+    <!-- =================================================
+         04.2 – TAGESTRAINING
+         ================================================= -->
 
     <div class="missionsKarte">
 
@@ -506,7 +518,66 @@
     </div>
 
 
-    <!-- 04.4 – Navigation -->
+    <!-- =================================================
+         04.3 – FREIES ÜBEN
+         ================================================= -->
+
+    <div class="missionsKarte">
+
+      <div class="missionsTitel">
+
+        Dein nächster Bonus-Schatz
+
+      </div>
+
+      <div id="menuUebungsZahl"
+           class="missionsZahl">
+
+        0 / 25
+
+      </div>
+
+      <div class="missionsBalken">
+
+        <div id="menuUebungsBalken"
+             class="missionsFuellung">
+        </div>
+
+      </div>
+
+      <div id="menuUebungsHinweis"
+           class="missionsText">
+
+        Noch 25 Aufgaben für 25 Gold!
+
+      </div>
+
+      <button id="uebungsTaste"
+              class="blau menuTaste"
+              onclick="training('frei')">
+
+        🧮 Üben
+
+        <small>
+
+          Trainiere ohne Limit!
+
+        </small>
+
+        <small id="uebungsBelohnung">
+
+          25 Aufgaben = 25 Gold
+
+        </small>
+
+      </button>
+
+    </div>
+
+
+    <!-- =================================================
+         04.4 – NAVIGATION
+         ================================================= -->
 
     <button class="grau zurueckTaste"
             onclick="zurFaecherseite()">
@@ -516,6 +587,7 @@
     </button>
 
   </section>
+
 
 
   <!-- ====================================================
