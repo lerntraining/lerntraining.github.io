@@ -852,6 +852,8 @@ async function serverAnfrageAusfuehren(key) {
 
   serverDatenGueltig = true;
 
+  lernzeitServerdatenUebernehmen(daten);
+
   serverStandAktualisieren(daten.stand);
 
   console.log(
