@@ -2143,5 +2143,736 @@ if (!this.warteschlange.size) return;
 
 
 /* =========================================================
+   VERSION 1.5.2
+   AUTOMATISCHE TESTS – ZEITVERDICHTUNG
+   ========================================================= */
+
+function zeitmessungVerdichtungTesten() {
+
+  const tests = [];
+
+  function pruefen(name, ok) {
+
+    tests.push({
+
+      name: name,
+      ok: Boolean(ok)
+
+    });
+
+    console.log(
+
+      (ok ? "OK: " : "FEHLER: ") + name
+
+    );
+
+  }
+
+
+  /* =======================================================
+     01 – ISOLIERTES TESTOBJEKT
+     ======================================================= */
+
+  function testobjektErstellen() {
+
+    return {
+
+      ...Zeitmessung,
+
+      aktiv: false,
+
+      sitzungsId: Zeitmessung.idErstellen(),
+
+      intervallId: Zeitmessung.idErstellen(),
+
+      zeitbloecke: new Map(),
+
+      bestaetigteZeitbloecke: new Map(),
+
+      warteschlange: new Map(),
+
+      versendeteBloecke: new Set(),
+
+      bloeckeZusammengefasst: 0,
+
+      bloeckeOhneZeitVermieden: 0,
+
+      bloeckeLokalVerworfen: 0
+
+    };
+
+  }
+
+  let test = testobjektErstellen();
+
+
+  /* =======================================================
+     02 – TESTBLOCK ERSTELLEN
+     ======================================================= */
+
+  function blockErstellen(
+    millisekunden,
+    optionen = {}
+  ) {
+
+    return {
+
+      datum: "2026-12-04",
+
+      sitzungsId: test.sitzungsId,
+
+      intervallId: test.intervallId,
+
+      zeitblockId: test.idErstellen(),
+
+      fach: "mathematik",
+
+      kategorie: "Addition",
+
+      modus: "frei",
+
+      bereich: "training",
+
+      millisekunden: millisekunden,
+
+      status: "vorlaeufig",
+
+      revision: 0,
+
+      ...optionen
+
+    };
+
+  }
+
+  function gesamtMillisekunden() {
+
+    const lokal = [
+
+      ...test.bestaetigteZeitbloecke.values()
+
+    ].reduce(
+
+      (summe, block) =>
+
+        summe + block.millisekunden,
+
+      0
+
+    );
+
+    const wartend = [
+
+      ...test.warteschlange.values()
+
+    ].reduce(
+
+      (summe, block) =>
+
+        summe + Math.round(
+
+          block.sekunden * 1000
+
+        ),
+
+      0
+
+    );
+
+    return lokal + wartend;
+
+  }
+
+
+  /* =======================================================
+     03 – MILLISEKUNDENGENAUIGKEIT
+     ======================================================= */
+
+  test.bestaetigteZeitHinzufuegen(
+
+    blockErstellen(35)
+
+  );
+
+  pruefen(
+
+    "35 Millisekunden bleiben erhalten",
+
+    gesamtMillisekunden() === 35
+
+  );
+
+  test.bestaetigteZeitVormerken();
+
+  pruefen(
+
+    "35 Millisekunden korrekt übertragen",
+
+    [...test.warteschlange.values()][0]
+      .sekunden === 0.035
+
+  );
+
+
+  /* =======================================================
+     04 – MASSENTEST
+     ======================================================= */
+
+  test = testobjektErstellen();
+
+  for (let i = 0; i < 1000; i++) {
+
+    test.bestaetigteZeitHinzufuegen(
+
+      blockErstellen(17)
+
+    );
+
+  }
+
+  pruefen(
+
+    "1000 Intervalle ergeben einen Sammelblock",
+
+    test.bestaetigteZeitbloecke.size === 1
+
+  );
+
+  pruefen(
+
+    "Alle 17000 Millisekunden erhalten",
+
+    gesamtMillisekunden() === 17000
+
+  );
+
+  pruefen(
+
+    "999 Zusammenfassungen erkannt",
+
+    test.bloeckeZusammengefasst === 999
+
+  );
+
+  test.bestaetigteZeitVormerken();
+
+  pruefen(
+
+    "Nur eine Buchung in der Warteschlange",
+
+    test.warteschlange.size === 1
+
+  );
+
+  pruefen(
+
+    "Gesamtzeit nach Vormerkung unverändert",
+
+    gesamtMillisekunden() === 17000
+
+  );
+
+  pruefen(
+
+    "Lokale Sammlung vollständig geleert",
+
+    test.bestaetigteZeitbloecke.size === 0
+
+  );
+
+  test.bestaetigteZeitVormerken();
+
+  pruefen(
+
+    "Erneute Vormerkung erzeugt keine Duplikate",
+
+    test.warteschlange.size === 1
+
+  );
+
+
+  /* =======================================================
+     05 – NULLBUCHUNGEN
+     ======================================================= */
+
+  test = testobjektErstellen();
+
+  test.bestaetigteZeitHinzufuegen(
+
+    blockErstellen(0)
+
+  );
+
+  pruefen(
+
+    "Nullbuchung nicht gespeichert",
+
+    test.bestaetigteZeitbloecke.size === 0 &&
+
+    test.warteschlange.size === 0
+
+  );
+
+  pruefen(
+
+    "Vermiedene Nullbuchung erkannt",
+
+    test.bloeckeOhneZeitVermieden === 1
+
+  );
+
+
+  /* =======================================================
+     06 – GETRENNTE KATEGORIEN
+     ======================================================= */
+
+  test = testobjektErstellen();
+
+  test.bestaetigteZeitHinzufuegen(
+
+    blockErstellen(1000)
+
+  );
+
+  test.bestaetigteZeitHinzufuegen(
+
+    blockErstellen(2000, {
+
+      kategorie: "Subtraktion"
+
+    })
+
+  );
+
+  pruefen(
+
+    "Rechenarten getrennt",
+
+    test.bestaetigteZeitbloecke.size === 2
+
+  );
+
+  test.bestaetigteZeitHinzufuegen(
+
+    blockErstellen(3000, {
+
+      modus: "tag"
+
+    })
+
+  );
+
+  pruefen(
+
+    "Trainingsmodi getrennt",
+
+    test.bestaetigteZeitbloecke.size === 3
+
+  );
+
+  test.bestaetigteZeitHinzufuegen(
+
+    blockErstellen(4000, {
+
+      bereich: "pause"
+
+    })
+
+  );
+
+  pruefen(
+
+    "Pausenzeit getrennt",
+
+    test.bestaetigteZeitbloecke.size === 4
+
+  );
+
+  test.bestaetigteZeitHinzufuegen(
+
+    blockErstellen(5000, {
+
+      bereich: "menue",
+
+      kategorie: "",
+
+      modus: ""
+
+    })
+
+  );
+
+  pruefen(
+
+    "Menüzeit getrennt",
+
+    test.bestaetigteZeitbloecke.size === 5
+
+  );
+
+  test.bestaetigteZeitHinzufuegen(
+
+    blockErstellen(6000, {
+
+      fach: "deutsch",
+
+      kategorie: "Lesen"
+
+    })
+
+  );
+
+  pruefen(
+
+    "Schulfächer getrennt",
+
+    test.bestaetigteZeitbloecke.size === 6
+
+  );
+
+  test.bestaetigteZeitHinzufuegen(
+
+    blockErstellen(7000, {
+
+      datum: "2026-12-05"
+
+    })
+
+  );
+
+  pruefen(
+
+    "Kalendertage getrennt",
+
+    test.bestaetigteZeitbloecke.size === 7
+
+  );
+
+  pruefen(
+
+    "Gesamtzeit aller Kategorien erhalten",
+
+    gesamtMillisekunden() === 28000
+
+  );
+
+
+  /* =======================================================
+     07 – MAXIMALE BLOCKDAUER
+     ======================================================= */
+
+  test = testobjektErstellen();
+
+  test.bestaetigteZeitHinzufuegen(
+
+    blockErstellen(2000000)
+
+  );
+
+  pruefen(
+
+    "Zwei volle 900-Sekunden-Blöcke",
+
+    test.warteschlange.size === 2
+
+  );
+
+  pruefen(
+
+    "Restzeit separat gesammelt",
+
+    test.bestaetigteZeitbloecke.size === 1 &&
+
+    [...test.bestaetigteZeitbloecke.values()][0]
+      .millisekunden === 200000
+
+  );
+
+  test.bestaetigteZeitVormerken();
+
+  pruefen(
+
+    "Kein Block überschreitet 900 Sekunden",
+
+    [...test.warteschlange.values()].every(
+
+      block => block.sekunden <= 900
+
+    )
+
+  );
+
+  pruefen(
+
+    "Gesamtdauer vollständig erhalten",
+
+    gesamtMillisekunden() === 2000000
+
+  );
+
+
+  /* =======================================================
+     08 – NOCH NICHT VERSENDETE INTERVALLE
+     ======================================================= */
+
+  test = testobjektErstellen();
+
+  let block = blockErstellen(1234);
+
+  test.zeitbloecke.set("testblock", block);
+
+  test.blockVormerken(block);
+
+  test.intervallBestaetigen();
+
+  pruefen(
+
+    "Unversendetes Intervall zusammengefasst",
+
+    test.bestaetigteZeitbloecke.size === 1
+
+  );
+
+  pruefen(
+
+    "Ursprüngliche Buchung entfernt",
+
+    !test.warteschlange.has(block.zeitblockId)
+
+  );
+
+  pruefen(
+
+    "Keine Zeit doppelt gezählt",
+
+    gesamtMillisekunden() === 1234
+
+  );
+
+
+  /* =======================================================
+     09 – BEREITS VERSENDETE INTERVALLE
+     ======================================================= */
+
+  test = testobjektErstellen();
+
+  block = blockErstellen(5678);
+
+  test.zeitbloecke.set("testblock", block);
+
+  test.blockVormerken(block);
+
+  const alteRevision = block.revision;
+
+  test.uebertragungVormerken(
+
+    test.speicherpaketErstellen()
+
+  );
+
+  test.intervallBestaetigen();
+
+  const bestaetigt =
+
+    test.warteschlange.get(block.zeitblockId);
+
+  pruefen(
+
+    "Versendeter Block behält seine ID",
+
+    Boolean(bestaetigt)
+
+  );
+
+  pruefen(
+
+    "Versendeter Block endgültig bestätigt",
+
+    bestaetigt?.status === "bestaetigt"
+
+  );
+
+  pruefen(
+
+    "Revision korrekt erhöht",
+
+    bestaetigt?.revision === alteRevision + 1
+
+  );
+
+  pruefen(
+
+    "Versendeter Block nicht erneut gesammelt",
+
+    test.bestaetigteZeitbloecke.size === 0
+
+  );
+
+  pruefen(
+
+    "Versendete Zeit unverändert",
+
+    gesamtMillisekunden() === 5678
+
+  );
+
+
+  /* =======================================================
+     10 – INAKTIVITÄT
+     ======================================================= */
+
+  test = testobjektErstellen();
+
+  test.bestaetigteZeitHinzufuegen(
+
+    blockErstellen(10000)
+
+  );
+
+  block = blockErstellen(300000);
+
+  test.zeitbloecke.set("testblock", block);
+
+  test.blockVormerken(block);
+
+  const korrektur =
+
+    test.intervallVerwerfen();
+
+  pruefen(
+
+    "300 Sekunden Inaktivität verworfen",
+
+    korrektur.sekunden === 300
+
+  );
+
+  pruefen(
+
+    "Unversendete inaktive Zeit entfernt",
+
+    test.warteschlange.size === 0
+
+  );
+
+  pruefen(
+
+    "Bestätigte Zeit bleibt erhalten",
+
+    gesamtMillisekunden() === 10000
+
+  );
+
+
+  /* =======================================================
+     11 – VERSPÄTETE SERVERBESTÄTIGUNG
+     ======================================================= */
+
+  test = testobjektErstellen();
+
+  block = blockErstellen(30000);
+
+  test.zeitbloecke.set("testblock", block);
+
+  test.blockVormerken(block);
+
+  const altesPaket =
+
+    test.speicherpaketErstellen();
+
+  test.uebertragungVormerken(altesPaket);
+
+  test.intervallVerwerfen();
+
+  test.uebertragungBestaetigen(altesPaket);
+
+  pruefen(
+
+    "Alte Serverantwort entfernt neue Revision nicht",
+
+    test.warteschlange.size === 1
+
+  );
+
+  pruefen(
+
+    "Verworfener Status bleibt erhalten",
+
+    test.warteschlange.get(block.zeitblockId)
+      ?.status === "verworfen"
+
+  );
+
+  test.uebertragungBestaetigen(
+
+    test.speicherpaketErstellen()
+
+  );
+
+  pruefen(
+
+    "Endgültig bestätigte Übertragung entfernt",
+
+    test.warteschlange.size === 0
+
+  );
+
+  pruefen(
+
+    "Übertragungsüberwachung bereinigt",
+
+    test.versendeteBloecke.size === 0
+
+  );
+
+
+  /* =======================================================
+     12 – TESTERGEBNIS
+     ======================================================= */
+
+  const bestanden =
+
+    tests.filter(test => test.ok).length;
+
+  console.log(
+
+    "================================="
+
+  );
+
+  console.log(
+
+    bestanden + "/" + tests.length +
+
+    " Tests bestanden."
+
+  );
+
+  console.log(
+
+    "Keine Serveranfragen ausgeführt."
+
+  );
+
+  console.log(
+
+    "Keine Tabellendaten verändert."
+
+  );
+
+  return {
+
+    bestanden: bestanden,
+
+    gesamt: tests.length,
+
+    fehler: tests.filter(test => !test.ok)
+
+  };
+
+}
+
+
+/* =========================================================
    ENDE – ZEITERFASSUNG VERSION 1.5.1
    ========================================================= */
