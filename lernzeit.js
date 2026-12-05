@@ -70,6 +70,7 @@ const Lernzeit = {
   },
 
 
+
   blockNormalisieren(block) {
 
     if (!block || typeof block !== "object") {
@@ -150,11 +151,657 @@ const Lernzeit = {
 
       revision: block.revision,
 
-      millisekunden
+      millisekunden:
+
+        block.status === "verworfen"
+
+          ? 0
+
+          : millisekunden
 
     };
 
   },
+
+
+  /* =======================================================
+     VERSION 1.5.2
+     AUTOMATISCHE TESTS – NORMALISIERUNG VERWORFENER ZEIT
+     ======================================================= */
+
+  normalisierungTesten() {
+
+    const tests = [];
+
+    function pruefen(name, funktion) {
+
+      let ok = false;
+
+      let fehler = "";
+
+      try {
+
+        ok = Boolean(funktion());
+
+      } catch (e) {
+
+        fehler = e.message;
+
+      }
+
+      tests.push({
+
+        name,
+
+        ok,
+
+        fehler
+
+      });
+
+      console.log(
+
+        (ok ? "OK: " : "FEHLER: ") +
+
+        name +
+
+        (fehler ? " – " + fehler : "")
+
+      );
+
+    }
+
+    function erwartetFehler(name, funktion) {
+
+      pruefen(name, () => {
+
+        try {
+
+          funktion();
+
+          return false;
+
+        } catch (e) {
+
+          return true;
+
+        }
+
+      });
+
+    }
+
+
+    /* =====================================
+       01 – ISOLIERTE TESTUMGEBUNG
+       ===================================== */
+
+    const test = {
+
+      ...this,
+
+      datum: null,
+
+      tagesziele: null,
+
+      serverBloecke: new Map(),
+
+      quittierteBloecke: new Map(),
+
+      bereit: false
+
+    };
+
+    const datum = "2026-12-05";
+
+    const basis = {
+
+      datum,
+
+      zeitblockId: "NORMALISIERUNG-A",
+
+      sitzungsId: "TESTSITZUNG",
+
+      fach: "mathematik",
+
+      modus: "frei",
+
+      bereich: "training",
+
+      status: "vorlaeufig",
+
+      revision: 9,
+
+      millisekunden: 45125
+
+    };
+
+    const lokalVerworfen = {
+
+      ...basis,
+
+      status: "verworfen",
+
+      revision: 10
+
+    };
+
+    const serverVerworfen = {
+
+      ...lokalVerworfen,
+
+      millisekunden: 0
+
+    };
+
+    const original = JSON.stringify(
+
+      lokalVerworfen
+
+    );
+
+
+    /* =====================================
+       02 – NORMALISIERUNG
+       ===================================== */
+
+    console.log("===== NORMALISIERUNG =====");
+
+    pruefen(
+
+      "Vorläufige Dauer unverändert",
+
+      () =>
+
+        test.blockNormalisieren(basis)
+
+          .millisekunden === 45125
+
+    );
+
+    pruefen(
+
+      "Bestätigte Dauer unverändert",
+
+      () =>
+
+        test.blockNormalisieren({
+
+          ...basis,
+
+          status: "bestaetigt"
+
+        }).millisekunden === 45125
+
+    );
+
+    pruefen(
+
+      "Lokal verworfene Dauer ergibt null",
+
+      () =>
+
+        test.blockNormalisieren(
+
+          lokalVerworfen
+
+        ).millisekunden === 0
+
+    );
+
+    pruefen(
+
+      "Serverseitig verworfene Dauer bleibt null",
+
+      () =>
+
+        test.blockNormalisieren(
+
+          serverVerworfen
+
+        ).millisekunden === 0
+
+    );
+
+    pruefen(
+
+      "Lokaler und serverseitiger Block identisch",
+
+      () =>
+
+        JSON.stringify(
+
+          test.blockNormalisieren(
+
+            lokalVerworfen
+
+          )
+
+        ) ===
+
+        JSON.stringify(
+
+          test.blockNormalisieren(
+
+            serverVerworfen
+
+          )
+
+        )
+
+    );
+
+    pruefen(
+
+      "Sekunden korrekt in Millisekunden umgerechnet",
+
+      () =>
+
+        test.blockNormalisieren({
+
+          ...basis,
+
+          millisekunden: undefined,
+
+          sekunden: 45.125
+
+        }).millisekunden === 45125
+
+    );
+
+    pruefen(
+
+      "Verworfene Sekunden ebenfalls normalisiert",
+
+      () =>
+
+        test.blockNormalisieren({
+
+          ...lokalVerworfen,
+
+          millisekunden: undefined,
+
+          sekunden: 45.125
+
+        }).millisekunden === 0
+
+    );
+
+    pruefen(
+
+      "Revision bleibt erhalten",
+
+      () =>
+
+        test.blockNormalisieren(
+
+          lokalVerworfen
+
+        ).revision === 10
+
+    );
+
+    pruefen(
+
+      "Status bleibt erhalten",
+
+      () =>
+
+        test.blockNormalisieren(
+
+          lokalVerworfen
+
+        ).status === "verworfen"
+
+    );
+
+    pruefen(
+
+      "Zeitblock-ID bleibt erhalten",
+
+      () =>
+
+        test.blockNormalisieren(
+
+          lokalVerworfen
+
+        ).zeitblockId === basis.zeitblockId
+
+    );
+
+    pruefen(
+
+      "Originaldaten unverändert",
+
+      () =>
+
+        JSON.stringify(lokalVerworfen) ===
+
+        original
+
+    );
+
+
+    /* =====================================
+       03 – REVISIONSABGLEICH
+       ===================================== */
+
+    console.log("===== REVISIONSABGLEICH =====");
+
+    pruefen(
+
+      "Server zuerst und lokale Verwerfung danach",
+
+      () => {
+
+        const index = new Map();
+
+        test.blockEinfuegen(
+
+          index,
+
+          serverVerworfen
+
+        );
+
+        test.blockEinfuegen(
+
+          index,
+
+          lokalVerworfen
+
+        );
+
+        return (
+
+          index.size === 1 &&
+
+          index.get(basis.zeitblockId)
+
+            ?.millisekunden === 0
+
+        );
+
+      }
+
+    );
+
+    pruefen(
+
+      "Lokale Verwerfung zuerst und Server danach",
+
+      () => {
+
+        const index = new Map();
+
+        test.blockEinfuegen(
+
+          index,
+
+          lokalVerworfen
+
+        );
+
+        test.blockEinfuegen(
+
+          index,
+
+          serverVerworfen
+
+        );
+
+        return (
+
+          index.size === 1 &&
+
+          index.get(basis.zeitblockId)
+
+            ?.millisekunden === 0
+
+        );
+
+      }
+
+    );
+
+    pruefen(
+
+      "Neuere Verwerfung ersetzt vorläufige Zeit",
+
+      () => {
+
+        const index = new Map();
+
+        test.blockEinfuegen(index, basis);
+
+        test.blockEinfuegen(
+
+          index,
+
+          lokalVerworfen
+
+        );
+
+        const block = index.get(
+
+          basis.zeitblockId
+
+        );
+
+        return (
+
+          block?.status === "verworfen" &&
+
+          block?.revision === 10 &&
+
+          block?.millisekunden === 0
+
+        );
+
+      }
+
+    );
+
+    pruefen(
+
+      "Alte Revision reaktiviert keine Lernzeit",
+
+      () => {
+
+        const index = new Map();
+
+        test.blockEinfuegen(
+
+          index,
+
+          serverVerworfen
+
+        );
+
+        test.blockEinfuegen(index, basis);
+
+        return (
+
+          index.get(basis.zeitblockId)
+
+            ?.millisekunden === 0 &&
+
+          index.get(basis.zeitblockId)
+
+            ?.revision === 10
+
+        );
+
+      }
+
+    );
+
+    erwartetFehler(
+
+      "Echter Dauerkonflikt weiterhin erkannt",
+
+      () => {
+
+        const index = new Map();
+
+        test.blockEinfuegen(index, basis);
+
+        test.blockEinfuegen(index, {
+
+          ...basis,
+
+          millisekunden: 50000
+
+        });
+
+      }
+
+    );
+
+    erwartetFehler(
+
+      "Echter Statuskonflikt weiterhin erkannt",
+
+      () => {
+
+        const index = new Map();
+
+        test.blockEinfuegen(index, basis);
+
+        test.blockEinfuegen(index, {
+
+          ...basis,
+
+          status: "bestaetigt"
+
+        });
+
+      }
+
+    );
+
+
+    /* =====================================
+       04 – VALIDIERUNG
+       ===================================== */
+
+    console.log("===== VALIDIERUNG =====");
+
+    erwartetFehler(
+
+      "Negative verworfene Dauer abgelehnt",
+
+      () => test.blockNormalisieren({
+
+        ...lokalVerworfen,
+
+        millisekunden: -1
+
+      })
+
+    );
+
+    erwartetFehler(
+
+      "Unendliche verworfene Dauer abgelehnt",
+
+      () => test.blockNormalisieren({
+
+        ...lokalVerworfen,
+
+        millisekunden: Infinity
+
+      })
+
+    );
+
+    erwartetFehler(
+
+      "Ungültige Revision abgelehnt",
+
+      () => test.blockNormalisieren({
+
+        ...lokalVerworfen,
+
+        revision: -1
+
+      })
+
+    );
+
+    erwartetFehler(
+
+      "Ungültiger Status abgelehnt",
+
+      () => test.blockNormalisieren({
+
+        ...basis,
+
+        status: "unbekannt"
+
+      })
+
+    );
+
+    erwartetFehler(
+
+      "Fehlende Dauer abgelehnt",
+
+      () => test.blockNormalisieren({
+
+        ...lokalVerworfen,
+
+        millisekunden: undefined
+
+      })
+
+    );
+
+
+    /* =====================================
+       05 – TESTERGEBNIS
+       ===================================== */
+
+    const bestanden = tests.filter(
+
+      t => t.ok
+
+    ).length;
+
+    console.log("=================================");
+
+    console.log(
+
+      bestanden + "/" + tests.length +
+
+      " Normalisierungs-Tests bestanden."
+
+    );
+
+    console.log(
+
+      "Keine echten Serveranfragen ausgeführt."
+
+    );
+
+    console.log(
+
+      "Keine Tabellendaten verändert."
+
+    );
+
+    return {
+
+      bestanden,
+
+      gesamt: tests.length,
+
+      fehler: tests.filter(t => !t.ok)
+
+    };
+
+  },
+
 
 
   /* =======================================================
