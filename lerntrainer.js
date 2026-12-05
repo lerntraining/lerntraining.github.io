@@ -1946,6 +1946,285 @@ starten();
 
 
 /* =========================================================
+   VERSION 1.5.2
+   LERNZEIT – ANBINDUNG DER SPEICHERQUITTIERUNGEN
+
+   Inhaltsverzeichnis
+   01 – Speicherquittierungen verbinden
+   02 – Automatische Funktionstests
+   ========================================================= */
+
+
+/* =========================================================
+   01 – SPEICHERQUITTIERUNGEN VERBINDEN
+   ========================================================= */
+
+function lernzeitQuittierungVerbinden(
+  zeitmessung = Zeitmessung,
+  lernzeit = Lernzeit
+) {
+
+  if (
+    !zeitmessung ||
+    !lernzeit ||
+    typeof lernzeit.speicherungBestaetigen !== "function"
+  ) {
+    return false;
+  }
+
+  zeitmessung.beiSpeicherquittierung = function(bloecke) {
+
+    lernzeit.speicherungBestaetigen(bloecke);
+
+  };
+
+  return true;
+
+}
+
+if (lernzeitQuittierungVerbinden()) {
+
+  console.log(
+    "Lernzeit – Speicherquittierungen verbunden."
+  );
+
+}
+
+
+/* =========================================================
+   02 – AUTOMATISCHE FUNKTIONSTESTS
+   ========================================================= */
+
+function lernzeitAnbindungTesten() {
+
+  const tests = [];
+
+  function pruefen(name, fn) {
+
+    let ok = false;
+    let fehler = "";
+
+    try {
+
+      ok = Boolean(fn());
+
+    } catch (e) {
+
+      fehler = e.message;
+
+    }
+
+    tests.push({ name, ok, fehler });
+
+    console.log(
+      (ok ? "OK: " : "FEHLER: ") +
+      name +
+      (fehler ? " – " + fehler : "")
+    );
+
+  }
+
+
+  /* -------------------------------------------------------
+     02.1 – Isolierte Testumgebung
+     ------------------------------------------------------- */
+
+  const empfangen = [];
+
+  const testZeitmessung = {};
+
+  const testLernzeit = {
+
+    speicherungBestaetigen(bloecke) {
+
+      empfangen.push(bloecke);
+
+    }
+
+  };
+
+  const paket = [
+
+    {
+      zeitblockId: "TEST-A",
+      revision: 1
+    },
+
+    {
+      zeitblockId: "TEST-B",
+      revision: 2
+    }
+
+  ];
+
+
+  /* -------------------------------------------------------
+     02.2 – Verbindung prüfen
+     ------------------------------------------------------- */
+
+  console.log("===== LERNZEITANBINDUNG =====");
+
+  pruefen(
+    "Testmodule erfolgreich verbunden",
+    () => lernzeitQuittierungVerbinden(
+      testZeitmessung,
+      testLernzeit
+    ) === true
+  );
+
+  pruefen(
+    "Quittierungsfunktion vorhanden",
+    () => typeof
+      testZeitmessung.beiSpeicherquittierung
+      === "function"
+  );
+
+  pruefen(
+    "Keine vorzeitige Quittierung",
+    () => empfangen.length === 0
+  );
+
+  pruefen(
+    "Speicherpaket weitergeleitet",
+    () => {
+
+      testZeitmessung.beiSpeicherquittierung(
+        paket
+      );
+
+      return empfangen.length === 1;
+
+    }
+  );
+
+  pruefen(
+    "Vollständiges Paket übernommen",
+    () => empfangen[0].length === 2
+  );
+
+  pruefen(
+    "Originalpaket unverändert",
+    () =>
+      empfangen[0] === paket &&
+      paket[0].revision === 1 &&
+      paket[1].revision === 2
+  );
+
+  pruefen(
+    "Weitere Quittierung weitergeleitet",
+    () => {
+
+      testZeitmessung.beiSpeicherquittierung(
+        [paket[1]]
+      );
+
+      return empfangen.length === 2;
+
+    }
+  );
+
+
+  /* -------------------------------------------------------
+     02.3 – Fehlerabsicherung
+     ------------------------------------------------------- */
+
+  console.log("===== FEHLERABSICHERUNG =====");
+
+  pruefen(
+    "Fehlende Zeitmessung erkannt",
+    () => lernzeitQuittierungVerbinden(
+      null,
+      testLernzeit
+    ) === false
+  );
+
+  pruefen(
+    "Fehlendes Lernzeitmodul erkannt",
+    () => lernzeitQuittierungVerbinden(
+      {},
+      null
+    ) === false
+  );
+
+  pruefen(
+    "Fehlende Quittierungsfunktion erkannt",
+    () => lernzeitQuittierungVerbinden(
+      {},
+      {}
+    ) === false
+  );
+
+
+  /* -------------------------------------------------------
+     02.4 – Tatsächliche Moduleinbindung
+     ------------------------------------------------------- */
+
+  console.log("===== PRODUKTIVE EINBINDUNG =====");
+
+  pruefen(
+    "Lernzeitmodul geladen",
+    () => typeof Lernzeit === "object"
+  );
+
+  pruefen(
+    "Produktive Quittierungsfunktion verbunden",
+    () => typeof
+      Zeitmessung.beiSpeicherquittierung
+      === "function"
+  );
+
+  pruefen(
+    "Bisherige Speicherbestätigung vorhanden",
+    () => typeof
+      Zeitmessung.uebertragungBestaetigen
+      === "function"
+  );
+
+  pruefen(
+    "Lernzeitversion korrekt",
+    () => Lernzeit.version === "1.5.2"
+  );
+
+
+  /* -------------------------------------------------------
+     02.5 – Testergebnis
+     ------------------------------------------------------- */
+
+  const bestanden = tests.filter(
+    t => t.ok
+  ).length;
+
+  console.log("=================================");
+
+  console.log(
+    bestanden + "/" + tests.length +
+    " Lernzeit-Anbindungs-Tests bestanden."
+  );
+
+  console.log(
+    "Keine echten Speicheranfragen ausgeführt."
+  );
+
+  console.log(
+    "Keine Tabellendaten durch Tests verändert."
+  );
+
+  return {
+
+    bestanden,
+    gesamt: tests.length,
+    fehler: tests.filter(t => !t.ok)
+
+  };
+
+}
+
+/* =========================================================
+   ENDE – LERNZEITANBINDUNG
+   ========================================================= */
+
+
+/* =========================================================
    ENDE – LERNTRAINER VERSION 1.5.1
    ========================================================= */
 
