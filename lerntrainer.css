@@ -1380,3 +1380,91 @@ input {
 /* =========================================================
    ENDE – AKTIVE LERNZEIT
    ========================================================= */
+
+
+/* =========================================================
+   08 – FARBKORREKTUR LERNZEIT
+   Version 1.5.2
+   Kontrastoptimierung für helle Fachkacheln
+   ========================================================= */
+
+.fachLernzeit {
+
+  background: #fffaf0;
+
+  border-color: #c7a253;
+
+}
+
+.fachLernzeitTitel {
+
+  color: #17334b;
+
+  font-weight: 700;
+
+}
+
+.fachLernzeitWert {
+
+  color: #17334b;
+
+}
+
+.fachLernzeitHinweis {
+
+  color: #475569;
+
+  font-weight: 500;
+
+}
+
+.fachLernzeitBalken {
+
+  background: #e1d7c3;
+
+}
+
+.fachLernzeitFuellung {
+
+  background: linear-gradient(
+    90deg,
+    #a87516,
+    #d5a12b
+  );
+
+}
+
+
+/* Erreichtes Lernzeitziel */
+
+.fachLernzeit.erreicht {
+
+  background: #f0fdf4;
+
+  border-color: #16803d;
+
+}
+
+.fachLernzeit.erreicht .fachLernzeitFuellung {
+
+  background: linear-gradient(
+    90deg,
+    #166534,
+    #16a34a
+  );
+
+}
+
+.fachLernzeit.erreicht .fachLernzeitHinweis,
+.fachLernzeit.erreicht .fachLernzeitWert {
+
+  color: #166534;
+
+  font-weight: 700;
+
+}
+
+
+/* =========================================================
+   ENDE – FARBKORREKTUR LERNZEIT
+   ========================================================= */
