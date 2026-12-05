@@ -2228,3 +2228,568 @@ function lernzeitAnbindungTesten() {
    ENDE – LERNTRAINER VERSION 1.5.1
    ========================================================= */
 
+
+/* =========================================================
+   VERSION 1.5.2
+   LERNZEIT – SERVERDATENANBINDUNG
+
+   Inhaltsverzeichnis
+   01 – Serverdaten übernehmen
+   02 – Automatische Funktionstests
+   ========================================================= */
+
+
+/* =========================================================
+   01 – SERVERDATEN ÜBERNEHMEN
+   ========================================================= */
+
+function lernzeitServerdatenUebernehmen(
+  daten,
+  lernzeit = Lernzeit
+) {
+
+  // Kompatibilität mit bisherigen Serverversionen.
+
+  if (!daten || !daten.tagesziele) {
+
+    return false;
+
+  }
+
+  const tagesziele = daten.tagesziele;
+  const zeitabgleich = tagesziele.zeitabgleich;
+
+  if (!zeitabgleich) {
+
+    return false;
+
+  }
+
+  try {
+
+    const uebernommen = lernzeit.serverUebernehmen(
+      tagesziele,
+      zeitabgleich
+    );
+
+    return uebernommen === true;
+
+  } catch (fehler) {
+
+    console.warn(
+      "[Lernzeit] Serverdaten nicht übernommen:",
+      fehler.message
+    );
+
+    return false;
+
+  }
+
+}
+
+
+/* =========================================================
+   02 – AUTOMATISCHE FUNKTIONSTESTS
+   ========================================================= */
+
+function lernzeitServeranbindungTesten() {
+
+  const tests = [];
+  const datum = "2026-12-05";
+
+  function pruefen(name, fn) {
+
+    let ok = false;
+    let fehler = "";
+
+    try {
+
+      ok = Boolean(fn());
+
+    } catch (e) {
+
+      fehler = e.message;
+
+    }
+
+    tests.push({ name, ok, fehler });
+
+    console.log(
+      (ok ? "OK: " : "FEHLER: ") +
+      name +
+      (fehler ? " – " + fehler : "")
+    );
+
+  }
+
+
+  /* -------------------------------------------------------
+     02.1 – Isolierte Testumgebung
+     ------------------------------------------------------- */
+
+  function umgebung() {
+
+    return {
+
+      ...Lernzeit,
+
+      datum: null,
+      tagesziele: null,
+
+      serverBloecke: new Map(),
+      quittierteBloecke: new Map(),
+
+      bereit: false
+
+    };
+
+  }
+
+  const lokaleZeit = {
+
+    zeitbloecke: new Map(),
+    bestaetigteZeitbloecke: new Map(),
+    warteschlange: new Map()
+
+  };
+
+  function serverdaten(
+    ziel = 30,
+    millisekunden = 600000
+  ) {
+
+    return {
+
+      status: "OK",
+      version: "1.5",
+
+      stand: {
+        datum
+      },
+
+      tagesziele: {
+
+        version: "1.5.2",
+        datum,
+
+        faecher: {
+
+          mathematik: {
+
+            id: "mathematik",
+            name: "Mathematik",
+
+            lernzeit: {
+
+              zielMinuten: ziel
+
+            },
+
+            aufgaben: {
+
+              ziel: 30,
+              erledigt: 10,
+              erreicht: false
+
+            }
+
+          }
+
+        },
+
+        zeitabgleich: {
+
+          version: "1.5.2",
+          datum,
+
+          bloecke: [
+
+            {
+
+              zeitblockId: "TEST-SERVER-A",
+              sitzungsId: "TESTSITZUNG",
+              fach: "mathematik",
+              modus: "tag",
+              millisekunden,
+              status: "bestaetigt",
+              revision: 1
+
+            }
+
+          ]
+
+        }
+
+      }
+
+    };
+
+  }
+
+  function sekunden(l) {
+
+    return l.berechnen(
+      "mathematik",
+      datum,
+      lokaleZeit
+    ).sekunden;
+
+  }
+
+
+  /* -------------------------------------------------------
+     02.2 – Alte Serverversion
+     ------------------------------------------------------- */
+
+  console.log("===== KOMPATIBILITÄT =====");
+
+  pruefen(
+    "Alte Serverantwort ohne Tagesziele",
+    () => {
+
+      const l = umgebung();
+
+      return lernzeitServerdatenUebernehmen(
+        { status: "OK", version: "1.5" },
+        l
+      ) === false;
+
+    }
+  );
+
+  pruefen(
+    "Fehlende Serverantwort",
+    () => lernzeitServerdatenUebernehmen(
+      null,
+      umgebung()
+    ) === false
+  );
+
+  pruefen(
+    "Fehlender Zeitabgleich",
+    () => lernzeitServerdatenUebernehmen(
+      { tagesziele: {} },
+      umgebung()
+    ) === false
+  );
+
+  pruefen(
+    "Standardziel bleibt bei null",
+    () => {
+
+      const l = umgebung();
+
+      lernzeitServerdatenUebernehmen(
+        { status: "OK" },
+        l
+      );
+
+      return l.zielLesen("mathematik") === 0;
+
+    }
+  );
+
+
+  /* -------------------------------------------------------
+     02.3 – Neue Serverdaten
+     ------------------------------------------------------- */
+
+  console.log("===== SERVERDATEN =====");
+
+  pruefen(
+    "Neue Serverdaten übernommen",
+    () => {
+
+      const l = umgebung();
+
+      return lernzeitServerdatenUebernehmen(
+        serverdaten(),
+        l
+      ) === true;
+
+    }
+  );
+
+  pruefen(
+    "Lernzeit vollständig übernommen",
+    () => {
+
+      const l = umgebung();
+
+      lernzeitServerdatenUebernehmen(
+        serverdaten(),
+        l
+      );
+
+      return sekunden(l) === 600;
+
+    }
+  );
+
+  pruefen(
+    "Lernzeitziel übernommen",
+    () => {
+
+      const l = umgebung();
+
+      lernzeitServerdatenUebernehmen(
+        serverdaten(30),
+        l
+      );
+
+      return l.zielLesen("mathematik") === 30;
+
+    }
+  );
+
+  pruefen(
+    "Deaktiviertes Lernzeitziel übernommen",
+    () => {
+
+      const l = umgebung();
+
+      lernzeitServerdatenUebernehmen(
+        serverdaten(0),
+        l
+      );
+
+      return l.zielLesen("mathematik") === 0;
+
+    }
+  );
+
+  pruefen(
+    "Tagesdaten vollständig geladen",
+    () => {
+
+      const l = umgebung();
+
+      lernzeitServerdatenUebernehmen(
+        serverdaten(),
+        l
+      );
+
+      return l.berechnen(
+        "mathematik",
+        datum,
+        lokaleZeit
+      ).vollstaendig === true;
+
+    }
+  );
+
+  pruefen(
+    "Originalantwort unverändert",
+    () => {
+
+      const l = umgebung();
+      const daten = serverdaten();
+
+      const vorher = JSON.stringify(daten);
+
+      lernzeitServerdatenUebernehmen(
+        daten,
+        l
+      );
+
+      return vorher === JSON.stringify(daten);
+
+    }
+  );
+
+
+  /* -------------------------------------------------------
+     02.4 – Wiederholte Serverantworten
+     ------------------------------------------------------- */
+
+  console.log("===== AKTUALISIERUNG =====");
+
+  pruefen(
+    "Keine doppelte Lernzeit",
+    () => {
+
+      const l = umgebung();
+
+      lernzeitServerdatenUebernehmen(
+        serverdaten(),
+        l
+      );
+
+      lernzeitServerdatenUebernehmen(
+        serverdaten(),
+        l
+      );
+
+      return sekunden(l) === 600;
+
+    }
+  );
+
+  pruefen(
+    "Geändertes Lernzeitziel übernommen",
+    () => {
+
+      const l = umgebung();
+
+      lernzeitServerdatenUebernehmen(
+        serverdaten(30),
+        l
+      );
+
+      lernzeitServerdatenUebernehmen(
+        serverdaten(20),
+        l
+      );
+
+      return l.zielLesen("mathematik") === 20;
+
+    }
+  );
+
+  pruefen(
+    "Zieländerung erhält Lernzeit",
+    () => {
+
+      const l = umgebung();
+
+      lernzeitServerdatenUebernehmen(
+        serverdaten(30),
+        l
+      );
+
+      lernzeitServerdatenUebernehmen(
+        serverdaten(20),
+        l
+      );
+
+      return sekunden(l) === 600;
+
+    }
+  );
+
+  pruefen(
+    "Alte Serverversion löscht keine Lernzeit",
+    () => {
+
+      const l = umgebung();
+
+      lernzeitServerdatenUebernehmen(
+        serverdaten(),
+        l
+      );
+
+      lernzeitServerdatenUebernehmen(
+        { status: "OK" },
+        l
+      );
+
+      return sekunden(l) === 600;
+
+    }
+  );
+
+
+  /* -------------------------------------------------------
+     02.5 – Fehlerabsicherung
+     ------------------------------------------------------- */
+
+  console.log("===== FEHLERABSICHERUNG =====");
+
+  pruefen(
+    "Falsches Abgleichdatum abgelehnt",
+    () => {
+
+      const l = umgebung();
+      const daten = serverdaten();
+
+      daten.tagesziele.zeitabgleich.datum =
+        "2026-12-04";
+
+      return lernzeitServerdatenUebernehmen(
+        daten,
+        l
+      ) === false;
+
+    }
+  );
+
+  pruefen(
+    "Fehlerhafte Antwort erhält bisherige Zeit",
+    () => {
+
+      const l = umgebung();
+
+      lernzeitServerdatenUebernehmen(
+        serverdaten(),
+        l
+      );
+
+      const daten = serverdaten();
+
+      daten.tagesziele.zeitabgleich.datum =
+        "2026-12-04";
+
+      lernzeitServerdatenUebernehmen(
+        daten,
+        l
+      );
+
+      return sekunden(l) === 600;
+
+    }
+  );
+
+  pruefen(
+    "Fehlerhaftes Lernzeitmodul abgefangen",
+    () => lernzeitServerdatenUebernehmen(
+      serverdaten(),
+      {
+        serverUebernehmen() {
+          throw new Error("Absichtlicher Testfehler");
+        }
+      }
+    ) === false
+  );
+
+  pruefen(
+    "Produktives Lernzeitmodul vorhanden",
+    () => typeof Lernzeit === "object"
+  );
+
+
+  /* -------------------------------------------------------
+     02.6 – Testergebnis
+     ------------------------------------------------------- */
+
+  const bestanden = tests.filter(
+    t => t.ok
+  ).length;
+
+  console.log("=================================");
+
+  console.log(
+    bestanden + "/" + tests.length +
+    " Lernzeit-Serveranbindungs-Tests bestanden."
+  );
+
+  console.log(
+    "Keine echten Serveranfragen ausgeführt."
+  );
+
+  console.log(
+    "Keine Tabellendaten durch Tests verändert."
+  );
+
+  return {
+
+    bestanden,
+    gesamt: tests.length,
+    fehler: tests.filter(t => !t.ok)
+
+  };
+
+}
+
+/* =========================================================
+   ENDE – LERNZEIT-SERVERDATENANBINDUNG
+   ========================================================= */
