@@ -2867,5 +2867,980 @@ function zeitmessungVerdichtungTesten() {
 
 
 /* =========================================================
+   VERSION 1.5.2
+   AUTOMATISCHE TESTS – ARCHIVQUITTIERUNG
+   ========================================================= */
+
+async function zeitmessungArchivquittierungTesten(
+  quellcode
+) {
+
+  const tests = [];
+
+  let anfragen = [];
+  let serverAntwort = null;
+  let vorAntwort = null;
+  let netzwerkfehler = false;
+
+  function pruefen(name, ok) {
+
+    tests.push({
+      name: name,
+      ok: Boolean(ok)
+    });
+
+    console.log(
+      (ok ? "OK: " : "FEHLER: ") + name
+    );
+
+  }
+
+
+  /* =======================================================
+     01 – SIMULIERTER SERVER
+     ======================================================= */
+
+  async function testFetch(url, optionen) {
+
+    const paket = JSON.parse(
+      optionen.body.get("daten")
+    ).bloecke;
+
+    anfragen.push({
+      url: url,
+      bloecke: paket
+    });
+
+    if (vorAntwort) {
+
+      await vorAntwort();
+
+    }
+
+    if (netzwerkfehler) {
+
+      throw new Error(
+        "SIMULIERTER_NETZWERKFEHLER"
+      );
+
+    }
+
+    return {
+
+      ok: serverAntwort.httpOk !== false,
+
+      async json() {
+
+        if (serverAntwort.jsonFehler) {
+
+          throw new Error(
+            "SIMULIERTER_JSON_FEHLER"
+          );
+
+        }
+
+        return serverAntwort.daten;
+
+      }
+
+    };
+
+  }
+
+
+  /* =======================================================
+     02 – ISOLIERTE ZEITMESSUNG
+     ======================================================= */
+
+  const isoliert = new Function(
+
+    "fetch",
+
+    quellcode +
+    "\nreturn Zeitmessung;"
+
+  )(testFetch);
+
+
+  function testobjektErstellen() {
+
+    anfragen = [];
+    vorAntwort = null;
+    netzwerkfehler = false;
+
+    serverAntwort = {
+
+      daten: {
+        status: "OK"
+      }
+
+    };
+
+    return {
+
+      ...isoliert,
+
+      aktiv: true,
+
+      api: "https://test.invalid/zeit",
+
+      schluessel: "TESTSCHLUESSEL",
+
+      sitzungsId: isoliert.idErstellen(),
+
+      intervallId: isoliert.idErstellen(),
+
+      zeitbloecke: new Map(),
+
+      bestaetigteZeitbloecke: new Map(),
+
+      warteschlange: new Map(),
+
+      versendeteBloecke: new Set(),
+
+      speichert: false,
+
+      speicherungVerschoben: false,
+
+      wiederholungsTimer: null,
+
+      anfragenGesamt: 0,
+
+      anfragenErfolgreich: 0,
+
+      anfragenFehlgeschlagen: 0,
+
+      bloeckeUebertragen: 0,
+
+      letzteSpeicherung: null,
+
+      letzterFehler: "",
+
+      wiederholungenGeplant: 0,
+
+      erfassen() {},
+
+      serverBeschaeftigt() {
+
+        return false;
+
+      },
+
+      wiederholungPlanen() {
+
+        if (this.warteschlange.size) {
+
+          this.wiederholungenGeplant++;
+
+        }
+
+      },
+
+      wiederholungLoeschen() {}
+
+    };
+
+  }
+
+
+  /* =======================================================
+     03 – TESTBUCHUNGEN
+     ======================================================= */
+
+  let test = testobjektErstellen();
+
+  function blockErstellen(
+    datum = "2026-12-05",
+    status = "bestaetigt"
+  ) {
+
+    const block = {
+
+      datum: datum,
+
+      sitzungsId: test.sitzungsId,
+
+      intervallId: test.intervallId,
+
+      zeitblockId: test.idErstellen(),
+
+      fach: "mathematik",
+
+      kategorie: "Addition",
+
+      modus: "frei",
+
+      bereich: "training",
+
+      millisekunden: 12345,
+
+      status: status,
+
+      revision: 0
+
+    };
+
+    test.blockVormerken(block);
+
+    return block;
+
+  }
+
+
+  /* =======================================================
+     04 – NORMALE SERVERBESTÄTIGUNG
+     ======================================================= */
+
+  console.log(
+    "===== NORMALE BESTÄTIGUNG ====="
+  );
+
+  blockErstellen();
+  blockErstellen();
+
+  serverAntwort.daten = {
+
+    status: "OK",
+
+    neu: 2,
+
+    aktualisiert: 0,
+
+    ignoriert: 0,
+
+    archiviertIgnoriert: 0,
+
+    archivSperrgrenze: "2026-12-05"
+
+  };
+
+  await test.speichern();
+
+  pruefen(
+
+    "Normales Paket vollständig entfernt",
+
+    test.warteschlange.size === 0
+
+  );
+
+  pruefen(
+
+    "Genau eine Anfrage ausgeführt",
+
+    anfragen.length === 1
+
+  );
+
+  pruefen(
+
+    "Zwei Buchungen übertragen",
+
+    anfragen[0].bloecke.length === 2
+
+  );
+
+  pruefen(
+
+    "Erfolgreiche Anfrage gezählt",
+
+    test.anfragenErfolgreich === 1
+
+  );
+
+  pruefen(
+
+    "Übertragungsüberwachung bereinigt",
+
+    test.versendeteBloecke.size === 0
+
+  );
+
+  pruefen(
+
+    "Keine Wiederholung erforderlich",
+
+    test.wiederholungenGeplant === 0
+
+  );
+
+
+  /* =======================================================
+     05 – VOLLSTÄNDIG ARCHIVIERTES PAKET
+     ======================================================= */
+
+  console.log(
+    "===== ARCHIVIERTES PAKET ====="
+  );
+
+  test = testobjektErstellen();
+
+  blockErstellen("2026-12-03");
+  blockErstellen("2026-12-04");
+
+  serverAntwort.daten = {
+
+    status: "OK",
+
+    neu: 0,
+
+    aktualisiert: 0,
+
+    ignoriert: 2,
+
+    archiviertIgnoriert: 2,
+
+    archivSperrgrenze: "2026-12-05"
+
+  };
+
+  await test.speichern();
+
+  pruefen(
+
+    "Archiviertes Paket vollständig entfernt",
+
+    test.warteschlange.size === 0
+
+  );
+
+  pruefen(
+
+    "Archivquittierung als Erfolg gewertet",
+
+    test.anfragenErfolgreich === 1
+
+  );
+
+  pruefen(
+
+    "Keine archivierten IDs in Überwachung",
+
+    test.versendeteBloecke.size === 0
+
+  );
+
+  pruefen(
+
+    "Keine Wiederholung archivierter Buchungen",
+
+    test.wiederholungenGeplant === 0
+
+  );
+
+  pruefen(
+
+    "Keine Fehlermeldung bei Archivquittierung",
+
+    test.letzterFehler === ""
+
+  );
+
+  await test.speichern();
+
+  pruefen(
+
+    "Leere Warteschlange erzeugt keine Anfrage",
+
+    anfragen.length === 1
+
+  );
+
+
+  /* =======================================================
+     06 – GEMISCHTES PAKET
+     ======================================================= */
+
+  console.log(
+    "===== GEMISCHTES PAKET ====="
+  );
+
+  test = testobjektErstellen();
+
+  blockErstellen("2026-12-03");
+  blockErstellen("2026-12-04");
+  blockErstellen("2026-12-04");
+  blockErstellen("2026-12-05");
+  blockErstellen("2026-12-05");
+
+  serverAntwort.daten = {
+
+    status: "OK",
+
+    neu: 2,
+
+    aktualisiert: 0,
+
+    ignoriert: 3,
+
+    archiviertIgnoriert: 3,
+
+    archivSperrgrenze: "2026-12-05"
+
+  };
+
+  await test.speichern();
+
+  pruefen(
+
+    "Gemischtes Paket vollständig übertragen",
+
+    anfragen[0].bloecke.length === 5
+
+  );
+
+  pruefen(
+
+    "Alle fünf Buchungen quittiert",
+
+    test.warteschlange.size === 0
+
+  );
+
+  pruefen(
+
+    "Alle fünf Übertragungen gezählt",
+
+    test.bloeckeUebertragen === 5
+
+  );
+
+  pruefen(
+
+    "Keine Wiederholung erforderlich",
+
+    test.wiederholungenGeplant === 0
+
+  );
+
+
+  /* =======================================================
+     07 – NEUERE REVISION WÄHREND ÜBERTRAGUNG
+     ======================================================= */
+
+  console.log(
+    "===== NEUERE REVISION ====="
+  );
+
+  test = testobjektErstellen();
+
+  let block = blockErstellen(
+
+    "2026-12-04",
+
+    "vorlaeufig"
+
+  );
+
+  vorAntwort = () => {
+
+    block.millisekunden = 25000;
+
+    block.status = "bestaetigt";
+
+    test.blockVormerken(block);
+
+  };
+
+  serverAntwort.daten = {
+
+    status: "OK",
+
+    neu: 0,
+
+    aktualisiert: 0,
+
+    ignoriert: 1,
+
+    archiviertIgnoriert: 1,
+
+    archivSperrgrenze: "2026-12-05"
+
+  };
+
+  await test.speichern();
+
+  pruefen(
+
+    "Alte Revision wurde übertragen",
+
+    anfragen[0].bloecke[0].revision === 1
+
+  );
+
+  pruefen(
+
+    "Neuere Revision bleibt erhalten",
+
+    test.warteschlange.size === 1 &&
+
+    test.warteschlange.get(
+      block.zeitblockId
+    )?.revision === 2
+
+  );
+
+  pruefen(
+
+    "Neue Zeitdauer bleibt erhalten",
+
+    test.warteschlange.get(
+      block.zeitblockId
+    )?.sekunden === 25
+
+  );
+
+  pruefen(
+
+    "Endgültiger Status bleibt erhalten",
+
+    test.warteschlange.get(
+      block.zeitblockId
+    )?.status === "bestaetigt"
+
+  );
+
+  pruefen(
+
+    "Übertragungs-ID bleibt geschützt",
+
+    test.versendeteBloecke.has(
+      block.zeitblockId
+    )
+
+  );
+
+  vorAntwort = null;
+
+  await test.speichern();
+
+  pruefen(
+
+    "Neuere Revision separat übertragen",
+
+    anfragen.length === 2 &&
+
+    anfragen[1].bloecke[0].revision === 2
+
+  );
+
+  pruefen(
+
+    "Neuere Revision erfolgreich quittiert",
+
+    test.warteschlange.size === 0
+
+  );
+
+  pruefen(
+
+    "Übertragungsüberwachung vollständig leer",
+
+    test.versendeteBloecke.size === 0
+
+  );
+
+
+  /* =======================================================
+     08 – NETZWERKFEHLER UND WIEDERHOLUNG
+     ======================================================= */
+
+  console.log(
+    "===== NETZWERKFEHLER ====="
+  );
+
+  test = testobjektErstellen();
+
+  block = blockErstellen();
+
+  netzwerkfehler = true;
+
+  await test.speichern();
+
+  pruefen(
+
+    "Buchung nach Netzwerkfehler erhalten",
+
+    test.warteschlange.size === 1
+
+  );
+
+  pruefen(
+
+    "Übertragungs-ID nach Fehler geschützt",
+
+    test.versendeteBloecke.has(
+      block.zeitblockId
+    )
+
+  );
+
+  pruefen(
+
+    "Netzwerkfehler korrekt gezählt",
+
+    test.anfragenFehlgeschlagen === 1
+
+  );
+
+  pruefen(
+
+    "Wiederholung geplant",
+
+    test.wiederholungenGeplant === 1
+
+  );
+
+  pruefen(
+
+    "Speicherzustand nach Fehler freigegeben",
+
+    test.speichert === false
+
+  );
+
+  netzwerkfehler = false;
+
+  await test.speichern();
+
+  pruefen(
+
+    "Wiederholung erfolgreich",
+
+    test.warteschlange.size === 0
+
+  );
+
+  pruefen(
+
+    "Identisches Paket erneut übertragen",
+
+    JSON.stringify(anfragen[0].bloecke) ===
+
+    JSON.stringify(anfragen[1].bloecke)
+
+  );
+
+  pruefen(
+
+    "Fehlermeldung nach Erfolg entfernt",
+
+    test.letzterFehler === ""
+
+  );
+
+
+  /* =======================================================
+     09 – SERVERFEHLER
+     ======================================================= */
+
+  console.log(
+    "===== SERVERFEHLER ====="
+  );
+
+  test = testobjektErstellen();
+
+  blockErstellen();
+
+  serverAntwort.daten = {
+
+    status: "FEHLER",
+
+    meldung: "SIMULIERTER_SERVERFEHLER"
+
+  };
+
+  await test.speichern();
+
+  pruefen(
+
+    "Buchung bei Serverfehler erhalten",
+
+    test.warteschlange.size === 1
+
+  );
+
+  pruefen(
+
+    "Serverfehlermeldung übernommen",
+
+    test.letzterFehler ===
+      "SIMULIERTER_SERVERFEHLER"
+
+  );
+
+  pruefen(
+
+    "Wiederholung nach Serverfehler geplant",
+
+    test.wiederholungenGeplant === 1
+
+  );
+
+  pruefen(
+
+    "Keine erfolgreiche Anfrage gezählt",
+
+    test.anfragenErfolgreich === 0
+
+  );
+
+
+  /* =======================================================
+     10 – HTTP-FEHLER
+     ======================================================= */
+
+  console.log(
+    "===== HTTP-FEHLER ====="
+  );
+
+  test = testobjektErstellen();
+
+  blockErstellen();
+
+  serverAntwort.httpOk = false;
+
+  await test.speichern();
+
+  pruefen(
+
+    "Buchung bei HTTP-Fehler erhalten",
+
+    test.warteschlange.size === 1
+
+  );
+
+  pruefen(
+
+    "HTTP-Fehler korrekt erkannt",
+
+    test.anfragenFehlgeschlagen === 1
+
+  );
+
+  pruefen(
+
+    "Wiederholung nach HTTP-Fehler geplant",
+
+    test.wiederholungenGeplant === 1
+
+  );
+
+
+  /* =======================================================
+     11 – UNGÜLTIGE SERVERANTWORT
+     ======================================================= */
+
+  console.log(
+    "===== UNGÜLTIGE SERVERANTWORT ====="
+  );
+
+  test = testobjektErstellen();
+
+  blockErstellen();
+
+  serverAntwort.jsonFehler = true;
+
+  await test.speichern();
+
+  pruefen(
+
+    "Buchung bei JSON-Fehler erhalten",
+
+    test.warteschlange.size === 1
+
+  );
+
+  pruefen(
+
+    "JSON-Fehler korrekt erkannt",
+
+    test.anfragenFehlgeschlagen === 1
+
+  );
+
+  pruefen(
+
+    "Wiederholung nach JSON-Fehler geplant",
+
+    test.wiederholungenGeplant === 1
+
+  );
+
+
+  /* =======================================================
+     12 – KOMPATIBILITÄT MIT ALTEM SERVER
+     ======================================================= */
+
+  console.log(
+    "===== ALTER SERVER ====="
+  );
+
+  test = testobjektErstellen();
+
+  blockErstellen();
+
+  serverAntwort.daten = {
+
+    status: "OK",
+
+    neu: 1,
+
+    aktualisiert: 0,
+
+    ignoriert: 0
+
+  };
+
+  await test.speichern();
+
+  pruefen(
+
+    "Alte Serverantwort weiterhin akzeptiert",
+
+    test.anfragenErfolgreich === 1
+
+  );
+
+  pruefen(
+
+    "Keine Archivfelder erforderlich",
+
+    test.warteschlange.size === 0
+
+  );
+
+  pruefen(
+
+    "Keine Wiederholung erforderlich",
+
+    test.wiederholungenGeplant === 0
+
+  );
+
+
+  /* =======================================================
+     13 – MAXIMALE PAKETGRÖSSE
+     ======================================================= */
+
+  console.log(
+    "===== 100 ARCHIVIERTE BUCHUNGEN ====="
+  );
+
+  test = testobjektErstellen();
+
+  for (let i = 0; i < 100; i++) {
+
+    blockErstellen("2026-12-04");
+
+  }
+
+  serverAntwort.daten = {
+
+    status: "OK",
+
+    neu: 0,
+
+    aktualisiert: 0,
+
+    ignoriert: 100,
+
+    archiviertIgnoriert: 100,
+
+    archivSperrgrenze: "2026-12-05"
+
+  };
+
+  await test.speichern();
+
+  pruefen(
+
+    "100 Buchungen in einer Anfrage",
+
+    anfragen.length === 1 &&
+
+    anfragen[0].bloecke.length === 100
+
+  );
+
+  pruefen(
+
+    "Alle 100 Buchungen entfernt",
+
+    test.warteschlange.size === 0
+
+  );
+
+  pruefen(
+
+    "Alle 100 Übertragungen quittiert",
+
+    test.bloeckeUebertragen === 100
+
+  );
+
+  pruefen(
+
+    "Keine Übertragungs-IDs verblieben",
+
+    test.versendeteBloecke.size === 0
+
+  );
+
+  pruefen(
+
+    "Keine Endlosschleife",
+
+    test.wiederholungenGeplant === 0
+
+  );
+
+
+  /* =======================================================
+     14 – TESTERGEBNIS
+     ======================================================= */
+
+  const bestanden =
+
+    tests.filter(test => test.ok).length;
+
+  console.log(
+    "================================="
+  );
+
+  console.log(
+
+    bestanden + "/" + tests.length +
+
+    " Tests bestanden."
+
+  );
+
+  console.log(
+    "Ausschließlich simulierte Serverantworten."
+  );
+
+  console.log(
+    "Keine echten API-Anfragen ausgeführt."
+  );
+
+  console.log(
+    "Keine Tabellendaten verändert."
+  );
+
+  return {
+
+    bestanden: bestanden,
+
+    gesamt: tests.length,
+
+    fehler: tests.filter(test => !test.ok)
+
+  };
+
+}
+
+
+/* =========================================================
    ENDE – ZEITERFASSUNG VERSION 1.5.1
    ========================================================= */
