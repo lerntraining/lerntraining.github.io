@@ -25,7 +25,10 @@
    18 – Zeiterfassungseinstellungen
    19 – Speicherung und Performance
    20 – Browserereignisse
-   21 – Initialisierung\n   22 – Historische Backend-Kommunikation\n   23 – Backend-Kompatibilitätstests
+   21 – Initialisierung\n   
+   22 – Historische Backend-Kommunikation\n   
+   23 – Backend-Kompatibilitätstests
+   28 – Zeitübersicht – Klappfunktionstests
 
    ========================================================= */
 
@@ -8375,4 +8378,386 @@ function elternDatumswechselTesten() {
 
 /* =====================================================
    ENDE – DATUMSWECHSEL ELTERNZENTRALE
+   ===================================================== */
+
+/* =====================================================
+   28 – ZEITÜBERSICHT – KLAPPFUNKTIONSTESTS
+   VERSION 1.5.2
+
+   Ausschließlich isolierte HTML-Elemente.
+   Keine Serveranfragen.
+   Keine Änderungen an produktiven Daten.
+   ===================================================== */
+
+function elternZeituebersichtTesten() {
+
+  let bestanden = 0;
+  let gesamt = 0;
+
+  function test(name, fn) {
+
+    gesamt++;
+
+    try {
+
+      if (fn() !== true) {
+
+        throw new Error(
+          "Erwartung nicht erfüllt."
+        );
+
+      }
+
+      bestanden++;
+
+      console.log("OK: " + name);
+
+    } catch (fehler) {
+
+      console.error(
+        "FEHLER: " + name,
+        fehler.message
+      );
+
+    }
+
+  }
+
+
+  /* ---------------------------------------------------
+     28.1 – ISOLIERTE TESTUMGEBUNG
+     --------------------------------------------------- */
+
+  const startseite =
+    document.createElement("section");
+
+  const details =
+    document.createElement("details");
+
+  const summary =
+    document.createElement("summary");
+
+  const inhalt =
+    document.createElement("div");
+
+  const kacheln =
+    document.createElement("div");
+
+  summary.textContent = "Zeitübersicht";
+
+  inhalt.textContent = "Testdaten";
+
+  kacheln.textContent = "Schulfächer";
+
+  details.appendChild(summary);
+  details.appendChild(inhalt);
+
+  startseite.appendChild(details);
+  startseite.appendChild(kacheln);
+
+
+  /* ---------------------------------------------------
+     28.2 – KLAPPFUNKTION
+     --------------------------------------------------- */
+
+  console.log(
+    "===== KLAPPFUNKTION ====="
+  );
+
+  test("Standardmäßig eingeklappt", () =>
+
+    details.open === false
+
+  );
+
+  test("Zeitübersicht lässt sich öffnen", () => {
+
+    details.open = true;
+
+    return details.open === true;
+
+  });
+
+  test("Zeitübersicht lässt sich schließen", () => {
+
+    details.open = false;
+
+    return details.open === false;
+
+  });
+
+  test("Schulfachkacheln außerhalb der Zeitübersicht", () =>
+
+    !details.contains(kacheln)
+
+  );
+
+  test("Schulfachkacheln bleiben vorhanden", () =>
+
+    startseite.contains(kacheln)
+
+  );
+
+
+  /* ---------------------------------------------------
+     28.3 – ZUSTANDSERHALTUNG
+     --------------------------------------------------- */
+
+  console.log(
+    "===== ZUSTANDSERHALTUNG ====="
+  );
+
+  test("Aktualisierung erhält geöffneten Zustand", () => {
+
+    details.open = true;
+
+    inhalt.textContent = "Neue Testdaten";
+
+    return details.open === true;
+
+  });
+
+  test("Aktualisierung erhält geschlossenen Zustand", () => {
+
+    details.open = false;
+
+    inhalt.textContent = "Weitere Testdaten";
+
+    return details.open === false;
+
+  });
+
+  test("Seitenwechsel erhält geöffneten Zustand", () => {
+
+    details.open = true;
+
+    startseite.hidden = true;
+
+    startseite.hidden = false;
+
+    return details.open === true;
+
+  });
+
+  test("Seitenwechsel erhält geschlossenen Zustand", () => {
+
+    details.open = false;
+
+    startseite.hidden = true;
+
+    startseite.hidden = false;
+
+    return details.open === false;
+
+  });
+
+
+  /* ---------------------------------------------------
+     28.4 – ABMELDUNG
+     --------------------------------------------------- */
+
+  console.log(
+    "===== ABMELDUNG ====="
+  );
+
+  function zuruecksetzen(container) {
+
+    const zeituebersicht =
+      container.querySelector("details");
+
+    if (zeituebersicht) {
+
+      zeituebersicht.open = false;
+
+    }
+
+  }
+
+  test("Abmeldelogik schließt Zeitübersicht", () => {
+
+    details.open = true;
+
+    zuruecksetzen(startseite);
+
+    return details.open === false;
+
+  });
+
+  test("Wiederholtes Schließen möglich", () => {
+
+    zuruecksetzen(startseite);
+
+    zuruecksetzen(startseite);
+
+    return details.open === false;
+
+  });
+
+  test("Fehlendes details-Element wird toleriert", () => {
+
+    const leer =
+      document.createElement("section");
+
+    zuruecksetzen(leer);
+
+    return leer.children.length === 0;
+
+  });
+
+  test("Produktive Abmeldung enthält Rücksetzung", () =>
+
+    abmelden.toString().includes(
+      "zeituebersicht.open = false;"
+    )
+
+  );
+
+
+  /* ---------------------------------------------------
+     28.5 – PRODUKTIVE HTML-STRUKTUR
+     --------------------------------------------------- */
+
+  console.log(
+    "===== PRODUKTIVE HTML-STRUKTUR ====="
+  );
+
+  const produktiveStartseite =
+    $("startseite");
+
+  const produktiveDetails =
+    produktiveStartseite?.querySelector("details");
+
+  test("Produktive Zeitübersicht vorhanden", () =>
+
+    !!produktiveDetails
+
+  );
+
+  test("Eindeutiges details-Element auf Startseite", () =>
+
+    produktiveStartseite
+      .querySelectorAll("details")
+      .length === 1
+
+  );
+
+  test("Summary-Element vorhanden", () =>
+
+    !!produktiveDetails?.querySelector("summary")
+
+  );
+
+  test("Zeitübersicht standardmäßig geschlossen", () =>
+
+    !!produktiveDetails &&
+    produktiveDetails.open === false
+
+  );
+
+  test("Zeitraumauswahl innerhalb der Zeitübersicht", () =>
+
+    produktiveDetails?.contains(
+      $("zeitraumStartseite")
+    ) === true
+
+  );
+
+  test("Gesamtnutzungszeit innerhalb der Zeitübersicht", () =>
+
+    produktiveDetails?.contains(
+      $("overallTime")
+    ) === true
+
+  );
+
+  test("Aktive Lernzeit innerhalb der Zeitübersicht", () =>
+
+    produktiveDetails?.contains(
+      $("aktiveLernzeit")
+    ) === true
+
+  );
+
+  test("Fachzeitbalken innerhalb der Zeitübersicht", () =>
+
+    produktiveDetails?.contains(
+      $("fachZeitBalken")
+    ) === true
+
+  );
+
+  test("Menüzeit innerhalb der Zeitübersicht", () =>
+
+    produktiveDetails?.contains(
+      $("menueZeit")
+    ) === true
+
+  );
+
+  test("Pausenzeit innerhalb der Zeitübersicht", () =>
+
+    produktiveDetails?.contains(
+      $("pausenZeit")
+    ) === true
+
+  );
+
+  test("Schulfachkacheln außerhalb der Zeitübersicht", () =>
+
+    !!$("fachKacheln") &&
+
+    !!produktiveDetails &&
+
+    !produktiveDetails.contains(
+      $("fachKacheln")
+    )
+
+  );
+
+  test("Isolierte Testumgebung nicht sichtbar", () =>
+
+    !startseite.isConnected
+
+  );
+
+
+  /* ---------------------------------------------------
+     28.6 – GESAMTERGEBNIS
+     --------------------------------------------------- */
+
+  console.log(
+    "========================================"
+  );
+
+  console.log(
+
+    bestanden + "/" + gesamt +
+
+    " Zeitübersicht-Tests bestanden."
+
+  );
+
+  console.log(
+    "Keine Serveranfragen durchgeführt."
+  );
+
+  console.log(
+    "Keine Einstellungen gespeichert."
+  );
+
+  console.log(
+    "Keine Tabellendaten verändert."
+  );
+
+  console.log(
+    "========================================"
+  );
+
+  return {bestanden, gesamt};
+
+}
+
+
+/* =====================================================
+   ENDE – ZEITÜBERSICHT-KLAPPFUNKTIONSTESTS
    ===================================================== */
