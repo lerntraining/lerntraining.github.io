@@ -3652,23 +3652,23 @@ function lernzeitAnzeigeTesten() {
 
   );
 
-  pruefen(
+    pruefen(
 
     "Restzeit korrekt berechnet",
 
     () => lernzeitAnzeigeDaten(1104, 30)
       .hinweis ===
-      "Noch 11:36 Min. bis zum Tagesziel"
+      "Noch 11:36 Min."
 
   );
 
-  pruefen(
+    pruefen(
 
     "Restzeit vor Ziel aufgerundet",
 
     () => lernzeitAnzeigeDaten(1799.9, 30)
       .hinweis ===
-      "Noch 0:01 Min. bis zum Tagesziel"
+      "Noch 0:01 Min."
 
   );
 
@@ -3731,12 +3731,12 @@ function lernzeitAnzeigeTesten() {
 
   );
 
-  pruefen(
+    pruefen(
 
     "Erledigt-Hinweis korrekt",
 
     () => lernzeitAnzeigeDaten(1800, 30)
-      .hinweis === "✓ Lernzeitziel erreicht"
+      .hinweis === "✓ Tagesziel erreicht"
 
   );
 
