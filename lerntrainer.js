@@ -1,6 +1,6 @@
 /* =========================================================
    LERNTRAINER – PROGRAMMSTEUERUNG
-   VERSION 1.5.1
+   VERSION 1.5.2
 
    INHALTSVERZEICHNIS
 
@@ -42,7 +42,17 @@
         18.2 – Zugang aus lokalem Speicher
         18.3 – Zugang aus Cookie
         18.4 – Anmeldung ausführen
-   19 – Programmstart
+      19 – Programmstart
+   20 – Automatische Serverkompatibilitätstests
+        20.1 – Lerntrainer-Version
+        20.2 – Unterstützte Serverversionen
+        20.3 – Unbekannte Serverversionen
+        20.4 – Ungültige Versionsangaben
+        20.5 – Vollständigkeit der Serverantwort
+        20.6 – Bestehende Serverkommunikation
+        20.7 – Testergebnis
+
+   ========================================================= */
 
    ========================================================= */
 
@@ -3597,4 +3607,438 @@ function lernzeitAnzeigeTesten() {
 
 /* =========================================================
    ENDE – PRODUKTIVE LERNZEITANZEIGE
+   ========================================================= */
+
+/* =========================================================
+   20 – AUTOMATISCHE SERVERKOMPATIBILITÄTSTESTS
+   ========================================================= */
+
+function lerntrainerServerkompatibilitaetTesten() {
+
+  const tests = [];
+
+  function pruefen(name, fn) {
+
+    let ok = false;
+    let fehler = "";
+
+    try {
+
+      ok = fn() === true;
+
+    } catch (e) {
+
+      fehler = e.message;
+
+    }
+
+    tests.push({
+
+      name,
+      ok,
+      fehler
+
+    });
+
+    console.log(
+
+      (ok ? "OK: " : "FEHLER: ") +
+      name +
+      (fehler ? " – " + fehler : "")
+
+    );
+
+  }
+
+
+  // Tatsächliche produktive Prüfbedingung
+  // aus der Serveranfrage übernehmen.
+
+  const quellcode =
+    serverAnfrageAusfuehren.toString();
+
+  const pruefblock = quellcode.match(
+
+    /if\s*\(\s*(!SERVER_VERSIONEN\.includes\(daten\.version\)[\s\S]*?)\)\s*\{\s*throw new Error\(\s*["']Die Serverversion ist nicht kompatibel\.["']\s*\);/
+
+  );
+
+  if (!pruefblock) {
+
+    throw new Error(
+      "Produktive Versionsprüfung nicht gefunden."
+    );
+
+  }
+
+  const serverantwortGueltig = new Function(
+
+    "SERVER_VERSIONEN",
+
+    "daten",
+
+    "return !(" + pruefblock[1] + ");"
+
+  );
+
+
+  function antwortGueltig(daten) {
+
+    return serverantwortGueltig(
+
+      SERVER_VERSIONEN,
+
+      daten
+
+    );
+
+  }
+
+
+  function testantwort(version) {
+
+    return {
+
+      status: "OK",
+
+      version,
+
+      stand: {
+
+        datum: "2026-12-06"
+
+      }
+
+    };
+
+  }
+
+
+  /* 20.1 – Lerntrainer-Version */
+
+  console.log(
+    "===== LERNTRAINER-VERSION ====="
+  );
+
+  pruefen(
+
+    "Lerntrainer-Version 1.5.2",
+
+    () => LERNTRAINER_VERSION === "1.5.2"
+
+  );
+
+
+  /* 20.2 – Unterstützte Serverversionen */
+
+  console.log(
+    "===== UNTERSTÜTZTE SERVERVERSIONEN ====="
+  );
+
+  for (const version of [
+
+    "1.4",
+    "1.5",
+    "1.5.1",
+    "1.5.2"
+
+  ]) {
+
+    pruefen(
+
+      "Serverversion " + version + " akzeptiert",
+
+      () => antwortGueltig(
+        testantwort(version)
+      )
+
+    );
+
+  }
+
+
+  /* 20.3 – Unbekannte Serverversionen */
+
+  console.log(
+    "===== UNBEKANNTE SERVERVERSIONEN ====="
+  );
+
+  for (const version of [
+
+    "1.3",
+    "1.5.3",
+    "1.6",
+    "2.0",
+    "unbekannt"
+
+  ]) {
+
+    pruefen(
+
+      "Serverversion " + version + " abgelehnt",
+
+      () => !antwortGueltig(
+        testantwort(version)
+      )
+
+    );
+
+  }
+
+
+  /* 20.4 – Ungültige Versionsangaben */
+
+  console.log(
+    "===== UNGÜLTIGE VERSIONSANGABEN ====="
+  );
+
+  pruefen(
+
+    "Fehlende Versionsangabe abgelehnt",
+
+    () => {
+
+      const daten = testantwort("1.5.2");
+
+      delete daten.version;
+
+      return !antwortGueltig(daten);
+
+    }
+
+  );
+
+  pruefen(
+
+    "Leere Versionsangabe abgelehnt",
+
+    () => !antwortGueltig(
+      testantwort("")
+    )
+
+  );
+
+  pruefen(
+
+    "Null als Version abgelehnt",
+
+    () => !antwortGueltig(
+      testantwort(null)
+    )
+
+  );
+
+  pruefen(
+
+    "Numerische Version abgelehnt",
+
+    () => !antwortGueltig(
+      testantwort(1.5)
+    )
+
+  );
+
+
+  /* 20.5 – Vollständigkeit der Serverantwort */
+
+  console.log(
+    "===== VOLLSTÄNDIGKEIT DER SERVERANTWORT ====="
+  );
+
+  pruefen(
+
+    "Vollständige Serverantwort akzeptiert",
+
+    () => antwortGueltig(
+      testantwort("1.5.2")
+    )
+
+  );
+
+  pruefen(
+
+    "Fehlender Serverstand abgelehnt",
+
+    () => {
+
+      const daten = testantwort("1.5.2");
+
+      delete daten.stand;
+
+      return !antwortGueltig(daten);
+
+    }
+
+  );
+
+  pruefen(
+
+    "Null als Serverstand abgelehnt",
+
+    () => {
+
+      const daten = testantwort("1.5.2");
+
+      daten.stand = null;
+
+      return !antwortGueltig(daten);
+
+    }
+
+  );
+
+  pruefen(
+
+    "Fehlendes Trainingsdatum abgelehnt",
+
+    () => {
+
+      const daten = testantwort("1.5.2");
+
+      delete daten.stand.datum;
+
+      return !antwortGueltig(daten);
+
+    }
+
+  );
+
+  pruefen(
+
+    "Leeres Trainingsdatum abgelehnt",
+
+    () => {
+
+      const daten = testantwort("1.5.2");
+
+      daten.stand.datum = "";
+
+      return !antwortGueltig(daten);
+
+    }
+
+  );
+
+
+  /* 20.6 – Bestehende Serverkommunikation */
+
+  console.log(
+    "===== BESTEHENDE SERVERKOMMUNIKATION ====="
+  );
+
+  pruefen(
+
+    "Zugangsprüfung weiterhin vorhanden",
+
+    () => quellcode.includes(
+      'daten.status === "VERWEIGERT"'
+    )
+
+  );
+
+  pruefen(
+
+    "Serverfehlerprüfung weiterhin vorhanden",
+
+    () => quellcode.includes(
+      'daten.status !== "OK"'
+    )
+
+  );
+
+  pruefen(
+
+    "Lernzeitdaten und Serverstand werden übernommen",
+
+    () => (
+
+      quellcode.includes(
+        "lernzeitServerdatenUebernehmen(daten)"
+      ) &&
+
+      quellcode.includes(
+        "serverStandAktualisieren(daten.stand)"
+      )
+
+    )
+
+  );
+
+
+  /* 20.7 – Testergebnis */
+
+  const bestanden = tests.filter(
+
+    test => test.ok
+
+  ).length;
+
+  console.log(
+    "========================================"
+  );
+
+  console.table({
+
+    Lerntrainer:
+      LERNTRAINER_VERSION,
+
+    Serverversionen:
+      SERVER_VERSIONEN.join(", "),
+
+    Bestanden:
+      bestanden,
+
+    Gesamt:
+      tests.length,
+
+    Fehler:
+      tests.length - bestanden,
+
+    Erfolgsquote:
+      (
+        bestanden / tests.length * 100
+      ).toFixed(2) + " %"
+
+  });
+
+  console.log(
+
+    bestanden + "/" + tests.length +
+    " Serverkompatibilitätstests bestanden."
+
+  );
+
+  console.log(
+    "Keine Serveranfragen durchgeführt."
+  );
+
+  console.log(
+    "Keine Einstellungen gespeichert."
+  );
+
+  console.log(
+    "Keine Tabellendaten verändert."
+  );
+
+  console.log(
+    "========================================"
+  );
+
+  return {
+
+    bestanden,
+
+    gesamt: tests.length,
+
+    fehler: tests.filter(
+      test => !test.ok
+    )
+
+  };
+
+}
+
+
+/* =========================================================
+   ENDE – SERVERKOMPATIBILITÄTSTESTS
    ========================================================= */
