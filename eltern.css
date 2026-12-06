@@ -2107,10 +2107,9 @@ input[type="range"].lernzeitziel-regler::-moz-range-thumb {
    01 – Fachraster
    02 – Fachkacheln
    03 – Fachbilder
-   04 – Fachinformationen
-   05 – Tagesziele innerhalb der Fachkacheln
-   06 – Smartphone-Darstellung
-   07 – Reduzierte Animationen
+   04 – Tagesziele
+   05 – Smartphone-Darstellung
+   06 – Reduzierte Animationen
 
    ===================================================== */
 
@@ -2122,11 +2121,11 @@ input[type="range"].lernzeitziel-regler::-moz-range-thumb {
 .fach-raster {
 
   grid-template-columns:
-    repeat(auto-fit, minmax(280px, 1fr));
+    repeat(auto-fill, minmax(240px, 1fr));
 
   align-items: stretch;
 
-  gap: 16px;
+  gap: 18px;
 
 }
 
@@ -2141,13 +2140,23 @@ input[type="range"].lernzeitziel-regler::-moz-range-thumb {
 
   min-width: 0;
 
-  align-items: stretch;
+  max-width: 280px;
 
-  gap: 12px;
+  align-items: center;
 
-  padding: 18px;
+  gap: 8px;
 
-  text-align: left;
+  padding: 16px;
+
+  text-align: center;
+
+}
+
+.fach-kachel .fach-status {
+
+  margin-top: auto;
+
+  padding-top: 6px;
 
 }
 
@@ -2158,60 +2167,19 @@ input[type="range"].lernzeitziel-regler::-moz-range-thumb {
 
 .fach-kachel img {
 
-  width: 84px;
+  width: 100%;
 
-  height: 84px;
+  max-width: 140px;
 
-  max-width: 100%;
-
-  flex-shrink: 0;
+  aspect-ratio: 1 / 1;
 
   object-fit: contain;
 
-  align-self: center;
-
 }
 
 
 /* =====================================================
-   04 – FACHINFORMATIONEN
-   ===================================================== */
-
-.fach-kachel h3 {
-
-  margin-top: 0;
-
-  font-size: 19px;
-
-  color: var(--titel);
-
-}
-
-.fach-kachel .fach-zeit {
-
-  font-size: 18px;
-
-  font-weight: 750;
-
-  color: var(--blau-dunkel);
-
-}
-
-.fach-kachel .fach-status {
-
-  margin-top: auto;
-
-  padding-top: 8px;
-
-  font-size: 12px;
-
-  color: var(--sekundaer);
-
-}
-
-
-/* =====================================================
-   05 – TAGESZIELE INNERHALB DER FACHKACHELN
+   04 – TAGESZIELE
    ===================================================== */
 
 .fach-kachel .tagesziele {
@@ -2220,7 +2188,9 @@ input[type="range"].lernzeitziel-regler::-moz-range-thumb {
 
   min-width: 0;
 
-  margin-top: 0;
+  margin-top: 6px;
+
+  padding: 10px;
 
   text-align: left;
 
@@ -2228,38 +2198,40 @@ input[type="range"].lernzeitziel-regler::-moz-range-thumb {
 
 .fach-kachel .tagesziel-kopf {
 
-  gap: 4px 10px;
+  gap: 4px 8px;
 
 }
 
-.fach-kachel .tagesziel-titel {
-
-  font-size: 13px;
-
-}
-
+.fach-kachel .tagesziel-titel,
 .fach-kachel .tagesziel-wert {
 
-  font-size: 13px;
+  font-size: 12px;
+
+}
+
+.fach-kachel .tagesziel-hinweis {
+
+  font-size: 11px;
 
 }
 
 .fach-kachel .tagesziel-balken {
 
-  height: 9px;
+  height: 8px;
 
 }
 
 
 /* =====================================================
-   06 – SMARTPHONE-DARSTELLUNG
+   05 – SMARTPHONE-DARSTELLUNG
    ===================================================== */
 
 @media (max-width: 600px) {
 
   .fach-raster {
 
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
 
     gap: 12px;
 
@@ -2267,48 +2239,38 @@ input[type="range"].lernzeitziel-regler::-moz-range-thumb {
 
   .fach-kachel {
 
-    padding: 14px;
+    padding: 10px;
 
-    gap: 10px;
+    gap: 8px;
 
   }
 
   .fach-kachel img {
 
-    width: 64px;
-
-    height: 64px;
-
-  }
-
-  .fach-kachel h3 {
-
-    font-size: 17px;
-
-  }
-
-  .fach-kachel .fach-zeit {
-
-    font-size: 16px;
+    max-width: 110px;
 
   }
 
   .fach-kachel .tagesziele {
 
-    padding: 10px;
+    padding: 8px;
+
+  }
+
+  .fach-kachel .tagesziel-kopf {
+
+    flex-direction: column;
+
+    align-items: flex-start;
+
+    gap: 3px;
 
   }
 
   .fach-kachel .tagesziel-titel,
   .fach-kachel .tagesziel-wert {
 
-    font-size: 12px;
-
-  }
-
-  .fach-kachel .tagesziel-balken {
-
-    height: 8px;
+    font-size: 11px;
 
   }
 
@@ -2316,7 +2278,7 @@ input[type="range"].lernzeitziel-regler::-moz-range-thumb {
 
 
 /* =====================================================
-   07 – REDUZIERTE ANIMATIONEN
+   06 – REDUZIERTE ANIMATIONEN
    ===================================================== */
 
 @media (prefers-reduced-motion: reduce) {
