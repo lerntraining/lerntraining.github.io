@@ -7176,21 +7176,44 @@ function elternLernzeitzielIntegrationTesten() {
 
   );
 
-  test("Produktive Karte unverändert ausgeblendet", () =>
+    const produktivUnterstuetzt =
+    modul.unterstuetzt(
+      fach,
+      Eltern.daten?.einstellungen,
+      Eltern.daten?.regeln
+    );
 
-    $("lernzeitzielKarte").hidden
+  test("Produktive Karte entspricht Serverunterstützung", () =>
+
+    $("lernzeitzielKarte").hidden ===
+      !produktivUnterstuetzt
 
   );
 
-  test("Produktiver Regler noch nicht aktiviert", () =>
+  test("Produktiver Regler entspricht Serverunterstützung", () =>
 
-    elternLernzeitzielRegler === null
+    produktivUnterstuetzt
+
+      ? !!elternLernzeitzielRegler &&
+        elternLernzeitzielRegler.fach === fach &&
+        elternLernzeitzielRegler.key === key &&
+        elternLernzeitzielRegler.wertLesen() ===
+          Eltern.daten.einstellungen[key]
+
+      : elternLernzeitzielRegler === null
 
   );
 
-  test("Produktiver Einstellungscontainer unverändert", () =>
+  test("Produktiver Einstellungscontainer entspricht Serverunterstützung", () =>
 
-    $("einstellungenLernzeit").children.length === 0
+    produktivUnterstuetzt
+
+      ? $("einstellungenLernzeit")
+          .querySelectorAll('input[type="range"]')
+          .length === 1
+
+      : $("einstellungenLernzeit")
+          .children.length === 0
 
   );
 
