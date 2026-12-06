@@ -3238,9 +3238,9 @@ function lernzeitAnzeigeDaten(
     wert = zeittext +
       " / " + zielMinuten + " Min.";
 
-    if (erreicht) {
+        if (erreicht) {
 
-      hinweis = "✓ Lernzeitziel erreicht";
+      hinweis = "✓ Tagesziel erreicht";
 
     } else {
 
@@ -3252,7 +3252,7 @@ function lernzeitAnzeigeDaten(
 
         "Noch " +
         lernzeitAnzeigeZeittext(rest) +
-        " Min. bis zum Tagesziel";
+        " Min.";
 
     }
 
