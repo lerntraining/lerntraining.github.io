@@ -1528,15 +1528,20 @@ function zeitdashboardAnzeigen() {
 // 13.1 – Fachkacheln
 // ---------------------------------------------------------
 
-function fachKachelnAnzeigen() {
 
-  const container = $("fachKacheln");
+function fachKachelnAnzeigen(
+  container = $("fachKacheln"),
+  eltern = Eltern,
+  tageszieleAnzeigen = elternTageszieleFachAnzeigen,
+  fachOeffnenFn = fachOeffnen,
+  anzahlAnzeigen = textSetzen
+) {
 
   container.replaceChildren();
 
-  const faecher = Eltern.daten.faecher;
+  const faecher = eltern.daten.faecher;
 
-  textSetzen(
+  anzahlAnzeigen(
     "fachAnzahl",
     faecher.length +
       (faecher.length === 1
@@ -1552,6 +1557,7 @@ function fachKachelnAnzeigen() {
     );
 
     button.type = "button";
+    button.dataset.fach = fach.id;
 
     const bild = elementErstellen("img");
 
@@ -1559,7 +1565,7 @@ function fachKachelnAnzeigen() {
     bild.alt = "";
 
     const zeit =
-      Eltern.daten.zeiten.faecher.find(
+      eltern.daten.zeiten.faecher.find(
         f => f.id === fach.id
       );
 
@@ -1581,6 +1587,33 @@ function fachKachelnAnzeigen() {
       )
     );
 
+
+    /* ---------------------------------------------------
+       Tagesziele innerhalb der Schulfachkachel
+       --------------------------------------------------- */
+
+    const tagesziele = elementErstellen(
+      "div",
+      "fach-kachel-tagesziele"
+    );
+
+    tageszieleAnzeigen(
+      tagesziele,
+      fach.id,
+      eltern
+    );
+
+    if (tagesziele.children.length > 0) {
+
+      button.appendChild(tagesziele);
+
+    }
+
+
+    /* ---------------------------------------------------
+       Fachnavigation
+       --------------------------------------------------- */
+
     button.appendChild(
       elementErstellen(
         "div",
@@ -1591,7 +1624,7 @@ function fachKachelnAnzeigen() {
 
     button.addEventListener(
       "click",
-      () => fachOeffnen(fach.id)
+      () => fachOeffnenFn(fach.id)
     );
 
     container.appendChild(button);
@@ -1599,6 +1632,574 @@ function fachKachelnAnzeigen() {
   });
 
 }
+
+
+/* =====================================================
+   13.1.1 – SCHULFACHKACHELN TESTEN
+   VERSION 1.5.2
+
+   Ausschliesslich isolierte Testcontainer.
+   Keine Serveranfragen.
+   Keine Aenderungen an produktiven Daten.
+   ===================================================== */
+
+function elternFachKachelnTesten() {
+
+  let bestanden = 0;
+  let gesamt = 0;
+
+  function test(name, fn) {
+
+    gesamt++;
+
+    try {
+
+      if (!fn()) {
+
+        throw new Error(
+          "Erwartung nicht erfuellt."
+        );
+
+      }
+
+      bestanden++;
+
+      console.log("OK: " + name);
+
+    } catch (fehler) {
+
+      console.error(
+        "FEHLER: " + name,
+        fehler.message
+      );
+
+    }
+
+  }
+
+
+  /* ---------------------------------------------------
+     01 – ISOLIERTE TESTUMGEBUNG
+     --------------------------------------------------- */
+
+  function umgebung(
+    zeitraum = "heute",
+    mehrereFaecher = false
+  ) {
+
+    const container =
+      document.createElement("div");
+
+    const aufrufe = [];
+    const navigation = [];
+    const anzahl = [];
+
+    const faecher = [
+
+      {
+        id: "mathematik",
+        name: "Mathematik",
+        bild: "mathe.png"
+      }
+
+    ];
+
+    if (mehrereFaecher) {
+
+      faecher.push({
+
+        id: "deutsch",
+        name: "Deutsch",
+        bild: "deutsch.png"
+
+      });
+
+    }
+
+    const eltern = {
+
+      zeitraum,
+
+      daten: {
+
+        version: "1.5.2",
+
+        faecher,
+
+        zeiten: {
+
+          faecher: [
+
+            {
+              id: "mathematik",
+              sekunden: 504
+            }
+
+          ]
+
+        }
+
+      }
+
+    };
+
+    function tageszieleAnzeigen(
+      ziel,
+      fach,
+      zustand
+    ) {
+
+      aufrufe.push({
+
+        ziel,
+        fach,
+        zustand
+
+      });
+
+      if (zustand.zeitraum !== "heute") {
+
+        return false;
+
+      }
+
+      ziel.appendChild(
+
+        elementErstellen(
+          "div",
+          "tagesziele",
+          "Simuliertes Tagesziel"
+        )
+
+      );
+
+      return true;
+
+    }
+
+    function anzeigen() {
+
+      fachKachelnAnzeigen(
+
+        container,
+
+        eltern,
+
+        tageszieleAnzeigen,
+
+        id => navigation.push(id),
+
+        (id, wert) => anzahl.push({
+          id,
+          wert
+        })
+
+      );
+
+    }
+
+    return {
+
+      container,
+      eltern,
+      aufrufe,
+      navigation,
+      anzahl,
+      anzeigen
+
+    };
+
+  }
+
+
+  /* ---------------------------------------------------
+     02 – GRUNDFUNKTIONEN
+     --------------------------------------------------- */
+
+  console.log(
+    "===== GRUNDFUNKTIONEN ====="
+  );
+
+  const u = umgebung();
+
+  u.anzeigen();
+
+  const kachel =
+    u.container.querySelector(".fach-kachel");
+
+  test("Eine Fachkachel erstellt", () =>
+
+    u.container.children.length === 1
+
+  );
+
+  test("Fachkachel ist ein Button", () =>
+
+    kachel.tagName === "BUTTON"
+
+  );
+
+  test("Button-Typ korrekt", () =>
+
+    kachel.type === "button"
+
+  );
+
+  test("Fach-ID vorhanden", () =>
+
+    kachel.dataset.fach === "mathematik"
+
+  );
+
+  test("Fachname korrekt", () =>
+
+    kachel.querySelector("h3")
+      .textContent === "Mathematik"
+
+  );
+
+  test("Fachbild erhalten", () =>
+
+    kachel.querySelector("img")
+      .getAttribute("src") === "mathe.png"
+
+  );
+
+  test("Lernzeit korrekt", () =>
+
+    kachel.querySelector(".fach-zeit")
+      .textContent === "8 Min. 24 Sek."
+
+  );
+
+  test("Fachstatus erhalten", () =>
+
+    kachel.querySelector(".fach-status")
+      .textContent ===
+        "Statistik und Einstellungen"
+
+  );
+
+  test("Einzahl korrekt", () =>
+
+    u.anzahl[0].wert === "1 Schulfach"
+
+  );
+
+
+  /* ---------------------------------------------------
+     03 – TAGESZIELINTEGRATION
+     --------------------------------------------------- */
+
+  console.log(
+    "===== TAGESZIELINTEGRATION ====="
+  );
+
+  test("Tageszielmodul einmal aufgerufen", () =>
+
+    u.aufrufe.length === 1
+
+  );
+
+  test("Richtige Fach-ID uebergeben", () =>
+
+    u.aufrufe[0].fach === "mathematik"
+
+  );
+
+  test("Originaler Zustand uebergeben", () =>
+
+    u.aufrufe[0].zustand === u.eltern
+
+  );
+
+  test("Tageszielcontainer vorhanden", () =>
+
+    !!kachel.querySelector(
+      ".fach-kachel-tagesziele"
+    )
+
+  );
+
+  test("Tageszielinhalt vorhanden", () =>
+
+    !!kachel.querySelector(
+      ".fach-kachel-tagesziele .tagesziele"
+    )
+
+  );
+
+  test("Tagesziele nach Lernzeit", () =>
+
+    kachel.querySelector(".fach-zeit")
+      .nextElementSibling
+      .classList.contains(
+        "fach-kachel-tagesziele"
+      )
+
+  );
+
+  test("Tagesziele vor Fachstatus", () =>
+
+    kachel.querySelector(".fach-status")
+      .previousElementSibling
+      .classList.contains(
+        "fach-kachel-tagesziele"
+      )
+
+  );
+
+  test("Keine verschachtelten Buttons", () =>
+
+    kachel.querySelectorAll("button")
+      .length === 0
+
+  );
+
+
+  /* ---------------------------------------------------
+     04 – HISTORISCHE ZEITRAEUME
+     --------------------------------------------------- */
+
+  console.log(
+    "===== HISTORISCHE ZEITRAEUME ====="
+  );
+
+  for (const zeitraum of [
+
+    "woche",
+    "monat",
+    "jahr",
+    "gesamt"
+
+  ]) {
+
+    test(
+      "Keine Tagesziele: " + zeitraum,
+      () => {
+
+        const h = umgebung(zeitraum);
+
+        h.anzeigen();
+
+        return !h.container.querySelector(
+          ".fach-kachel-tagesziele"
+        );
+
+      }
+    );
+
+  }
+
+
+  /* ---------------------------------------------------
+     05 – WEITERE SCHULFAECHER
+     --------------------------------------------------- */
+
+  console.log(
+    "===== WEITERE SCHULFAECHER ====="
+  );
+
+  const mehrere =
+    umgebung("heute", true);
+
+  mehrere.anzeigen();
+
+  test("Zwei Fachkacheln erstellt", () =>
+
+    mehrere.container.children.length === 2
+
+  );
+
+  test("Mehrzahl korrekt", () =>
+
+    mehrere.anzahl[0].wert === "2 Schulfächer"
+
+  );
+
+  test("Deutsch automatisch unterstuetzt", () =>
+
+    !!mehrere.container.querySelector(
+      '[data-fach="deutsch"]'
+    )
+
+  );
+
+  test("Tageszielmodul fuer beide Faecher", () =>
+
+    mehrere.aufrufe.length === 2
+
+  );
+
+  test("Deutsch ohne Zeitdaten korrekt", () =>
+
+    mehrere.container.querySelector(
+      '[data-fach="deutsch"] .fach-zeit'
+    ).textContent === "0 Sek."
+
+  );
+
+
+  /* ---------------------------------------------------
+     06 – NAVIGATION UND AKTUALISIERUNG
+     --------------------------------------------------- */
+
+  console.log(
+    "===== NAVIGATION ====="
+  );
+
+  test("Mathematik bleibt anklickbar", () => {
+
+    kachel.click();
+
+    return u.navigation[0] === "mathematik";
+
+  });
+
+  test("Deutsch bleibt anklickbar", () => {
+
+    mehrere.container.querySelector(
+      '[data-fach="deutsch"]'
+    ).click();
+
+    return mehrere.navigation[0] === "deutsch";
+
+  });
+
+  test("Tageszielbereich verhindert Navigation nicht", () => {
+
+    kachel.querySelector(".tagesziele")
+      .click();
+
+    return (
+
+      u.navigation.length === 2 &&
+
+      u.navigation[1] === "mathematik"
+
+    );
+
+  });
+
+  test("Aktualisierung ohne doppelte Kacheln", () => {
+
+    u.anzeigen();
+
+    return u.container.children.length === 1;
+
+  });
+
+  test("Aktualisierung ohne doppelte Tagesziele", () =>
+
+    u.container.querySelectorAll(
+      ".fach-kachel-tagesziele"
+    ).length === 1
+
+  );
+
+  test("Zeitraumwechsel entfernt Tagesziele", () => {
+
+    u.eltern.zeitraum = "monat";
+
+    u.anzeigen();
+
+    return !u.container.querySelector(
+      ".fach-kachel-tagesziele"
+    );
+
+  });
+
+  test("Rueckkehr zu heute zeigt Tagesziele", () => {
+
+    u.eltern.zeitraum = "heute";
+
+    u.anzeigen();
+
+    return !!u.container.querySelector(
+      ".fach-kachel-tagesziele"
+    );
+
+  });
+
+
+  /* ---------------------------------------------------
+     07 – DATENSICHERHEIT
+     --------------------------------------------------- */
+
+  console.log(
+    "===== DATENSICHERHEIT ====="
+  );
+
+  test("Dashboard-Daten unveraendert", () => {
+
+    const vorher = JSON.stringify(u.eltern);
+
+    u.anzeigen();
+
+    return JSON.stringify(u.eltern) === vorher;
+
+  });
+
+  test("Testcontainer nicht sichtbar", () =>
+
+    !u.container.isConnected &&
+
+    !mehrere.container.isConnected
+
+  );
+
+  test("Bestehende Tageszielanzeige erhalten", () =>
+
+    typeof elternTageszieleFachAnzeigen
+      === "function"
+
+  );
+
+  test("Zeitdashboard weiterhin verbunden", () =>
+
+    zeitdashboardAnzeigen.toString().includes(
+      "elternTageszieleFachAnzeigen("
+    )
+
+  );
+
+
+  /* ---------------------------------------------------
+     08 – GESAMTERGEBNIS
+     --------------------------------------------------- */
+
+  console.log(
+    "========================================"
+  );
+
+  console.log(
+
+    bestanden + "/" + gesamt +
+
+    " Schulfachkachel-Tests bestanden."
+
+  );
+
+  console.log(
+    "Keine Serveranfragen durchgefuehrt."
+  );
+
+  console.log(
+    "Keine Einstellungen gespeichert."
+  );
+
+  console.log(
+    "Keine Tabellendaten veraendert."
+  );
+
+  console.log(
+    "========================================"
+  );
+
+  return {bestanden, gesamt};
+
+}
+
 
 
 // ---------------------------------------------------------
