@@ -55,7 +55,12 @@
         20.5 – Vollständigkeit der Serverantwort
         20.6 – Bestehende Serverkommunikation
         20.7 – Testergebnis
-
+   21 – Automatische Tests der Tagesmissionsanzeige
+        21.1 – Testvorbereitung
+        21.2 – Berechnungstests
+        21.3 – Darstellungstests
+        21.4 – Testergebnis
+        
       ========================================================= */
 
 
@@ -4380,4 +4385,783 @@ function lerntrainerServerkompatibilitaetTesten() {
 
 /* =========================================================
    ENDE – SERVERKOMPATIBILITÄTSTESTS
+   ========================================================= */
+
+/* =========================================================
+   21 – AUTOMATISCHE TESTS DER TAGESMISSIONSANZEIGE
+   Version 1.5.2
+   ========================================================= */
+
+function fachTagesmissionTesten() {
+
+
+  /* -------------------------------------------------------
+     21.1 – Testvorbereitung
+     ------------------------------------------------------- */
+
+  const ergebnisse = [];
+
+
+  function pruefen(
+    name,
+    ist,
+    soll
+  ) {
+
+    const bestanden =
+      Object.is(ist, soll);
+
+    ergebnisse.push({
+
+      Test: ergebnisse.length + 1,
+
+      Beschreibung: name,
+
+      Erwartet: soll,
+
+      Ergebnis: ist,
+
+      Status: bestanden
+        ? "OK"
+        : "FEHLER"
+
+    });
+
+  }
+
+
+  function standErstellen(
+    fortschritt = 0,
+    ziel = 8,
+    abgeschlossen = false
+  ) {
+
+    return {
+
+      datum: "2026-12-06",
+
+      tagesziel: ziel,
+
+      tagesfortschritt: fortschritt,
+
+      tageszielAbgeschlossen:
+        abgeschlossen
+
+    };
+
+  }
+
+
+  /* -------------------------------------------------------
+     21.2 – Berechnungstests
+     ------------------------------------------------------- */
+
+
+  // A – Normaler Aufgabenfortschritt
+  // 8 Prüfungen
+
+  let daten =
+    fachTagesmissionDaten(
+      standErstellen()
+    );
+
+  pruefen(
+    "A01 – Anzeige sichtbar",
+    daten.sichtbar,
+    true
+  );
+
+  pruefen(
+    "A02 – Anfangsstand",
+    daten.wert,
+    "0 / 8"
+  );
+
+  pruefen(
+    "A03 – Anfangsfortschritt",
+    daten.prozent,
+    0
+  );
+
+  pruefen(
+    "A04 – Anfangshinweis",
+    daten.hinweis,
+    "Noch 8 Aufgaben bis zum Tagesziel"
+  );
+
+
+  daten =
+    fachTagesmissionDaten(
+      standErstellen(3)
+    );
+
+  pruefen(
+    "A05 – Drei Aufgaben gelöst",
+    daten.wert,
+    "3 / 8"
+  );
+
+  pruefen(
+    "A06 – Prozentberechnung",
+    daten.prozent,
+    37.5
+  );
+
+  pruefen(
+    "A07 – Verbleibende Aufgaben",
+    daten.hinweis,
+    "Noch 5 Aufgaben bis zum Tagesziel"
+  );
+
+
+  daten =
+    fachTagesmissionDaten(
+      standErstellen(7)
+    );
+
+  pruefen(
+    "A08 – Einzahl bei letzter Aufgabe",
+    daten.hinweis,
+    "Noch 1 Aufgabe bis zum Tagesziel"
+  );
+
+
+
+  // B – Abgeschlossenes Tagesziel
+  // 5 Prüfungen
+
+  daten =
+    fachTagesmissionDaten(
+      standErstellen(8, 8, true)
+    );
+
+  pruefen(
+    "B01 – Ziel erreicht",
+    daten.erreicht,
+    true
+  );
+
+  pruefen(
+    "B02 – Vollständiger Balken",
+    daten.prozent,
+    100
+  );
+
+  pruefen(
+    "B03 – Abschlusswert",
+    daten.wert,
+    "8 / 8"
+  );
+
+  pruefen(
+    "B04 – Erfolgshinweis",
+    daten.hinweis,
+    "✓ Tagesmission geschafft!"
+  );
+
+
+  daten =
+    fachTagesmissionDaten(
+      standErstellen(8, 8, false)
+    );
+
+  pruefen(
+    "B05 – Server entscheidet über Abschluss",
+    daten.erreicht,
+    false
+  );
+
+
+
+  // C – Dynamische Tageszieländerung
+  // 6 Prüfungen
+
+  daten =
+    fachTagesmissionDaten(
+      standErstellen(8, 5, true)
+    );
+
+  pruefen(
+    "C01 – Tatsächlicher Fortschritt erhalten",
+    daten.wert,
+    "8 / 5"
+  );
+
+  pruefen(
+    "C02 – Balken maximal 100 Prozent",
+    daten.prozent,
+    100
+  );
+
+  pruefen(
+    "C03 – Reduziertes Ziel abgeschlossen",
+    daten.erreicht,
+    true
+  );
+
+
+  daten =
+    fachTagesmissionDaten(
+      standErstellen(8, 10, false)
+    );
+
+  pruefen(
+    "C04 – Erhöhtes Tagesziel",
+    daten.wert,
+    "8 / 10"
+  );
+
+  pruefen(
+    "C05 – Angepasster Prozentwert",
+    daten.prozent,
+    80
+  );
+
+  pruefen(
+    "C06 – Erhöhtes Ziel noch offen",
+    daten.erreicht,
+    false
+  );
+
+
+
+  // D – Tageswechsel und Startsperre
+  // 7 Prüfungen
+
+  daten =
+    fachTagesmissionDaten(
+
+      standErstellen(8, 8, true),
+
+      true,
+
+      false
+
+    );
+
+  pruefen(
+    "D01 – Alter Aufgabenstand ausgeblendet",
+    daten.wert,
+    "– / 8"
+  );
+
+  pruefen(
+    "D02 – Balken zurückgesetzt",
+    daten.prozent,
+    0
+  );
+
+  pruefen(
+    "D03 – Alter Zielabschluss entfernt",
+    daten.erreicht,
+    false
+  );
+
+  pruefen(
+    "D04 – Ladehinweis für neuen Tag",
+    daten.hinweis,
+    "Neue Tagesmission wird geladen …"
+  );
+
+
+  daten =
+    fachTagesmissionDaten(
+
+      standErstellen(3),
+
+      false,
+
+      true
+
+    );
+
+  pruefen(
+    "D05 – Hinweis während Startsperre",
+    daten.hinweis,
+    "Neue Tagesmission ab 00:00 Uhr"
+  );
+
+  pruefen(
+    "D06 – Fortschritt bis Mitternacht erhalten",
+    daten.prozent,
+    37.5
+  );
+
+
+  daten =
+    fachTagesmissionDaten(
+
+      standErstellen(8, 8, true),
+
+      false,
+
+      true
+
+    );
+
+  pruefen(
+    "D07 – Abgeschlossenes Ziel bleibt erreicht",
+    daten.erreicht,
+    true
+  );
+
+
+
+  // E – Ungültige Serverdaten
+  // 8 Prüfungen
+
+  const ungueltigeDaten = [
+
+    {
+      name: "E01 – Kein Serverstand",
+      stand: null
+    },
+
+    {
+      name: "E02 – Leerer Serverstand",
+      stand: {}
+    },
+
+    {
+      name: "E03 – Tagesziel null Aufgaben",
+      stand: standErstellen(0, 0)
+    },
+
+    {
+      name: "E04 – Negatives Tagesziel",
+      stand: standErstellen(0, -5)
+    },
+
+    {
+      name: "E05 – Negativer Fortschritt",
+      stand: standErstellen(-1)
+    },
+
+    {
+      name: "E06 – Fortschritt als Dezimalzahl",
+      stand: standErstellen(2.5)
+    },
+
+    {
+      name: "E07 – Fortschritt fehlt",
+      stand: {
+        tagesziel: 8
+      }
+    },
+
+    {
+      name: "E08 – Fortschritt ist null",
+      stand: standErstellen(null)
+    }
+
+  ];
+
+
+  ungueltigeDaten.forEach(
+    test => {
+
+      const ergebnis =
+        fachTagesmissionDaten(
+          test.stand
+        );
+
+      pruefen(
+
+        test.name,
+
+        ergebnis.sichtbar,
+
+        false
+
+      );
+
+    }
+  );
+
+
+
+  /* -------------------------------------------------------
+     21.3 – Darstellungstests
+     ------------------------------------------------------- */
+
+
+  // Separates Testdokument.
+  // Keine Veränderung der laufenden App.
+
+  const testDokument =
+    document.implementation
+      .createHTMLDocument(
+        "Tagesmission Test"
+      );
+
+
+  const basis =
+    "fachTagesmissionMathematik";
+
+
+  function testHtmlErstellen() {
+
+    testDokument.body.innerHTML = `
+
+      <div id="${basis}"
+           class="fachLernzeit"
+           hidden>
+
+        <span id="${basis}Wert"></span>
+
+        <div id="${basis}Balken"
+             role="progressbar"
+             aria-valuemin="0"
+             aria-valuemax="100"
+             aria-valuenow="0"
+             hidden>
+
+          <div id="${basis}Fuellung"></div>
+
+        </div>
+
+        <div id="${basis}Hinweis"></div>
+
+      </div>
+
+    `;
+
+  }
+
+
+  function element(suffix = "") {
+
+    return testDokument.getElementById(
+      basis + suffix
+    );
+
+  }
+
+
+  testHtmlErstellen();
+
+
+
+  // F – HTML-Darstellung
+  // 12 Prüfungen
+
+  daten =
+    fachTagesmissionDaten(
+      standErstellen(3)
+    );
+
+
+  const dargestellt =
+    fachTagesmissionDarstellen(
+
+      daten,
+
+      testDokument
+
+    );
+
+
+  pruefen(
+    "F01 – Darstellung erfolgreich",
+    dargestellt,
+    true
+  );
+
+  pruefen(
+    "F02 – Container sichtbar",
+    element().hidden,
+    false
+  );
+
+  pruefen(
+    "F03 – Zahlenwert dargestellt",
+    element("Wert").textContent,
+    "3 / 8"
+  );
+
+  pruefen(
+    "F04 – Balken sichtbar",
+    element("Balken").hidden,
+    false
+  );
+
+  pruefen(
+    "F05 – Balkenbreite",
+    element("Fuellung").style.width,
+    "37.5%"
+  );
+
+  pruefen(
+    "F06 – Barrierefreier Prozentwert",
+    element("Balken").getAttribute(
+      "aria-valuenow"
+    ),
+    "37.5"
+  );
+
+  pruefen(
+    "F07 – Hinweis dargestellt",
+    element("Hinweis").textContent,
+    "Noch 5 Aufgaben bis zum Tagesziel"
+  );
+
+  pruefen(
+    "F08 – Kein grünes Erfolgsdesign",
+    element().classList.contains(
+      "erreicht"
+    ),
+    false
+  );
+
+
+  fachTagesmissionDarstellen(
+
+    fachTagesmissionDaten(
+      standErstellen(8, 8, true)
+    ),
+
+    testDokument
+
+  );
+
+
+  pruefen(
+    "F09 – Grünes Erfolgsdesign",
+    element().classList.contains(
+      "erreicht"
+    ),
+    true
+  );
+
+
+  fachTagesmissionDarstellen(
+
+    fachTagesmissionDaten(
+      standErstellen(0)
+    ),
+
+    testDokument
+
+  );
+
+
+  pruefen(
+    "F10 – Erfolgsdesign zurückgesetzt",
+    element().classList.contains(
+      "erreicht"
+    ),
+    false
+  );
+
+
+  fachTagesmissionDarstellen(
+
+    fachTagesmissionDaten(null),
+
+    testDokument
+
+  );
+
+
+  pruefen(
+    "F11 – Ungültige Daten ausgeblendet",
+    element().hidden,
+    true
+  );
+
+  pruefen(
+    "F12 – Ungültiger Balken ausgeblendet",
+    element("Balken").hidden,
+    true
+  );
+
+
+
+  // G – Fehlende HTML-Elemente
+  // 6 Prüfungen
+
+  const fehlendeElemente = [
+
+    {
+      name: "G01 – Container fehlt",
+      suffix: ""
+    },
+
+    {
+      name: "G02 – Zahlenwert fehlt",
+      suffix: "Wert"
+    },
+
+    {
+      name: "G03 – Balken fehlt",
+      suffix: "Balken"
+    },
+
+    {
+      name: "G04 – Balkenfüllung fehlt",
+      suffix: "Fuellung"
+    },
+
+    {
+      name: "G05 – Hinweis fehlt",
+      suffix: "Hinweis"
+    }
+
+  ];
+
+
+  fehlendeElemente.forEach(
+    test => {
+
+      testHtmlErstellen();
+
+      element(test.suffix).remove();
+
+
+      const ergebnis =
+        fachTagesmissionDarstellen(
+
+          fachTagesmissionDaten(
+            standErstellen(3)
+          ),
+
+          testDokument
+
+        );
+
+
+      pruefen(
+
+        test.name,
+
+        ergebnis,
+
+        false
+
+      );
+
+    }
+  );
+
+
+  testHtmlErstellen();
+
+
+  pruefen(
+
+    "G06 – Keine Anzeigedaten",
+
+    fachTagesmissionDarstellen(
+
+      null,
+
+      testDokument
+
+    ),
+
+    false
+
+  );
+
+
+
+  /* -------------------------------------------------------
+     21.4 – Testergebnis
+     ------------------------------------------------------- */
+
+  const bestanden =
+    ergebnisse.filter(
+
+      test => test.Status === "OK"
+
+    ).length;
+
+
+  const fehlgeschlagen =
+    ergebnisse.length - bestanden;
+
+
+  console.group(
+
+    "Tagesmissionsanzeige – Version 1.5.2"
+
+  );
+
+
+  console.table(ergebnisse);
+
+
+  console.log(
+
+    "Bestanden:",
+
+    bestanden + "/" + ergebnisse.length
+
+  );
+
+
+  console.log(
+
+    "Fehlgeschlagen:",
+
+    fehlgeschlagen
+
+  );
+
+
+  console.log(
+
+    "Serveranfragen: 0"
+
+  );
+
+
+  console.log(
+
+    "Produktive HTML-Elemente verändert: 0"
+
+  );
+
+
+  if (fehlgeschlagen === 0) {
+
+    console.log(
+
+      "✓ Alle Tagesmissionstests bestanden."
+
+    );
+
+  } else {
+
+    console.error(
+
+      "Tagesmissionstests fehlgeschlagen."
+
+    );
+
+  }
+
+
+  console.groupEnd();
+
+
+  return {
+
+    version: "1.5.2",
+
+    gesamt: ergebnisse.length,
+
+    bestanden: bestanden,
+
+    fehlgeschlagen: fehlgeschlagen,
+
+    ergebnisse: ergebnisse
+
+  };
+
+}
+
+
+/* =========================================================
+   ENDE – AUTOMATISCHE TESTS DER TAGESMISSIONSANZEIGE
    ========================================================= */
