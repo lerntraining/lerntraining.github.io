@@ -1275,6 +1275,40 @@ async function zeitraumWaehlen(zeitraum) {
 
   if (Eltern.beschaeftigt) return;
 
+  /* -----------------------------------------------------
+     Historiennavigation – Backend ab Version 1.5.2
+     ----------------------------------------------------- */
+
+  if (
+
+    typeof ElternHistorie !== "undefined" &&
+
+    Eltern.daten?.diagramm &&
+
+    Eltern.daten?.kalender
+
+  ) {
+
+    const typ = zeitraum === "heute"
+      ? "tag"
+      : zeitraum;
+
+    const datum = zeitraum === "heute"
+      ? ElternHistorie.heute()
+      : ElternHistorie.datum ||
+        ElternHistorie.heute();
+
+    return await ElternHistorie.wechseln(
+      typ,
+      datum
+    );
+
+  }
+
+  /* -----------------------------------------------------
+     Bisherige Navigation – Backend Version 1.5
+     ----------------------------------------------------- */
+
   if (zeitraum === Eltern.zeitraum) return;
 
   if (!aenderungenVerwerfen()) return;
@@ -1287,7 +1321,7 @@ async function zeitraumWaehlen(zeitraum) {
 
   const ok = await dashboardLaden();
 
-  if (!ok) {
+  if (!ok && Eltern.schluessel) {
 
     Eltern.zeitraum = vorher;
 
