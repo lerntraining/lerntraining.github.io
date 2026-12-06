@@ -2098,3 +2098,245 @@ input[type="range"].lernzeitziel-regler::-moz-range-thumb {
 /* =====================================================
    ENDE – LERNZEITZIEL
    ===================================================== */
+
+
+/* =====================================================
+   VERSION 1.5.2 – ERWEITERTE FACHKACHELN
+   =====================================================
+
+   01 – Fachraster
+   02 – Fachkacheln
+   03 – Fachbilder
+   04 – Fachinformationen
+   05 – Tagesziele innerhalb der Fachkacheln
+   06 – Smartphone-Darstellung
+   07 – Reduzierte Animationen
+
+   ===================================================== */
+
+
+/* =====================================================
+   01 – FACHRASTER
+   ===================================================== */
+
+.fach-raster {
+
+  grid-template-columns:
+    repeat(auto-fit, minmax(280px, 1fr));
+
+  align-items: stretch;
+
+  gap: 16px;
+
+}
+
+
+/* =====================================================
+   02 – FACHKACHELN
+   ===================================================== */
+
+.fach-kachel {
+
+  width: 100%;
+
+  min-width: 0;
+
+  align-items: stretch;
+
+  gap: 12px;
+
+  padding: 18px;
+
+  text-align: left;
+
+}
+
+
+/* =====================================================
+   03 – FACHBILDER
+   ===================================================== */
+
+.fach-kachel img {
+
+  width: 84px;
+
+  height: 84px;
+
+  max-width: 100%;
+
+  flex-shrink: 0;
+
+  object-fit: contain;
+
+  align-self: center;
+
+}
+
+
+/* =====================================================
+   04 – FACHINFORMATIONEN
+   ===================================================== */
+
+.fach-kachel h3 {
+
+  margin-top: 0;
+
+  font-size: 19px;
+
+  color: var(--titel);
+
+}
+
+.fach-kachel .fach-zeit {
+
+  font-size: 18px;
+
+  font-weight: 750;
+
+  color: var(--blau-dunkel);
+
+}
+
+.fach-kachel .fach-status {
+
+  margin-top: auto;
+
+  padding-top: 8px;
+
+  font-size: 12px;
+
+  color: var(--sekundaer);
+
+}
+
+
+/* =====================================================
+   05 – TAGESZIELE INNERHALB DER FACHKACHELN
+   ===================================================== */
+
+.fach-kachel .tagesziele {
+
+  width: 100%;
+
+  min-width: 0;
+
+  margin-top: 0;
+
+  text-align: left;
+
+}
+
+.fach-kachel .tagesziel-kopf {
+
+  gap: 4px 10px;
+
+}
+
+.fach-kachel .tagesziel-titel {
+
+  font-size: 13px;
+
+}
+
+.fach-kachel .tagesziel-wert {
+
+  font-size: 13px;
+
+}
+
+.fach-kachel .tagesziel-balken {
+
+  height: 9px;
+
+}
+
+
+/* =====================================================
+   06 – SMARTPHONE-DARSTELLUNG
+   ===================================================== */
+
+@media (max-width: 600px) {
+
+  .fach-raster {
+
+    grid-template-columns: minmax(0, 1fr);
+
+    gap: 12px;
+
+  }
+
+  .fach-kachel {
+
+    padding: 14px;
+
+    gap: 10px;
+
+  }
+
+  .fach-kachel img {
+
+    width: 64px;
+
+    height: 64px;
+
+  }
+
+  .fach-kachel h3 {
+
+    font-size: 17px;
+
+  }
+
+  .fach-kachel .fach-zeit {
+
+    font-size: 16px;
+
+  }
+
+  .fach-kachel .tagesziele {
+
+    padding: 10px;
+
+  }
+
+  .fach-kachel .tagesziel-titel,
+  .fach-kachel .tagesziel-wert {
+
+    font-size: 12px;
+
+  }
+
+  .fach-kachel .tagesziel-balken {
+
+    height: 8px;
+
+  }
+
+}
+
+
+/* =====================================================
+   07 – REDUZIERTE ANIMATIONEN
+   ===================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .fach-kachel {
+
+    transition: none;
+
+  }
+
+  .fach-kachel:hover,
+  .fach-kachel:active {
+
+    transform: none;
+
+  }
+
+}
+
+
+/* =====================================================
+   ENDE – ERWEITERTE FACHKACHELN
+   ===================================================== */
