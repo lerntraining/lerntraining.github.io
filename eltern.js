@@ -73,6 +73,8 @@ const Eltern = {
 
 const $ = id => document.getElementById(id);
 
+let elternLernzeitzielRegler = null;
+
 
 /* =========================================================
    02 – EINSTELLUNGSDEFINITIONEN
@@ -441,7 +443,9 @@ function meldung(id, text, typ = "") {
 
 function beschaeftigtSetzen(wert) {
 
-  Eltern.beschaeftigt = Boolean(wert);
+    Eltern.beschaeftigt = Boolean(wert);
+
+  elternLernzeitzielSperrungAktualisieren();
 
   verwaltungsreglerAktualisieren();
 
@@ -2090,6 +2094,8 @@ function einstellungenAnzeigen() {
 
   });
 
+    elternLernzeitzielAnzeigen();
+
   gewichtungAktualisieren();
 
 }
@@ -2234,7 +2240,7 @@ function einstellungenLesen() {
 
   }
 
-  return daten;
+    return elternLernzeitzielLesen(daten);
 
 }
 
@@ -2318,7 +2324,7 @@ async function einstellungenSpeichern() {
 
     meldung(
       "speicherMeldung",
-      "Einstellungen erfolgreich gespeichert. Änderungen werden beim nächsten Training übernommen. Ein bereits begonnenes Tagesziel bleibt bestehen.",
+      "Einstellungen erfolgreich gespeichert. Der bisherige Tagesfortschritt bleibt erhalten. Änderungen werden beim nächsten Laden der Trainingsdaten übernommen.",
       "erfolg"
     );
 
@@ -5342,7 +5348,7 @@ function elternTageszieleIntegrationTesten() {
    01 – AKTUELLER REGLER
    ----------------------------------------------------- */
 
-let elternLernzeitzielRegler = null;
+
 
 
 /* -----------------------------------------------------
@@ -6581,4 +6587,315 @@ function elternLernzeitzielIntegrationTesten() {
 
 /* =====================================================
    ENDE – LERNZEITZIEL-INTEGRATION
+   ===================================================== */
+
+/* =====================================================
+   LERNZEITZIEL – VERBINDUNGSTESTS
+   VERSION 1.5.2
+   ===================================================== */
+
+function elternLernzeitzielVerbindungTesten() {
+
+  let bestanden = 0;
+  let gesamt = 0;
+
+  function test(name, funktion) {
+
+    gesamt++;
+
+    try {
+
+      if (!funktion()) {
+        throw new Error(
+          "Erwartung nicht erfüllt."
+        );
+      }
+
+      bestanden++;
+      console.log("OK: " + name);
+
+    } catch (fehler) {
+
+      console.error(
+        "FEHLER: " + name,
+        fehler.message
+      );
+
+    }
+
+  }
+
+
+  /* ---------------------------------------------------
+     01 – FUNKTIONSVERBINDUNGEN
+     --------------------------------------------------- */
+
+  console.log(
+    "===== FUNKTIONSVERBINDUNGEN ====="
+  );
+
+  test("Anzeige verbunden", () =>
+
+    einstellungenAnzeigen.toString().includes(
+      "elternLernzeitzielAnzeigen();"
+    )
+
+  );
+
+  test("Speicherdaten verbunden", () =>
+
+    einstellungenLesen.toString().includes(
+      "return elternLernzeitzielLesen(daten);"
+    )
+
+  );
+
+  test("Sperrung verbunden", () =>
+
+    beschaeftigtSetzen.toString().includes(
+      "elternLernzeitzielSperrungAktualisieren();"
+    )
+
+  );
+
+  test("Verwerfen lädt Einstellungen erneut", () =>
+
+    aenderungenVerwerfen.toString().includes(
+      "einstellungenAnzeigen();"
+    )
+
+  );
+
+  test("Änderung setzt Eltern.geaendert", () =>
+
+    elternLernzeitzielAenderung.toString().includes(
+      "Eltern.geaendert = true;"
+    )
+
+  );
+
+  test("Änderung während Speicherung gesperrt", () =>
+
+    elternLernzeitzielAenderung.toString().includes(
+      "if (Eltern.beschaeftigt) return;"
+    )
+
+  );
+
+  test("Erfolgsmeldung korrigiert", () =>
+
+    einstellungenSpeichern.toString().includes(
+      "Der bisherige Tagesfortschritt bleibt erhalten."
+    )
+
+  );
+
+  test("Veraltete Erfolgsmeldung entfernt", () =>
+
+    !einstellungenSpeichern.toString().includes(
+      "Ein bereits begonnenes Tagesziel bleibt bestehen."
+    )
+
+  );
+
+  test("Bestehende Speicher-API erhalten", () =>
+
+    einstellungenSpeichern.toString().includes(
+      '"eltern_einstellungen"'
+    )
+
+  );
+
+  test("Bestehende POST-Methode erhalten", () =>
+
+    einstellungenSpeichern.toString().includes(
+      '"POST"'
+    )
+
+  );
+
+  test("Keine doppelte Einstellungsdefinition", () =>
+
+    !EINSTELLUNGEN.some(
+      def => def.key ===
+        "Lernzeitziel_Mathematik"
+    )
+
+  );
+
+
+  /* ---------------------------------------------------
+     02 – PRODUKTIVER SERVERZUSTAND
+     --------------------------------------------------- */
+
+  console.log(
+    "===== PRODUKTIVER SERVERZUSTAND ====="
+  );
+
+  const config =
+    Eltern.daten?.einstellungen;
+
+  const regeln =
+    Eltern.daten?.regeln;
+
+  test("Serverdaten vorhanden", () =>
+    !!Eltern.daten
+  );
+
+  test("Einstellungen vorhanden", () =>
+    !!config
+  );
+
+  test("Einstellungsregeln vorhanden", () =>
+    !!regeln
+  );
+
+  test("Bisheriges Backend aktiv", () =>
+    Eltern.daten?.version === "1.5"
+  );
+
+  test("Lernzeitziel noch nicht unterstützt", () =>
+
+    !ElternLernzeitziel.unterstuetzt(
+      "mathematik",
+      config,
+      regeln
+    )
+
+  );
+
+  test("Lernzeitziel-Karte ausgeblendet", () =>
+
+    $("lernzeitzielKarte").hidden
+
+  );
+
+  test("Kein produktiver Lernzeitziel-Regler", () =>
+
+    elternLernzeitzielRegler === null
+
+  );
+
+  test("Lernzeitziel-Container leer", () =>
+
+    $("einstellungenLernzeit")
+      .children.length === 0
+
+  );
+
+  test("Kein Lernzeitziel-Config-Input", () =>
+
+    !$("config_Lernzeitziel_Mathematik")
+
+  );
+
+
+  /* ---------------------------------------------------
+     03 – BESTEHENDE EINSTELLUNGEN LESEN
+     --------------------------------------------------- */
+
+  console.log(
+    "===== BESTEHENDE EINSTELLUNGEN ====="
+  );
+
+  let daten = null;
+
+  test("Einstellungen erfolgreich lesbar", () => {
+
+    daten = einstellungenLesen();
+
+    return !!daten;
+
+  });
+
+  test("Lernzeitziel nicht in Speicherdaten", () =>
+
+    !!daten &&
+
+    !Object.prototype.hasOwnProperty.call(
+      daten,
+      "Lernzeitziel_Mathematik"
+    )
+
+  );
+
+  test("Tagesziel unverändert", () =>
+
+    !!daten &&
+    daten.Tagesziel === config.Tagesziel
+
+  );
+
+  test("Schwächenanteil unverändert", () =>
+
+    !!daten &&
+
+    daten.Schwaechenanteil ===
+      config.Schwaechenanteil
+
+  );
+
+  test("Alle bisherigen Einstellungen enthalten", () =>
+
+    !!daten &&
+
+    EINSTELLUNGEN.every(def =>
+
+      Object.prototype.hasOwnProperty.call(
+        daten,
+        def.key
+      )
+
+    )
+
+  );
+
+  test("Keine ungespeicherten Änderungen", () =>
+
+    !Eltern.geaendert
+
+  );
+
+  test("Elternzentrale nicht beschäftigt", () =>
+
+    !Eltern.beschaeftigt
+
+  );
+
+
+  /* ---------------------------------------------------
+     04 – GESAMTERGEBNIS
+     --------------------------------------------------- */
+
+  console.log(
+    "========================================"
+  );
+
+  console.log(
+
+    bestanden + "/" + gesamt +
+
+    " Lernzeitziel-Verbindungstests bestanden."
+
+  );
+
+  console.log(
+    "Keine Serveranfragen durchgeführt."
+  );
+
+  console.log(
+    "Keine Einstellungen gespeichert."
+  );
+
+  console.log(
+    "Keine Tabellendaten verändert."
+  );
+
+  return {bestanden, gesamt};
+
+}
+
+
+/* =====================================================
+   ENDE – LERNZEITZIEL-VERBINDUNGSTESTS
    ===================================================== */
