@@ -7430,13 +7430,15 @@ function elternLernzeitzielVerbindungTesten() {
     !!regeln
   );
 
-  test("Bisheriges Backend aktiv", () =>
-    Eltern.daten?.version === "1.5"
+  test("Backend 1.5.2 aktiv", () =>
+
+    Eltern.daten?.version === "1.5.2"
+
   );
 
-  test("Lernzeitziel noch nicht unterstützt", () =>
+  test("Lernzeitziel wird unterstützt", () =>
 
-    !ElternLernzeitziel.unterstuetzt(
+    ElternLernzeitziel.unterstuetzt(
       "mathematik",
       config,
       regeln
@@ -7444,24 +7446,63 @@ function elternLernzeitzielVerbindungTesten() {
 
   );
 
-  test("Lernzeitziel-Karte ausgeblendet", () =>
+  test("Lernzeitziel-Karte eingeblendet", () =>
 
-    $("lernzeitzielKarte").hidden
-
-  );
-
-  test("Kein produktiver Lernzeitziel-Regler", () =>
-
-    elternLernzeitzielRegler === null
+    !$("lernzeitzielKarte").hidden
 
   );
 
-  test("Lernzeitziel-Container leer", () =>
+  test("Produktiver Lernzeitziel-Regler korrekt", () =>
 
-    $("einstellungenLernzeit")
-      .children.length === 0
+    !!elternLernzeitzielRegler &&
+
+    elternLernzeitzielRegler.fach ===
+      "mathematik" &&
+
+    elternLernzeitzielRegler.key ===
+      "Lernzeitziel_Mathematik" &&
+
+    elternLernzeitzielRegler.wertLesen() ===
+      config.Lernzeitziel_Mathematik &&
+
+    !elternLernzeitzielRegler.geaendert()
 
   );
+
+  test("Lernzeitziel-Container vollständig", () => {
+
+    const container =
+      $("einstellungenLernzeit");
+
+    const slider =
+      container.querySelector(
+        'input[type="range"]'
+      );
+
+    return (
+
+      !!slider &&
+
+      slider.min === "0" &&
+
+      slider.max === "60" &&
+
+      slider.step === "1" &&
+
+      Number(slider.value) ===
+        config.Lernzeitziel_Mathematik &&
+
+      container.querySelectorAll(
+        ".lernzeitziel-schritt"
+      ).length === 2 &&
+
+      container.querySelectorAll(
+        "[data-minuten]"
+      ).length === 7
+
+    );
+
+  });
 
   test("Kein Lernzeitziel-Config-Input", () =>
 
