@@ -4464,10 +4464,10 @@ function fachTagesmissionTesten() {
     0
   );
 
-  pruefen(
+   pruefen(
     "A04 – Anfangshinweis",
     daten.hinweis,
-    "Noch 8 Aufgaben bis zum Tagesziel"
+    "Noch 8 Aufgaben"
   );
 
 
@@ -4488,22 +4488,21 @@ function fachTagesmissionTesten() {
     37.5
   );
 
-  pruefen(
+   pruefen(
     "A07 – Verbleibende Aufgaben",
     daten.hinweis,
-    "Noch 5 Aufgaben bis zum Tagesziel"
+    "Noch 5 Aufgaben"
   );
-
 
   daten =
     fachTagesmissionDaten(
       standErstellen(7)
     );
 
-  pruefen(
+    pruefen(
     "A08 – Einzahl bei letzter Aufgabe",
     daten.hinweis,
-    "Noch 1 Aufgabe bis zum Tagesziel"
+    "Noch 1 Aufgabe"
   );
 
 
@@ -4534,10 +4533,10 @@ function fachTagesmissionTesten() {
     "8 / 8"
   );
 
-  pruefen(
+    pruefen(
     "B04 – Erfolgshinweis",
     daten.hinweis,
-    "✓ Tagesmission geschafft!"
+    "✓ Tagesziel erreicht"
   );
 
 
@@ -4880,10 +4879,10 @@ function fachTagesmissionTesten() {
     "37.5"
   );
 
-  pruefen(
+   pruefen(
     "F07 – Hinweis dargestellt",
     element("Hinweis").textContent,
-    "Noch 5 Aufgaben bis zum Tagesziel"
+    "Noch 5 Aufgaben"
   );
 
   pruefen(
