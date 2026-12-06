@@ -10,7 +10,13 @@
 
      01 – Dokumentkopf und Metadaten
      02 – Anmeldung
-     03 – Fächerübersicht
+     03 - Fächerübersicht    
+          03.3 – Fächerauswahl
+          03.3.1 – Fach Mathematik
+                   03.3.1.1 – Gemeinsame Tageszielanzeige
+                   03.3.1.2 – Tagesziel Aufgaben
+                   03.3.1.3 – Tagesziel Lernzeit
+          03.3.2 – Weitere Fächer
      04 – Mathematik-Menü
      05 – Trainingsseite
      06 – Pausenbildschirm
@@ -259,7 +265,7 @@
              alt="Mathematik">
 
 
-             <!-- Fachbeschreibung -->
+        <!-- Fachbeschreibung -->
 
         <div class="fachKachelText">
 
@@ -274,9 +280,14 @@
         </div>
 
 
-        <!-- 03.3.1.1 – Tagesmission Mathematik -->
+        <!-- 03.3.1.1 – Gemeinsame Tageszielanzeige -->
 
-        <div
+        <div class="fachTagesziele">
+
+
+          <!-- 03.3.1.2 – Tagesziel Aufgaben -->
+
+          <div
             class="fachLernzeit"
             id="fachTagesmissionMathematik"
             data-fach="mathematik"
@@ -285,60 +296,60 @@
           >
 
 
-          <!-- Überschrift und Aufgabenfortschritt -->
+            <!-- Überschrift und Aufgabenfortschritt -->
 
-          <div class="fachLernzeitKopf">
+            <div class="fachLernzeitKopf">
 
-            <span class="fachLernzeitTitel">
+              <span class="fachLernzeitTitel">
 
-              Tagesziel Aufgaben
-                 
-            </span>
+                Tagesziel Aufgaben
 
-            <span id="fachTagesmissionMathematikWert"
-                  class="fachLernzeitWert">
+              </span>
 
-              —
+              <span id="fachTagesmissionMathematikWert"
+                    class="fachLernzeitWert">
 
-            </span>
+                —
 
-          </div>
+              </span>
+
+            </div>
 
 
-          <!-- Fortschrittsbalken -->
+            <!-- Fortschrittsbalken -->
 
-          <div id="fachTagesmissionMathematikBalken"
-               class="fachLernzeitBalken"
-               role="progressbar"
-               aria-label="Tagesziel Aufgaben Mathematik"
-               aria-valuemin="0"
-               aria-valuemax="100"
-               aria-valuenow="0"
-               hidden>
+            <div id="fachTagesmissionMathematikBalken"
+                 class="fachLernzeitBalken"
+                 role="progressbar"
+                 aria-label="Tagesziel Aufgaben Mathematik"
+                 aria-valuemin="0"
+                 aria-valuemax="100"
+                 aria-valuenow="0"
+                 hidden>
 
-            <div id="fachTagesmissionMathematikFuellung"
-                 class="fachLernzeitFuellung"
-                 style="width: 0%">
+              <div id="fachTagesmissionMathematikFuellung"
+                   class="fachLernzeitFuellung"
+                   style="width: 0%">
+              </div>
+
+            </div>
+
+
+            <!-- Zielstatus -->
+
+            <div id="fachTagesmissionMathematikHinweis"
+                 class="fachLernzeitHinweis">
+
+              Tagesmission wird geladen …
+
             </div>
 
           </div>
 
 
-          <!-- Zielstatus -->
+          <!-- 03.3.1.3 – Tagesziel Lernzeit -->
 
-          <div id="fachTagesmissionMathematikHinweis"
-               class="fachLernzeitHinweis">
-
-            Tagesmission wird geladen …
-
-          </div>
-
-        </div>
-
-
-        <!-- 03.3.2 – Aktive Lernzeit Mathematik -->
-
-        <div
+          <div
             class="fachLernzeit"
             id="fachLernzeitMathematik"
             data-fach="mathematik"
@@ -347,53 +358,56 @@
           >
 
 
-          <!-- Überschrift und Zeitangabe -->
+            <!-- Überschrift und Zeitangabe -->
 
-          <div class="fachLernzeitKopf">
+            <div class="fachLernzeitKopf">
 
-            <span class="fachLernzeitTitel">
+              <span class="fachLernzeitTitel">
 
-              Tagesziel Lernzeit
+                Tagesziel Lernzeit
 
-            </span>
+              </span>
 
-            <span id="fachLernzeitMathematikWert"
-                  class="fachLernzeitWert">
+              <span id="fachLernzeitMathematikWert"
+                    class="fachLernzeitWert">
 
-              —
+                —
 
-            </span>
+              </span>
 
-          </div>
+            </div>
 
 
-          <!-- Fortschrittsbalken -->
+            <!-- Fortschrittsbalken -->
 
-          <div id="fachLernzeitMathematikBalken"
-               class="fachLernzeitBalken"
-               role="progressbar"
-               aria-label="Lernzeitziel Mathematik"
-               aria-valuemin="0"
-               aria-valuemax="100"
-               aria-valuenow="0"
-               hidden>
+            <div id="fachLernzeitMathematikBalken"
+                 class="fachLernzeitBalken"
+                 role="progressbar"
+                 aria-label="Lernzeitziel Mathematik"
+                 aria-valuemin="0"
+                 aria-valuemax="100"
+                 aria-valuenow="0"
+                 hidden>
 
-            <div id="fachLernzeitMathematikFuellung"
-                 class="fachLernzeitFuellung"
-                 style="width: 0%">
+              <div id="fachLernzeitMathematikFuellung"
+                   class="fachLernzeitFuellung"
+                   style="width: 0%">
+              </div>
+
+            </div>
+
+
+            <!-- Zielstatus -->
+
+            <div id="fachLernzeitMathematikHinweis"
+                 class="fachLernzeitHinweis">
+
+              Lernzeit wird geladen …
+
             </div>
 
           </div>
 
-
-          <!-- Zielstatus -->
-
-          <div id="fachLernzeitMathematikHinweis"
-               class="fachLernzeitHinweis">
-
-            Lernzeit wird geladen …
-
-          </div>
 
         </div>
 
@@ -401,7 +415,7 @@
       </button>
 
 
-      <!-- 03.3.3 – Weitere Fächer -->
+      <!-- 03.3.2 – Weitere Fächer -->
 
       <!-- Weitere Fächer werden hier ergänzt -->
 
