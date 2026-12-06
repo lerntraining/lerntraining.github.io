@@ -3,7 +3,7 @@
 
 <!-- =====================================================
      LERNTRAINER – ELTERNZENTRALE
-     VERSION 1.5.1
+     VERSION 1.5.2
 
      INHALTSVERZEICHNIS
 
@@ -22,9 +22,9 @@
      07 – Fachansicht
           07.1 – Fachkopf
           07.2 – Fachnavigation
-          07.3 – Lernzeit
-          07.4 – Leistungsübersicht
-          07.5 – Tagesfortschritt
+          07.3 – Tagesfortschritt
+          07.4 – Lernzeit
+          07.5 – Leistungsübersicht
           07.6 – Schwächenanalyse
           07.7 – Fachbezogene Einstellungen
      08 – Allgemeine Verwaltung
@@ -146,7 +146,7 @@
       </form>
 
       <div class="version">
-        Elternzentrale · Version 1.5.1
+        Elternzentrale · Version 1.5.2
       </div>
 
     </div>
@@ -489,8 +489,56 @@
              class="fach-ansicht">
 
 
+
           <!-- -------------------------------------------
-               07.3 – Lernzeit
+               07.3 – Tagesfortschritt
+               ------------------------------------------- -->
+
+          <article class="karte">
+
+            <h2>Heutiger Fortschritt</h2>
+
+            <div class="zeit-zeile">
+
+              <span>Tagestraining</span>
+
+              <strong id="tagesFortschritt">
+                0 / 30
+              </strong>
+
+            </div>
+
+            <div class="fortschritt">
+
+              <div id="tagesFortschrittBalken"
+                   class="fortschritt-innen"
+                   style="width:0%"></div>
+
+            </div>
+
+            <div class="zeit-zeile">
+
+              <span>Übungsbonus</span>
+
+              <strong id="uebungsFortschritt">
+                0 / 25
+              </strong>
+
+            </div>
+
+            <div class="fortschritt">
+
+              <div id="uebungsFortschrittBalken"
+                   class="fortschritt-innen gold"
+                   style="width:0%"></div>
+
+            </div>
+
+          </article>
+
+
+          <!-- -------------------------------------------
+               07.4 – Lernzeit
                ------------------------------------------- -->
 
           <article class="karte">
@@ -576,7 +624,7 @@
 
 
           <!-- -------------------------------------------
-               07.4 – Leistungsübersicht
+               07.5 – Leistungsübersicht
                ------------------------------------------- -->
 
           <article class="karte">
@@ -628,52 +676,6 @@
 
           </article>
 
-
-          <!-- -------------------------------------------
-               07.5 – Tagesfortschritt
-               ------------------------------------------- -->
-
-          <article class="karte">
-
-            <h2>Heutiger Fortschritt</h2>
-
-            <div class="zeit-zeile">
-
-              <span>Tagestraining</span>
-
-              <strong id="tagesFortschritt">
-                0 / 30
-              </strong>
-
-            </div>
-
-            <div class="fortschritt">
-
-              <div id="tagesFortschrittBalken"
-                   class="fortschritt-innen"
-                   style="width:0%"></div>
-
-            </div>
-
-            <div class="zeit-zeile">
-
-              <span>Übungsbonus</span>
-
-              <strong id="uebungsFortschritt">
-                0 / 25
-              </strong>
-
-            </div>
-
-            <div class="fortschritt">
-
-              <div id="uebungsFortschrittBalken"
-                   class="fortschritt-innen gold"
-                   style="width:0%"></div>
-
-            </div>
-
-          </article>
 
         </div>
 
@@ -986,7 +988,7 @@
 
             <span>Eltern-App</span>
 
-            <strong>1.5.1</strong>
+            <strong>1.5.2</strong>
 
           </div>
 
@@ -1019,7 +1021,7 @@
 
     <footer class="fusszeile">
 
-      Lerntrainer · Elternzentrale · Version 1.5.1
+      Lerntrainer · Elternzentrale · Version 1.5.2
 
     </footer>
 
@@ -1030,5 +1032,5 @@
 </html>
 
 <!-- =====================================================
-     ENDE – ELTERNZENTRALE VERSION 1.5.1
+     ENDE – ELTERNZENTRALE VERSION 1.5.2
      ===================================================== -->
