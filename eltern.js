@@ -949,7 +949,18 @@ function abmelden(erzwungen = false) {
 
   elternLernzeitzielZuruecksetzen();
 
-  elternHistorieAnzeigeAktualisieren();
+    elternHistorieAnzeigeAktualisieren();
+
+  // Zeitübersicht bei Abmeldung einklappen.
+
+  const zeituebersicht =
+    $("startseite").querySelector("details");
+
+  if (zeituebersicht) {
+
+    zeituebersicht.open = false;
+
+  }
 
   // Das Erscheinungsbild bleibt erhalten.
 
