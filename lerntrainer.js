@@ -70,6 +70,13 @@
         22.7 – Unvollständige Lernzeitdaten
         22.8 – Wiederholte Aktualisierungen
         22.9 – Testergebnis
+   23 – HTML-STRUKTURTESTS DER TAGESZIELANZEIGEN
+        23.1 – Testumgebung
+        23.2 – Gemeinsamer Tageszielcontainer
+        23.3 – Eindeutige Datenattribute
+        23.4 – Vollständigkeit der Anzeigeelemente
+        23.5 – Fortschrittsbalken
+        23.6 – Testergebnis
         
       ========================================================= */
 
@@ -6138,6 +6145,598 @@ function fachTageszieleIntegrationTesten() {
   console.log(
     "Keine Tabellendaten verändert."
   );
+
+  return {
+
+    bestanden,
+
+    gesamt: tests.length,
+
+    fehler: tests.filter(
+      t => !t.ok
+    )
+
+  };
+
+}
+
+
+/* =========================================================
+   23 – HTML-STRUKTURTESTS DER TAGESZIELANZEIGEN
+   Version 1.5.2
+   ========================================================= */
+
+function fachTageszieleHTMLTesten() {
+
+
+  /* -------------------------------------------------------
+     23.1 – Testumgebung
+     ------------------------------------------------------- */
+
+  const tests = [];
+
+  const aufgabenId =
+    "fachTagesmissionMathematik";
+
+  const lernzeitId =
+    "fachLernzeitMathematik";
+
+  const menuId =
+    "menuLernzeitMathematik";
+
+
+  function pruefen(name, fn) {
+
+    let ok = false;
+
+    let fehler = "";
+
+    try {
+
+      ok = Boolean(fn());
+
+    } catch (e) {
+
+      fehler = e.message;
+
+    }
+
+    tests.push({
+
+      name,
+      ok,
+      fehler
+
+    });
+
+    console.log(
+
+      (ok ? "OK: " : "FEHLER: ") +
+      name +
+      (fehler ? " – " + fehler : "")
+
+    );
+
+  }
+
+
+  function element(id) {
+
+    return document.getElementById(id);
+
+  }
+
+
+  const aufgaben =
+    element(aufgabenId);
+
+  const lernzeit =
+    element(lernzeitId);
+
+  const menu =
+    element(menuId);
+
+  const rahmen =
+    aufgaben?.parentElement;
+
+
+  /* -------------------------------------------------------
+     23.2 – Gemeinsamer Tageszielcontainer
+     ------------------------------------------------------- */
+
+  console.log(
+    "===== A – GEMEINSAMER TAGESZIELCONTAINER ====="
+  );
+
+
+  pruefen(
+
+    "A01 – Aufgabencontainer vorhanden",
+
+    () => Boolean(aufgaben)
+
+  );
+
+
+  pruefen(
+
+    "A02 – Lernzeitcontainer vorhanden",
+
+    () => Boolean(lernzeit)
+
+  );
+
+
+  pruefen(
+
+    "A03 – Gemeinsamer Rahmen vorhanden",
+
+    () => rahmen.classList.contains(
+      "fachTagesziele"
+    )
+
+  );
+
+
+  pruefen(
+
+    "A04 – Beide Anzeigen im gleichen Rahmen",
+
+    () => aufgaben.parentElement ===
+      lernzeit.parentElement
+
+  );
+
+
+  pruefen(
+
+    "A05 – Aufgabenanzeige steht zuerst",
+
+    () => rahmen.firstElementChild ===
+      aufgaben
+
+  );
+
+
+  pruefen(
+
+    "A06 – Lernzeitanzeige steht an zweiter Stelle",
+
+    () => aufgaben.nextElementSibling ===
+      lernzeit
+
+  );
+
+
+  pruefen(
+
+    "A07 – Rahmen enthält genau zwei Anzeigen",
+
+    () => rahmen.children.length === 2
+
+  );
+
+
+  pruefen(
+
+    "A08 – Rahmen innerhalb der Fachkachel",
+
+    () => Boolean(
+
+      rahmen.closest(
+        "#faecherseite .fachKachel"
+      )
+
+    )
+
+  );
+
+
+  /* -------------------------------------------------------
+     23.3 – Eindeutige Datenattribute
+     ------------------------------------------------------- */
+
+  console.log(
+    "===== B – DATENATTRIBUTE ====="
+  );
+
+
+  pruefen(
+
+    "B01 – Aufgabenanzeige korrekt gekennzeichnet",
+
+    () => aufgaben.dataset.anzeige ===
+      "aufgaben"
+
+  );
+
+
+  pruefen(
+
+    "B02 – Lernzeitanzeige korrekt gekennzeichnet",
+
+    () => lernzeit.dataset.anzeige ===
+      "lernzeit"
+
+  );
+
+
+  pruefen(
+
+    "B03 – Menüanzeige korrekt gekennzeichnet",
+
+    () => menu.dataset.anzeige ===
+      "lernzeit"
+
+  );
+
+
+  pruefen(
+
+    "B04 – Aufgaben dem Fach Mathematik zugeordnet",
+
+    () => aufgaben.dataset.fach ===
+      "mathematik"
+
+  );
+
+
+  pruefen(
+
+    "B05 – Lernzeit dem Fach Mathematik zugeordnet",
+
+    () => lernzeit.dataset.fach ===
+      "mathematik"
+
+  );
+
+
+  pruefen(
+
+    "B06 – Menü dem Fach Mathematik zugeordnet",
+
+    () => menu.dataset.fach ===
+      "mathematik"
+
+  );
+
+
+  pruefen(
+
+    "B07 – Aufgabencontainer nicht als Lernzeit markiert",
+
+    () => !aufgaben.matches(
+
+      '.fachLernzeit[data-fach][data-anzeige="lernzeit"]'
+
+    )
+
+  );
+
+
+  pruefen(
+
+    "B08 – Menüanzeige außerhalb des gemeinsamen Rahmens",
+
+    () => !rahmen.contains(menu)
+
+  );
+
+
+  /* -------------------------------------------------------
+     23.4 – Vollständigkeit der Anzeigeelemente
+     ------------------------------------------------------- */
+
+  console.log(
+    "===== C – ANZEIGEELEMENTE ====="
+  );
+
+
+  function elementeVollstaendig(id) {
+
+    const container = element(id);
+
+    if (!container) return false;
+
+    return [
+
+      "Wert",
+      "Balken",
+      "Fuellung",
+      "Hinweis"
+
+    ].every(zusatz => {
+
+      const kind =
+        element(id + zusatz);
+
+      return Boolean(
+
+        kind &&
+        container.contains(kind)
+
+      );
+
+    });
+
+  }
+
+
+  function idsEindeutig(id) {
+
+    return [
+
+      "",
+      "Wert",
+      "Balken",
+      "Fuellung",
+      "Hinweis"
+
+    ].every(zusatz => {
+
+      return document.querySelectorAll(
+
+        "#" + id + zusatz
+
+      ).length === 1;
+
+    });
+
+  }
+
+
+  pruefen(
+
+    "C01 – Aufgabenanzeige vollständig",
+
+    () => elementeVollstaendig(
+      aufgabenId
+    )
+
+  );
+
+
+  pruefen(
+
+    "C02 – Lernzeitanzeige vollständig",
+
+    () => elementeVollstaendig(
+      lernzeitId
+    )
+
+  );
+
+
+  pruefen(
+
+    "C03 – Menüanzeige vollständig",
+
+    () => elementeVollstaendig(
+      menuId
+    )
+
+  );
+
+
+  pruefen(
+
+    "C04 – Alle Aufgaben-IDs eindeutig",
+
+    () => idsEindeutig(
+      aufgabenId
+    )
+
+  );
+
+
+  pruefen(
+
+    "C05 – Alle Lernzeit-IDs eindeutig",
+
+    () => idsEindeutig(
+      lernzeitId
+    )
+
+  );
+
+
+  pruefen(
+
+    "C06 – Alle Menü-IDs eindeutig",
+
+    () => idsEindeutig(
+      menuId
+    )
+
+  );
+
+
+  pruefen(
+
+    "C07 – Überschrift Tagesziel Aufgaben korrekt",
+
+    () => aufgaben.querySelector(
+
+      ".fachLernzeitTitel"
+
+    ).textContent.trim() ===
+      "Tagesziel Aufgaben"
+
+  );
+
+
+  pruefen(
+
+    "C08 – Überschrift Tagesziel Lernzeit korrekt",
+
+    () => lernzeit.querySelector(
+
+      ".fachLernzeitTitel"
+
+    ).textContent.trim() ===
+      "Tagesziel Lernzeit"
+
+  );
+
+
+  /* -------------------------------------------------------
+     23.5 – Fortschrittsbalken
+     ------------------------------------------------------- */
+
+  console.log(
+    "===== D – FORTSCHRITTSBALKEN ====="
+  );
+
+
+  function balkenGueltig(id) {
+
+    const balken =
+      element(id + "Balken");
+
+    const fuellung =
+      element(id + "Fuellung");
+
+    if (!balken || !fuellung) {
+
+      return false;
+
+    }
+
+    return (
+
+      balken.getAttribute("role") ===
+        "progressbar" &&
+
+      balken.getAttribute("aria-valuemin") ===
+        "0" &&
+
+      balken.getAttribute("aria-valuemax") ===
+        "100" &&
+
+      balken.contains(fuellung)
+
+    );
+
+  }
+
+
+  pruefen(
+
+    "D01 – Aufgabenbalken korrekt aufgebaut",
+
+    () => balkenGueltig(
+      aufgabenId
+    )
+
+  );
+
+
+  pruefen(
+
+    "D02 – Lernzeitbalken korrekt aufgebaut",
+
+    () => balkenGueltig(
+      lernzeitId
+    )
+
+  );
+
+
+  pruefen(
+
+    "D03 – Menü-Lernzeitbalken korrekt aufgebaut",
+
+    () => balkenGueltig(
+      menuId
+    )
+
+  );
+
+
+  pruefen(
+
+    "D04 – Aufgabenbalken eindeutig beschriftet",
+
+    () => element(
+
+      aufgabenId + "Balken"
+
+    ).getAttribute("aria-label") ===
+      "Tagesziel Aufgaben Mathematik"
+
+  );
+
+
+  pruefen(
+
+    "D05 – Lernzeitbalken eindeutig beschriftet",
+
+    () => element(
+
+      lernzeitId + "Balken"
+
+    ).getAttribute("aria-label") ===
+      "Lernzeitziel Mathematik"
+
+  );
+
+
+  pruefen(
+
+    "D06 – Getrennte Fortschrittsbalken",
+
+    () => element(
+
+      aufgabenId + "Fuellung"
+
+    ) !== element(
+
+      lernzeitId + "Fuellung"
+
+    )
+
+  );
+
+
+  /* -------------------------------------------------------
+     23.6 – Testergebnis
+     ------------------------------------------------------- */
+
+  const bestanden = tests.filter(
+
+    t => t.ok
+
+  ).length;
+
+
+  console.log(
+    "========================================"
+  );
+
+  console.log(
+
+    bestanden + "/" + tests.length +
+
+    " HTML-Strukturtests bestanden."
+
+  );
+
+  console.log(
+    "Tatsächliche HTML-Struktur geprüft."
+  );
+
+  console.log(
+    "Keine HTML-Elemente verändert."
+  );
+
+  console.log(
+    "Keine Serveranfragen ausgeführt."
+  );
+
+  console.log(
+    "Keine Tabellendaten verändert."
+  );
+
 
   return {
 
