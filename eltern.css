@@ -1927,16 +1927,16 @@ input[type="range"]::-moz-range-thumb {
   min-width: 0;
 }
 
-.lernzeitziel-regler {
+input[type="range"].lernzeitziel-regler {
   width: 100%;
   accent-color: var(--gold);
 }
 
-.lernzeitziel-regler::-webkit-slider-thumb {
+input[type="range"].lernzeitziel-regler::-webkit-slider-thumb {
   background: var(--gold);
 }
 
-.lernzeitziel-regler::-moz-range-thumb {
+input[type="range"].lernzeitziel-regler::-moz-range-thumb {
   background: var(--gold);
 }
 
