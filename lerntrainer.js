@@ -3383,9 +3383,9 @@ function lernzeitAnzeigenAktualisieren() {
 
   const datum = Lernzeit.heute();
 
-  const containerListe =
+    const containerListe =
     document.querySelectorAll(
-      ".fachLernzeit[data-fach]"
+      '.fachLernzeit[data-fach][data-anzeige="lernzeit"]'
     );
 
   for (const container of containerListe) {
