@@ -259,17 +259,76 @@
              alt="Mathematik">
 
 
-        <!-- Fachbeschreibung -->
+             <!-- Fachbeschreibung -->
 
         <div class="fachKachelText">
 
           🧮 Mathematik
 
-          <small id="fachStatus">
+          <small id="fachStatus" hidden>
 
             Bereit für deine nächste Mission?
 
           </small>
+
+        </div>
+
+
+        <!-- 03.3.1.1 – Tagesmission Mathematik -->
+
+        <div class="fachLernzeit"
+             id="fachTagesmissionMathematik"
+             data-fach="mathematik"
+             hidden>
+
+
+          <!-- Überschrift und Aufgabenfortschritt -->
+
+          <div class="fachLernzeitKopf">
+
+            <span class="fachLernzeitTitel">
+
+              🎯 Tagesmission
+
+            </span>
+
+            <span id="fachTagesmissionMathematikWert"
+                  class="fachLernzeitWert">
+
+              —
+
+            </span>
+
+          </div>
+
+
+          <!-- Fortschrittsbalken -->
+
+          <div id="fachTagesmissionMathematikBalken"
+               class="fachLernzeitBalken"
+               role="progressbar"
+               aria-label="Tagesmission Mathematik"
+               aria-valuemin="0"
+               aria-valuemax="100"
+               aria-valuenow="0"
+               hidden>
+
+            <div id="fachTagesmissionMathematikFuellung"
+                 class="fachLernzeitFuellung"
+                 style="width: 0%">
+            </div>
+
+          </div>
+
+
+          <!-- Zielstatus -->
+
+          <div id="fachTagesmissionMathematikHinweis"
+               class="fachLernzeitHinweis">
+
+            Tagesmission wird geladen …
+
+          </div>
 
         </div>
 
