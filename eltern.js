@@ -7529,14 +7529,25 @@ function elternLernzeitzielVerbindungTesten() {
 
   });
 
-  test("Lernzeitziel nicht in Speicherdaten", () =>
+    test("Lernzeitziel korrekt in Speicherdaten", () =>
 
     !!daten &&
 
-    !Object.prototype.hasOwnProperty.call(
+    Object.prototype.hasOwnProperty.call(
       daten,
       "Lernzeitziel_Mathematik"
-    )
+    ) &&
+
+    Number.isInteger(
+      daten.Lernzeitziel_Mathematik
+    ) &&
+
+    daten.Lernzeitziel_Mathematik >= 0 &&
+
+    daten.Lernzeitziel_Mathematik <= 60 &&
+
+    daten.Lernzeitziel_Mathematik ===
+      config.Lernzeitziel_Mathematik
 
   );
 
