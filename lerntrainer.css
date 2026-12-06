@@ -1474,3 +1474,145 @@ input {
 /* =========================================================
    ENDE – FARBKORREKTUR LERNZEIT
    ========================================================= */
+
+/* =========================================================
+   09 – KOMPAKTE TAGESZIELE IN DER FÄCHERÜBERSICHT
+   Version 1.5.2
+   ========================================================= */
+
+
+/* ---------------------------------------------------------
+   09.1 – Fachbeschreibung
+   --------------------------------------------------------- */
+
+#faecherseite .fachKachelText {
+
+  padding: 10px 8px;
+
+  font-size: 23px;
+
+}
+
+
+/* Alte Tagesmissionsanzeige ausblenden.
+   Das Element bleibt für die bestehende
+   Programmsteuerung erhalten. */
+
+#faecherseite #fachStatus {
+
+  display: none;
+
+}
+
+
+/* ---------------------------------------------------------
+   09.2 – Tageszielcontainer
+   --------------------------------------------------------- */
+
+#faecherseite .fachKachel .fachLernzeit {
+
+  width: calc(100% - 16px);
+
+  margin: 8px;
+
+  padding: 10px;
+
+  border-radius: 12px;
+
+}
+
+#faecherseite .fachKachel .fachLernzeit
++ .fachLernzeit {
+
+  margin-top: 0;
+
+}
+
+
+/* ---------------------------------------------------------
+   09.3 – Einheitliche Fortschrittsbalken
+   --------------------------------------------------------- */
+
+#faecherseite .fachLernzeitKopf {
+
+  gap: 4px 8px;
+
+}
+
+#faecherseite .fachLernzeitTitel {
+
+  font-size: 13px;
+
+  font-weight: 700;
+
+}
+
+#faecherseite .fachLernzeitWert {
+
+  font-size: 14px;
+
+  font-weight: 700;
+
+}
+
+#faecherseite .fachLernzeitBalken {
+
+  height: 10px;
+
+  margin-top: 8px;
+
+}
+
+#faecherseite .fachLernzeitHinweis {
+
+  margin-top: 6px;
+
+  font-size: 12px;
+
+  line-height: 1.4;
+
+}
+
+
+/* ---------------------------------------------------------
+   09.4 – Responsive Darstellung
+   --------------------------------------------------------- */
+
+@media (max-width: 380px) {
+
+  #faecherseite .fachKachelText {
+
+    font-size: 21px;
+
+  }
+
+  #faecherseite .fachKachel .fachLernzeit {
+
+    padding: 8px;
+
+  }
+
+  #faecherseite .fachLernzeitTitel {
+
+    font-size: 12px;
+
+  }
+
+  #faecherseite .fachLernzeitWert {
+
+    font-size: 13px;
+
+  }
+
+  #faecherseite .fachLernzeitHinweis {
+
+    font-size: 11px;
+
+  }
+
+}
+
+
+/* =========================================================
+   ENDE – KOMPAKTE TAGESZIELE
+   ========================================================= */
