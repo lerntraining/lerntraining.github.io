@@ -7504,11 +7504,43 @@ function elternLernzeitzielVerbindungTesten() {
 
   });
 
-  test("Kein Lernzeitziel-Config-Input", () =>
+    test("Lernzeitziel-Config-Input eindeutig zugeordnet", () => {
 
-    !$("config_Lernzeitziel_Mathematik")
+    const id =
+      "config_Lernzeitziel_Mathematik";
 
-  );
+    const element =
+      document.getElementById(id);
+
+    const container =
+      $("einstellungenLernzeit");
+
+    return (
+
+      !!element &&
+
+      !!container &&
+
+      document.querySelectorAll(
+        '[id="' + id + '"]'
+      ).length === 1 &&
+
+      element.tagName === "INPUT" &&
+
+      element.type === "range" &&
+
+      element.dataset.config ===
+        "Lernzeitziel_Mathematik" &&
+
+      container.contains(element) &&
+
+      element === container.querySelector(
+        'input[type="range"]'
+      )
+
+    );
+
+  });
 
 
   /* ---------------------------------------------------
