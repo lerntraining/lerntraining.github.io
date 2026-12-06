@@ -1506,10 +1506,12 @@ input {
 
 
 /* ---------------------------------------------------------
-   09.2 – Tageszielcontainer
+   09.2 – Gemeinsamer Tageszielcontainer
    --------------------------------------------------------- */
 
-#faecherseite .fachKachel .fachLernzeit {
+#faecherseite .fachKachel .fachTagesziele {
+
+  box-sizing: border-box;
 
   width: calc(100% - 16px);
 
@@ -1517,14 +1519,80 @@ input {
 
   padding: 10px;
 
+  background: #fffaf0;
+
+  border: 1px solid #c7a253;
+
   border-radius: 12px;
+
+  text-align: left;
 
 }
 
-#faecherseite .fachKachel .fachLernzeit
-+ .fachLernzeit {
 
-  margin-top: 0;
+/* Gemeinsamen Rahmen ausblenden,
+   solange keine Tagesziele sichtbar sind. */
+
+#faecherseite .fachTagesziele:not(
+  :has(> .fachLernzeit:not([hidden]))
+) {
+
+  display: none;
+
+}
+
+
+/* Einzelne Tageszielanzeigen ohne
+   eigenen Rahmen darstellen. */
+
+#faecherseite .fachTagesziele > .fachLernzeit {
+
+  box-sizing: border-box;
+
+  width: 100%;
+
+  max-width: none;
+
+  margin: 0;
+
+  padding: 0;
+
+  background: transparent;
+
+  border: none;
+
+  border-radius: 0;
+
+  box-shadow: none;
+
+}
+
+
+/* Auch bei erreichtem Tagesziel bleibt
+   der gemeinsame Hintergrund unverändert. */
+
+#faecherseite .fachTagesziele
+> .fachLernzeit.erreicht {
+
+  background: transparent;
+
+  border: none;
+
+}
+
+
+/* Trennlinie nur zwischen zwei
+   sichtbaren Tageszielanzeigen. */
+
+#faecherseite .fachTagesziele
+> .fachLernzeit:not([hidden])
++ .fachLernzeit:not([hidden]) {
+
+  margin-top: 12px;
+
+  padding-top: 12px;
+
+  border-top: 1px solid #d5c7ac;
 
 }
 
@@ -1545,6 +1613,8 @@ input {
 
   font-weight: 700;
 
+  color: #17334b;
+
 }
 
 #faecherseite .fachLernzeitWert {
@@ -1553,6 +1623,10 @@ input {
 
   font-weight: 700;
 
+  color: #17334b;
+
+  font-variant-numeric: tabular-nums;
+
 }
 
 #faecherseite .fachLernzeitBalken {
@@ -1560,6 +1634,22 @@ input {
   height: 10px;
 
   margin-top: 8px;
+
+  background: #e1d7c3;
+
+}
+
+#faecherseite .fachLernzeitFuellung {
+
+  background: linear-gradient(
+
+    90deg,
+
+    #a87516,
+
+    #d5a12b
+
+  );
 
 }
 
@@ -1571,11 +1661,49 @@ input {
 
   line-height: 1.4;
 
+  color: #475569;
+
 }
 
 
 /* ---------------------------------------------------------
-   09.4 – Responsive Darstellung
+   09.4 – Unabhängige Erfolgsdarstellung
+   --------------------------------------------------------- */
+
+#faecherseite .fachLernzeit.erreicht
+.fachLernzeitFuellung {
+
+  background: linear-gradient(
+
+    90deg,
+
+    #166534,
+
+    #16a34a
+
+  );
+
+}
+
+#faecherseite .fachLernzeit.erreicht
+.fachLernzeitWert {
+
+  color: #166534;
+
+}
+
+#faecherseite .fachLernzeit.erreicht
+.fachLernzeitHinweis {
+
+  color: #166534;
+
+  font-weight: 700;
+
+}
+
+
+/* ---------------------------------------------------------
+   09.5 – Responsive Darstellung
    --------------------------------------------------------- */
 
 @media (max-width: 380px) {
@@ -1586,9 +1714,19 @@ input {
 
   }
 
-  #faecherseite .fachKachel .fachLernzeit {
+  #faecherseite .fachKachel .fachTagesziele {
 
     padding: 8px;
+
+  }
+
+  #faecherseite .fachTagesziele
+  > .fachLernzeit:not([hidden])
+  + .fachLernzeit:not([hidden]) {
+
+    margin-top: 10px;
+
+    padding-top: 10px;
 
   }
 
@@ -1611,8 +1749,6 @@ input {
   }
 
 }
-
-
 /* =========================================================
    ENDE – KOMPAKTE TAGESZIELE
    ========================================================= */
