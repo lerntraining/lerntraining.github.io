@@ -3279,26 +3279,27 @@ function lernzeitAnzeigeDaten(
 
 function lernzeitAnzeigeDarstellen(
   container,
-  daten
+  daten,
+  dokument = document
 ) {
 
   if (!container) return false;
 
   const id = container.id;
 
-  const wert = document.getElementById(
+  const wert = dokument.getElementById(
     id + "Wert"
   );
 
-  const balken = document.getElementById(
+  const balken = dokument.getElementById(
     id + "Balken"
   );
 
-  const fuellung = document.getElementById(
+  const fuellung = dokument.getElementById(
     id + "Fuellung"
   );
 
-  const hinweis = document.getElementById(
+  const hinweis = dokument.getElementById(
     id + "Hinweis"
   );
 
@@ -3362,10 +3363,33 @@ function lernzeitAnzeigenAktualisieren() {
 
   }
 
-  const datum = Lernzeit.heute();
+  lernzeitContainerAktualisieren(
+    document,
+    Lernzeit
+  );
 
-    const containerListe =
-    document.querySelectorAll(
+}
+
+
+/* Lernzeitanzeigen unabhängig vom
+   aktuellen Anwendungszustand aktualisieren.
+
+   Im normalen Betrieb werden das echte
+   HTML-Dokument und das Lernzeitmodul
+   übergeben.
+
+   Automatische Tests können stattdessen
+   isolierte Testdaten verwenden. */
+
+function lernzeitContainerAktualisieren(
+  dokument,
+  lernzeit
+) {
+
+  const datum = lernzeit.heute();
+
+  const containerListe =
+    dokument.querySelectorAll(
       '.fachLernzeit[data-fach][data-anzeige="lernzeit"]'
     );
 
@@ -3375,12 +3399,12 @@ function lernzeitAnzeigenAktualisieren() {
 
       const fach = container.dataset.fach;
 
-      const zeit = Lernzeit.berechnen(
+      const zeit = lernzeit.berechnen(
         fach,
         datum
       );
 
-      const ziel = Lernzeit.zielLesen(
+      const ziel = lernzeit.zielLesen(
         fach
       );
 
@@ -3394,7 +3418,8 @@ function lernzeitAnzeigenAktualisieren() {
 
       lernzeitAnzeigeDarstellen(
         container,
-        daten
+        daten,
+        dokument
       );
 
     } catch (fehler) {
