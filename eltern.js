@@ -5332,3 +5332,1253 @@ function elternTageszieleIntegrationTesten() {
 
 }
 
+/* =====================================================
+   LERNZEITZIEL – INTEGRATION ELTERNZENTRALE
+   VERSION 1.5.2
+   ===================================================== */
+
+
+/* -----------------------------------------------------
+   01 – AKTUELLER REGLER
+   ----------------------------------------------------- */
+
+let elternLernzeitzielRegler = null;
+
+
+/* -----------------------------------------------------
+   02 – ÄNDERUNG MELDEN
+   ----------------------------------------------------- */
+
+function elternLernzeitzielAenderung() {
+
+  if (Eltern.beschaeftigt) return;
+
+  Eltern.geaendert = true;
+
+  gewichtungAktualisieren();
+
+  meldung(
+
+    "speicherMeldung",
+
+    "Nicht gespeicherte Änderungen",
+
+    "hinweis"
+
+  );
+
+}
+
+
+/* -----------------------------------------------------
+   03 – KARTE UND REGLER ANZEIGEN
+   ----------------------------------------------------- */
+
+function elternLernzeitzielAnzeigen() {
+
+  const karte = $("lernzeitzielKarte");
+
+  const container = $("einstellungenLernzeit");
+
+  elternLernzeitzielRegler = null;
+
+  if (karte) {
+
+    karte.hidden = true;
+
+  }
+
+  if (container) {
+
+    container.replaceChildren();
+
+  }
+
+  if (
+
+    !karte ||
+
+    !container ||
+
+    !Eltern.daten ||
+
+    typeof ElternLernzeitziel !== "object"
+
+  ) {
+
+    return false;
+
+  }
+
+  const fach = Eltern.fach;
+
+  const config = Eltern.daten.einstellungen;
+
+  const regeln = Eltern.daten.regeln;
+
+  elternLernzeitzielRegler =
+
+    ElternLernzeitziel.anzeigen(
+
+      karte,
+
+      container,
+
+      fach,
+
+      config,
+
+      regeln,
+
+      elternLernzeitzielAenderung
+
+    );
+
+  elternLernzeitzielSperrungAktualisieren();
+
+  return elternLernzeitzielRegler !== null;
+
+}
+
+
+/* -----------------------------------------------------
+   04 – EINSTELLUNGSWERT ERGÄNZEN
+   ----------------------------------------------------- */
+
+function elternLernzeitzielDatenErgaenzen(
+
+  daten,
+
+  fach,
+
+  config,
+
+  regeln,
+
+  regler,
+
+  modul = ElternLernzeitziel
+
+) {
+
+  if (
+
+    !daten ||
+
+    typeof daten !== "object" ||
+
+    Array.isArray(daten)
+
+  ) {
+
+    throw new Error(
+
+      "Ungültige Einstellungsdaten."
+
+    );
+
+  }
+
+  if (!modul.unterstuetzt(
+
+    fach,
+
+    config,
+
+    regeln
+
+  )) {
+
+    if (regler?.geaendert()) {
+
+      throw new Error(
+
+        "Das Lernzeitziel wird vom Server " +
+
+        "nicht mehr unterstützt. " +
+
+        "Bitte Dashboard neu laden."
+
+      );
+
+    }
+
+    return daten;
+
+  }
+
+  const key = modul.schluessel(fach);
+
+  if (
+
+    !regler ||
+
+    regler.fach !== fach ||
+
+    regler.key !== key ||
+
+    typeof regler.wertLesen !== "function"
+
+  ) {
+
+    throw new Error(
+
+      "Lernzeitziel nicht verfügbar. " +
+
+      "Bitte Dashboard neu laden."
+
+    );
+
+  }
+
+  const wert = regler.wertLesen();
+
+  if (!modul.wertGueltig(wert)) {
+
+    throw new Error(
+
+      "Ungültiges Lernzeitziel."
+
+    );
+
+  }
+
+  daten[key] = wert;
+
+  return daten;
+
+}
+
+
+/* -----------------------------------------------------
+   05 – PRODUKTIVE EINSTELLUNGEN ERGÄNZEN
+   ----------------------------------------------------- */
+
+function elternLernzeitzielLesen(daten) {
+
+  if (
+
+    !Eltern.daten ||
+
+    typeof ElternLernzeitziel !== "object"
+
+  ) {
+
+    throw new Error(
+
+      "Lernzeitziel-Modul oder " +
+
+      "Serverdaten nicht verfügbar."
+
+    );
+
+  }
+
+  return elternLernzeitzielDatenErgaenzen(
+
+    daten,
+
+    Eltern.fach,
+
+    Eltern.daten.einstellungen,
+
+    Eltern.daten.regeln,
+
+    elternLernzeitzielRegler
+
+  );
+
+}
+
+
+/* -----------------------------------------------------
+   06 – SPERRUNG AKTUALISIEREN
+   ----------------------------------------------------- */
+
+function elternLernzeitzielSperrungAktualisieren() {
+
+  if (!elternLernzeitzielRegler) {
+
+    return;
+
+  }
+
+  elternLernzeitzielRegler.sperren(
+
+    Eltern.beschaeftigt
+
+  );
+
+}
+
+
+/* -----------------------------------------------------
+   07 – REGLER ZURÜCKSETZEN
+   ----------------------------------------------------- */
+
+function elternLernzeitzielZuruecksetzen() {
+
+  elternLernzeitzielRegler = null;
+
+  const karte = $("lernzeitzielKarte");
+
+  const container = $("einstellungenLernzeit");
+
+  if (karte) {
+
+    karte.hidden = true;
+
+  }
+
+  if (container) {
+
+    container.replaceChildren();
+
+  }
+
+}
+
+
+/* =====================================================
+   AUTOMATISCHE INTEGRATIONSTESTS
+   VERSION 1.5.2
+   ===================================================== */
+
+function elternLernzeitzielIntegrationTesten() {
+
+  let bestanden = 0;
+
+  let gesamt = 0;
+
+  function test(name, funktion) {
+
+    gesamt++;
+
+    try {
+
+      if (!funktion()) {
+
+        throw new Error(
+
+          "Erwartung nicht erfüllt."
+
+        );
+
+      }
+
+      bestanden++;
+
+      console.log("OK: " + name);
+
+    } catch (fehler) {
+
+      console.error(
+
+        "FEHLER: " + name,
+
+        fehler.message
+
+      );
+
+    }
+
+  }
+
+  function wirft(funktion) {
+
+    try {
+
+      funktion();
+
+      return false;
+
+    } catch (fehler) {
+
+      return true;
+
+    }
+
+  }
+
+
+  /* ---------------------------------------------------
+     T01 – TESTDATEN
+     --------------------------------------------------- */
+
+  const modul = ElternLernzeitziel;
+
+  const fach = "mathematik";
+
+  const key = "Lernzeitziel_Mathematik";
+
+  const config = {
+
+    Tagesziel: 8,
+
+    Schwaechenanteil: 40,
+
+    [key]: 0
+
+  };
+
+  const alteRegeln = {
+
+    Tagesziel: [1, 100],
+
+    Schwaechenanteil: [0, 100]
+
+  };
+
+  const neueRegeln = {
+
+    ...alteRegeln,
+
+    [key]: [0, 60]
+
+  };
+
+  function basisdaten() {
+
+    return {
+
+      Tagesziel: 8,
+
+      Schwaechenanteil: 40,
+
+      Addition: true,
+
+      Subtraktion: true
+
+    };
+
+  }
+
+  function reglerErstellen(
+
+    wert,
+
+    reglerFach = fach,
+
+    reglerKey = key,
+
+    geaendert = false
+
+  ) {
+
+    return {
+
+      fach: reglerFach,
+
+      key: reglerKey,
+
+      wertLesen() {
+
+        return wert;
+
+      },
+
+      geaendert() {
+
+        return geaendert;
+
+      }
+
+    };
+
+  }
+
+  function ergaenzen(
+
+    daten,
+
+    regeln,
+
+    regler,
+
+    testConfig = config,
+
+    testFach = fach
+
+  ) {
+
+    return elternLernzeitzielDatenErgaenzen(
+
+      daten,
+
+      testFach,
+
+      testConfig,
+
+      regeln,
+
+      regler,
+
+      modul
+
+    );
+
+  }
+
+
+  /* ---------------------------------------------------
+     T02 – ALTES BACKEND
+     --------------------------------------------------- */
+
+  console.log(
+
+    "===== ALTES BACKEND ====="
+
+  );
+
+  test("Altes Backend bleibt kompatibel", () => {
+
+    const daten = basisdaten();
+
+    return ergaenzen(
+
+      daten, alteRegeln, null
+
+    ) === daten;
+
+  });
+
+  test("Lernzeitziel wird nicht mitgesendet", () => {
+
+    const daten = ergaenzen(
+
+      basisdaten(), alteRegeln, null
+
+    );
+
+    return !Object.prototype.hasOwnProperty.call(
+
+      daten, key
+
+    );
+
+  });
+
+  test("Bestehende Einstellungen unverändert", () => {
+
+    const daten = basisdaten();
+
+    const vorher = JSON.stringify(daten);
+
+    ergaenzen(daten, alteRegeln, null);
+
+    return JSON.stringify(daten) === vorher;
+
+  });
+
+  test("Fehlende Serverregel ist zulässig", () =>
+
+    !modul.unterstuetzt(
+
+      fach, config, alteRegeln
+
+    )
+
+  );
+
+  test("Alter unveränderter Regler wird ignoriert", () => {
+
+    const daten = ergaenzen(
+
+      basisdaten(),
+
+      alteRegeln,
+
+      reglerErstellen(0)
+
+    );
+
+    return !(key in daten);
+
+  });
+
+  test("Geänderter veralteter Regler blockiert Speicherung", () =>
+
+    wirft(() => ergaenzen(
+
+      basisdaten(),
+
+      alteRegeln,
+
+      reglerErstellen(30, fach, key, true)
+
+    ))
+
+  );
+
+
+  /* ---------------------------------------------------
+     T03 – NEUES BACKEND
+     --------------------------------------------------- */
+
+  console.log(
+
+    "===== NEUES BACKEND ====="
+
+  );
+
+  for (const wert of [
+
+    0, 1, 10, 25, 30, 59, 60
+
+  ]) {
+
+    test("Lernzeitziel " + wert + " übernehmen", () => {
+
+      const daten = ergaenzen(
+
+        basisdaten(),
+
+        neueRegeln,
+
+        reglerErstellen(wert)
+
+      );
+
+      return daten[key] === wert;
+
+    });
+
+  }
+
+  test("Lernzeitziel ist numerisch", () => {
+
+    const daten = ergaenzen(
+
+      basisdaten(),
+
+      neueRegeln,
+
+      reglerErstellen(30)
+
+    );
+
+    return typeof daten[key] === "number";
+
+  });
+
+  test("Null Minuten werden mitgesendet", () => {
+
+    const daten = ergaenzen(
+
+      basisdaten(),
+
+      neueRegeln,
+
+      reglerErstellen(0)
+
+    );
+
+    return key in daten && daten[key] === 0;
+
+  });
+
+  test("Tagesziel bleibt unverändert", () => {
+
+    const daten = ergaenzen(
+
+      basisdaten(),
+
+      neueRegeln,
+
+      reglerErstellen(30)
+
+    );
+
+    return daten.Tagesziel === 8;
+
+  });
+
+  test("Schwächenanteil bleibt unverändert", () => {
+
+    const daten = ergaenzen(
+
+      basisdaten(),
+
+      neueRegeln,
+
+      reglerErstellen(30)
+
+    );
+
+    return daten.Schwaechenanteil === 40;
+
+  });
+
+  test("Rechenarten bleiben unverändert", () => {
+
+    const daten = ergaenzen(
+
+      basisdaten(),
+
+      neueRegeln,
+
+      reglerErstellen(30)
+
+    );
+
+    return (
+
+      daten.Addition === true &&
+
+      daten.Subtraktion === true
+
+    );
+
+  });
+
+  test("Serverkonfiguration unverändert", () =>
+
+    config[key] === 0
+
+  );
+
+
+  /* ---------------------------------------------------
+     T04 – UNGÜLTIGE WERTE
+     --------------------------------------------------- */
+
+  console.log(
+
+    "===== UNGÜLTIGE WERTE ====="
+
+  );
+
+  for (const wert of [
+
+    -1, 61, 2.5, "30",
+
+    null, undefined, NaN,
+
+    Infinity, true
+
+  ]) {
+
+    test("Ungültiges Lernzeitziel: " + String(wert), () =>
+
+      wirft(() => ergaenzen(
+
+        basisdaten(),
+
+        neueRegeln,
+
+        reglerErstellen(wert)
+
+      ))
+
+    );
+
+  }
+
+  test("Fehlender Regler abgelehnt", () =>
+
+    wirft(() => ergaenzen(
+
+      basisdaten(), neueRegeln, null
+
+    ))
+
+  );
+
+  test("Falsches Fach abgelehnt", () =>
+
+    wirft(() => ergaenzen(
+
+      basisdaten(),
+
+      neueRegeln,
+
+      reglerErstellen(30, "deutsch")
+
+    ))
+
+  );
+
+  test("Falscher Schlüssel abgelehnt", () =>
+
+    wirft(() => ergaenzen(
+
+      basisdaten(),
+
+      neueRegeln,
+
+      reglerErstellen(
+
+        30, fach, "Tagesziel"
+
+      )
+
+    ))
+
+  );
+
+  test("Fehlende Lesefunktion abgelehnt", () =>
+
+    wirft(() => ergaenzen(
+
+      basisdaten(),
+
+      neueRegeln,
+
+      {fach, key}
+
+    ))
+
+  );
+
+  test("Fehlende Einstellungsdaten abgelehnt", () =>
+
+    wirft(() => ergaenzen(
+
+      null,
+
+      neueRegeln,
+
+      reglerErstellen(30)
+
+    ))
+
+  );
+
+  test("Array als Einstellungsdaten abgelehnt", () =>
+
+    wirft(() => ergaenzen(
+
+      [],
+
+      neueRegeln,
+
+      reglerErstellen(30)
+
+    ))
+
+  );
+
+
+  /* ---------------------------------------------------
+     T05 – WEITERE FÄCHER
+     --------------------------------------------------- */
+
+  console.log(
+
+    "===== WEITERE FÄCHER ====="
+
+  );
+
+  test("Deutsch verwendet eigenen Schlüssel", () => {
+
+    const deutschKey = "Lernzeitziel_Deutsch";
+
+    const daten = ergaenzen(
+
+      basisdaten(),
+
+      {[deutschKey]: [0, 60]},
+
+      reglerErstellen(
+
+        20,
+
+        "deutsch",
+
+        deutschKey
+
+      ),
+
+      {[deutschKey]: 0},
+
+      "deutsch"
+
+    );
+
+    return (
+
+      daten[deutschKey] === 20 &&
+
+      !(key in daten)
+
+    );
+
+  });
+
+  test("Unbekanntes Fach ohne Regel bleibt kompatibel", () => {
+
+    const daten = ergaenzen(
+
+      basisdaten(),
+
+      neueRegeln,
+
+      null,
+
+      config,
+
+      "deutsch"
+
+    );
+
+    return !(key in daten);
+
+  });
+
+
+  /* ---------------------------------------------------
+     T06 – ECHTER REGLER, ISOLIERT
+     --------------------------------------------------- */
+
+  console.log(
+
+    "===== ISOLIERTER REGLER ====="
+
+  );
+
+  const doc =
+
+    document.implementation.createHTMLDocument(
+
+      "Lernzeitziel-Integration"
+
+    );
+
+  const karte = doc.createElement("article");
+
+  const container = doc.createElement("div");
+
+  karte.appendChild(container);
+
+  doc.body.appendChild(karte);
+
+  let aenderungen = 0;
+
+  const regler = modul.anzeigen(
+
+    karte,
+
+    container,
+
+    fach,
+
+    config,
+
+    neueRegeln,
+
+    () => {
+
+      aenderungen++;
+
+    }
+
+  );
+
+  test("Regler erfolgreich erstellt", () =>
+
+    !!regler && !karte.hidden
+
+  );
+
+  test("Gespeicherter Startwert übernommen", () =>
+
+    regler.wertLesen() === 0
+
+  );
+
+  test("Keine Änderung beim Laden", () =>
+
+    aenderungen === 0
+
+  );
+
+  test("Schnellwahl wird als Änderung erkannt", () => {
+
+    container.querySelector(
+
+      '[data-minuten="30"]'
+
+    ).click();
+
+    return (
+
+      regler.wertLesen() === 30 &&
+
+      aenderungen === 1 &&
+
+      regler.geaendert()
+
+    );
+
+  });
+
+  test("Speicherdaten enthalten Reglerwert", () => {
+
+    const daten = ergaenzen(
+
+      basisdaten(),
+
+      neueRegeln,
+
+      regler
+
+    );
+
+    return daten[key] === 30;
+
+  });
+
+  test("Sperrung blockiert Schnellwahl", () => {
+
+    regler.sperren(true);
+
+    container.querySelector(
+
+      '[data-minuten="60"]'
+
+    ).click();
+
+    return regler.wertLesen() === 30;
+
+  });
+
+  test("Sperrung blockiert Plus und Minus", () =>
+
+    Array.from(
+
+      container.querySelectorAll(
+
+        ".lernzeitziel-schritt"
+
+      )
+
+    ).every(button => button.disabled)
+
+  );
+
+  test("Sperrung blockiert Schieberegler", () =>
+
+    container.querySelector("input").disabled
+
+  );
+
+  test("Entsperrung ermöglicht Änderung", () => {
+
+    regler.sperren(false);
+
+    container.querySelector(
+
+      '[data-minuten="40"]'
+
+    ).click();
+
+    return regler.wertLesen() === 40;
+
+  });
+
+  test("Verwerfen lädt ursprünglichen Serverwert", () => {
+
+    const neuerRegler = modul.anzeigen(
+
+      karte,
+
+      container,
+
+      fach,
+
+      config,
+
+      neueRegeln
+
+    );
+
+    return (
+
+      neuerRegler.wertLesen() === 0 &&
+
+      !neuerRegler.geaendert()
+
+    );
+
+  });
+
+  test("Neuer Serverwert wird übernommen", () => {
+
+    const neuerRegler = modul.anzeigen(
+
+      karte,
+
+      container,
+
+      fach,
+
+      {...config, [key]: 40},
+
+      neueRegeln
+
+    );
+
+    return (
+
+      neuerRegler.wertLesen() === 40 &&
+
+      !neuerRegler.geaendert()
+
+    );
+
+  });
+
+  test("Altes Backend entfernt Regler vollständig", () =>
+
+    modul.anzeigen(
+
+      karte,
+
+      container,
+
+      fach,
+
+      config,
+
+      alteRegeln
+
+    ) === null &&
+
+    karte.hidden &&
+
+    container.children.length === 0
+
+  );
+
+
+  /* ---------------------------------------------------
+     T07 – PRODUKTIVER BESTAND
+     --------------------------------------------------- */
+
+  console.log(
+
+    "===== PRODUKTIVER BESTAND ====="
+
+  );
+
+  test("Bestehende Anzeigefunktion verfügbar", () =>
+
+    typeof einstellungenAnzeigen === "function"
+
+  );
+
+  test("Bestehende Lesefunktion verfügbar", () =>
+
+    typeof einstellungenLesen === "function"
+
+  );
+
+  test("Bestehende Speicherfunktion verfügbar", () =>
+
+    typeof einstellungenSpeichern === "function"
+
+  );
+
+  test("Bestehende Verwerffunktion verfügbar", () =>
+
+    typeof aenderungenVerwerfen === "function"
+
+  );
+
+  test("Bestehende Sperrfunktion verfügbar", () =>
+
+    typeof beschaeftigtSetzen === "function"
+
+  );
+
+  test("Keine doppelte Einstellungsdefinition", () =>
+
+    !EINSTELLUNGEN.some(
+
+      def => def.key === key
+
+    )
+
+  );
+
+  test("Produktive Lernzeitziel-Karte vorhanden", () =>
+
+    !!$("lernzeitzielKarte")
+
+  );
+
+  test("Produktiver Einstellungscontainer vorhanden", () =>
+
+    !!$("einstellungenLernzeit")
+
+  );
+
+  test("Produktive Karte unverändert ausgeblendet", () =>
+
+    $("lernzeitzielKarte").hidden
+
+  );
+
+  test("Produktiver Regler noch nicht aktiviert", () =>
+
+    elternLernzeitzielRegler === null
+
+  );
+
+  test("Produktiver Einstellungscontainer unverändert", () =>
+
+    $("einstellungenLernzeit").children.length === 0
+
+  );
+
+
+  /* ---------------------------------------------------
+     T08 – GESAMTERGEBNIS
+     --------------------------------------------------- */
+
+  console.log(
+
+    "========================================"
+
+  );
+
+  console.log(
+
+    bestanden + "/" + gesamt +
+
+    " Lernzeitziel-Integrationstests bestanden."
+
+  );
+
+  console.log(
+
+    "Keine Serveranfragen durchgeführt."
+
+  );
+
+  console.log(
+
+    "Keine Einstellungen gespeichert."
+
+  );
+
+  console.log(
+
+    "Keine Tabellendaten verändert."
+
+  );
+
+  console.log(
+
+    "Bestehende Einstellungsfunktionen unverändert."
+
+  );
+
+  return {bestanden, gesamt};
+
+}
+
+
+/* =====================================================
+   ENDE – LERNZEITZIEL-INTEGRATION
+   ===================================================== */
