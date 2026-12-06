@@ -51,14 +51,16 @@
    01 – KONFIGURATION
    ========================================================= */
 
-const LERNTRAINER_VERSION = "1.5.1";
+const LERNTRAINER_VERSION = "1.5.2";
 
 const API =
   "https://script.google.com/macros/s/AKfycbx6F3oZPn5pFdMUbZvpFOuTuvMVMVS3vMbRLn0aKB-14H-r84Iw1GNd3iaMJr-p3_IE/exec";
 
 const SERVER_VERSIONEN = [
   "1.4",
-  "1.5"
+  "1.5",
+  "1.5.1",
+  "1.5.2"
 ];
 
 // Gültigkeitsdauer der geladenen Einstellungen.
