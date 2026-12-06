@@ -902,9 +902,11 @@ async function anmelden(
       "fehler"
     );
 
-  } finally {
+    } finally {
 
     beschaeftigtSetzen(false);
+
+    elternHistorieAnzeigeAktualisieren();
 
     $("loginButton").disabled = false;
 
