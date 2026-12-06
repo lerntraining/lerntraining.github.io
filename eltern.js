@@ -943,7 +943,11 @@ function abmelden(erzwungen = false) {
   meldung("appMeldung", "");
   meldung("speicherMeldung", "");
 
-  verwaltungsreglerZuruecksetzen();
+    verwaltungsreglerZuruecksetzen();
+
+  elternLernzeitzielZuruecksetzen();
+
+  elternHistorieAnzeigeAktualisieren();
 
   // Das Erscheinungsbild bleibt erhalten.
 
