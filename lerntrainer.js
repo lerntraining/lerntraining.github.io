@@ -752,40 +752,21 @@ function fachTagesmissionDaten(
 
   let hinweis;
 
-
-  // Erreichtes Tagesziel.
-
   if (erreicht) {
 
-    hinweis =
-      "✓ Tagesmission geschafft!";
-
-
-  // Startsperre während der letzten Minute.
+    hinweis = "✓ Tagesziel erreicht";
 
   } else if (tagesSperre) {
 
-    hinweis =
-      "Neue Tagesmission ab 00:00 Uhr";
-
-
-  // Einzahl bei genau einer fehlenden Aufgabe.
+    hinweis = "Neue Tagesmission ab 00:00 Uhr";
 
   } else if (rest === 1) {
 
-    hinweis =
-      "Noch 1 Aufgabe bis zum Tagesziel";
-
-
-  // Normaler Aufgabenfortschritt.
+    hinweis = "Noch 1 Aufgabe";
 
   } else {
 
-    hinweis =
-
-      "Noch " +
-      rest +
-      " Aufgaben bis zum Tagesziel";
+    hinweis = "Noch " + rest + " Aufgaben";
 
   }
 
