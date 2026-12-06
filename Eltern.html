@@ -240,7 +240,7 @@
            hidden></div>
 
 
-      <!-- ===============================================
+<!-- ===============================================
            06 – STARTSEITE
            =============================================== -->
 
@@ -249,152 +249,175 @@
 
 
         <!-- ---------------------------------------------
-             06.1 – Zeitdashboard
+             06.1 – Einklappbares Zeitdashboard
              --------------------------------------------- -->
 
-        <article class="karte">
+        <details id="zeituebersicht"
+                 class="karte zeituebersicht">
 
-          <div class="abschnitt-kopf">
+          <summary class="zeituebersicht-kopf">
 
-            <h2>Zeitübersicht</h2>
+            <div class="zeituebersicht-titel">
+
+              <h2>Zeitübersicht</h2>
+
+              <span class="zeituebersicht-pfeil"
+                    aria-hidden="true">
+                ⌄
+              </span>
+
+            </div>
 
             <span id="zeitraumAnzeige"
                   class="kleintext"></span>
 
-          </div>
 
-          <div class="zeitraum-auswahl"
-               id="zeitraumStartseite">
+            <!-- -----------------------------------------
+                 06.2 – Kompakte Zeitübersicht
+                 ----------------------------------------- -->
 
-            <button type="button"
-                    data-zeitraum="heute"
-                    class="aktiv">
-              Heute
-            </button>
+            <div class="zeituebersicht-kennzahlen">
 
-            <button type="button"
-                    data-zeitraum="woche">
-              Woche
-            </button>
+              <div class="zeituebersicht-kennzahl">
 
-            <button type="button"
-                    data-zeitraum="monat">
-              Monat
-            </button>
+                <span class="wert-bezeichnung">
+                  Gesamtnutzungszeit
+                </span>
 
-            <button type="button"
-                    data-zeitraum="jahr">
-              Jahr
-            </button>
+                <strong id="overallTime"
+                        class="overall-wert">
+                  0 Sek.
+                </strong>
 
-            <button type="button"
-                    data-zeitraum="gesamt">
-              Gesamt
-            </button>
+              </div>
 
-          </div>
+              <div class="zeituebersicht-kennzahl">
 
+                <span class="wert-bezeichnung">
+                  Aktive Lernzeit
+                </span>
 
-          <!-- -------------------------------------------
-               06.2 – Gesamte Nutzungszeit
-               ------------------------------------------- -->
+                <strong id="aktiveLernzeit"
+                        class="zeituebersicht-lernzeit">
+                  0 Sek.
+                </strong>
 
-          <div class="overall-bereich">
+              </div>
 
-            <span class="wert-bezeichnung">
-              Overall Time
-            </span>
+            </div>
 
-            <strong id="overallTime"
-                    class="overall-wert">
-              0 Sek.
-            </strong>
+            <span class="zeituebersicht-hinweis"></span>
 
-            <span class="kleintext">
-              Gesamte Nutzungszeit
-            </span>
-
-          </div>
+          </summary>
 
 
           <!-- -------------------------------------------
-               06.3 – Aktive Lernzeit
+               06.3 – Detaillierte Zeitübersicht
                ------------------------------------------- -->
 
-          <div class="lernzeit-kopf">
+          <div class="zeituebersicht-details">
 
-            <span>Aktive Lernzeit</span>
+            <div class="zeitraum-auswahl"
+                 id="zeitraumStartseite">
 
-            <strong id="aktiveLernzeit">
-              0 Sek.
-            </strong>
+              <button type="button"
+                      data-zeitraum="heute"
+                      class="aktiv">
+                Heute
+              </button>
+
+              <button type="button"
+                      data-zeitraum="woche">
+                Woche
+              </button>
+
+              <button type="button"
+                      data-zeitraum="monat">
+                Monat
+              </button>
+
+              <button type="button"
+                      data-zeitraum="jahr">
+                Jahr
+              </button>
+
+              <button type="button"
+                      data-zeitraum="gesamt">
+                Gesamt
+              </button>
+
+            </div>
+
+            <h3 class="zeituebersicht-abschnitt">
+              Aktive Lernzeit nach Schulfach
+            </h3>
+
+            <div id="fachZeitBalken"
+                 class="balken-liste">
+
+              <p class="leertext">
+                Noch keine Nutzungsdaten vorhanden.
+              </p>
+
+            </div>
+
+
+            <!-- -----------------------------------------
+                 06.4 – Sonstige Nutzungszeit
+                 ----------------------------------------- -->
+
+            <div class="trennlinie"></div>
+
+            <h3>Sonstige Nutzungszeit</h3>
+
+            <div class="zeit-zeile">
+
+              <span>Menüzeit</span>
+
+              <strong id="menueZeit">
+                0 Sek.
+              </strong>
+
+            </div>
+
+            <div class="zeit-zeile">
+
+              <span>Pausenzeit</span>
+
+              <strong id="pausenZeit">
+                0 Sek.
+              </strong>
+
+            </div>
+
+
+            <!-- -----------------------------------------
+                 06.5 – Anteil aktiver Lernzeit
+                 ----------------------------------------- -->
+
+            <div class="trennlinie"></div>
+
+            <div class="zeit-zeile">
+
+              <span>Anteil aktiver Lernzeit</span>
+
+              <strong id="aktivAnteil">
+                0 %
+              </strong>
+
+            </div>
+
+            <div class="fortschritt">
+
+              <div id="aktivBalken"
+                   class="fortschritt-innen gruen"
+                   style="width:0%"></div>
+
+            </div>
 
           </div>
 
-          <div id="fachZeitBalken"
-               class="balken-liste">
-
-            <p class="leertext">
-              Noch keine Nutzungsdaten vorhanden.
-            </p>
-
-          </div>
-
-
-          <!-- -------------------------------------------
-               06.4 – Sonstige Nutzungszeit
-               ------------------------------------------- -->
-
-          <div class="trennlinie"></div>
-
-          <h3>Sonstige Nutzungszeit</h3>
-
-          <div class="zeit-zeile">
-
-            <span>Menüzeit</span>
-
-            <strong id="menueZeit">
-              0 Sek.
-            </strong>
-
-          </div>
-
-          <div class="zeit-zeile">
-
-            <span>Pausenzeit</span>
-
-            <strong id="pausenZeit">
-              0 Sek.
-            </strong>
-
-          </div>
-
-
-          <!-- -------------------------------------------
-               06.5 – Anteil aktiver Lernzeit
-               ------------------------------------------- -->
-
-          <div class="trennlinie"></div>
-
-          <div class="zeit-zeile">
-
-            <span>Anteil aktiver Lernzeit</span>
-
-            <strong id="aktivAnteil">
-              0 %
-            </strong>
-
-          </div>
-
-          <div class="fortschritt">
-
-            <div id="aktivBalken"
-                 class="fortschritt-innen gruen"
-                 style="width:0%"></div>
-
-          </div>
-
-        </article>
+        </details>
 
 
         <!-- ---------------------------------------------
@@ -417,6 +440,8 @@
                eltern.js dynamisch erzeugt. -->
 
         </div>
+
+      </section>
 
       </section>
 
