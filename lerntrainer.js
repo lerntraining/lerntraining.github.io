@@ -14,6 +14,10 @@
         07.1 – Trainingsdaten vorbereiten
         07.2 – Tagestraining
         07.3 – Freies Üben
+        07.4 – Tagesmission in der Fächerübersicht
+        07.4.1 – Anzeigedaten berechnen
+        07.4.2 – Tagesmission darstellen
+        07.4.3 – Tagesmission aktualisieren
    08 – Meldungen
    09 – Seitenverwaltung
    10 – Serverkommunikation
@@ -597,15 +601,352 @@ function matheMenuAktualisieren() {
     bonus + " Gold!"
   );
 
-  textSetzen(
+    textSetzen(
     "uebungsBelohnung",
     uebungsziel +
     " Aufgaben = " +
     bonus + " Gold"
   );
 
+
+  // Tagesmission in der Fächerübersicht
+  // mit dem aktuellen Serverstand aktualisieren.
+
+  fachTagesmissionAktualisieren(
+    serverStand,
+    neuerTag,
+    tagesSperre
+  );
+
 }
 
+
+
+/* =========================================================
+   07.4 – TAGESMISSION IN DER FÄCHERÜBERSICHT
+   Version 1.5.2
+   ========================================================= */
+
+
+/* ---------------------------------------------------------
+   07.4.1 – Anzeigedaten berechnen
+   --------------------------------------------------------- */
+
+function fachTagesmissionDaten(
+  stand,
+  neuerTag = false,
+  tagesSperre = false
+) {
+
+  // Ohne gültige Serverdaten darf kein
+  // Tagesfortschritt angezeigt werden.
+
+  if (!stand) {
+
+    return {
+
+      sichtbar: false,
+      wert: "–",
+      prozent: 0,
+      erreicht: false,
+      hinweis: "Tagesmission wird geladen …"
+
+    };
+
+  }
+
+
+  // Tagesziel und Fortschritt überprüfen.
+
+  const ziel =
+    Number(stand.tagesziel);
+
+  const fortschritt =
+    Number(stand.tagesfortschritt);
+
+
+  if (
+
+    !Number.isSafeInteger(ziel) ||
+
+    ziel < 1 ||
+
+    !Number.isSafeInteger(fortschritt) ||
+
+    fortschritt < 0 ||
+
+    stand.tagesfortschritt === null ||
+
+    stand.tagesfortschritt === ""
+
+  ) {
+
+    return {
+
+      sichtbar: false,
+      wert: "–",
+      prozent: 0,
+      erreicht: false,
+      hinweis: "Tagesmission wird geladen …"
+
+    };
+
+  }
+
+
+  // Nach Mitternacht keine Fortschritte
+  // des vorherigen Trainingstags anzeigen.
+
+  if (neuerTag) {
+
+    return {
+
+      sichtbar: true,
+      wert: "– / " + ziel,
+      prozent: 0,
+      erreicht: false,
+      hinweis: "Neue Tagesmission wird geladen …"
+
+    };
+
+  }
+
+
+  // Fortschritt auf maximal 100 Prozent
+  // begrenzen.
+  //
+  // Der tatsächliche Aufgabenstand bleibt
+  // erhalten, auch wenn das Tagesziel
+  // nachträglich reduziert wurde.
+
+  const prozent = Math.max(
+
+    0,
+
+    Math.min(
+      100,
+      fortschritt / ziel * 100
+    )
+
+  );
+
+
+  const erreicht =
+
+    stand.tageszielAbgeschlossen === true;
+
+
+  const rest = Math.max(
+
+    0,
+
+    ziel - fortschritt
+
+  );
+
+
+  let hinweis;
+
+
+  // Erreichtes Tagesziel.
+
+  if (erreicht) {
+
+    hinweis =
+      "✓ Tagesmission geschafft!";
+
+
+  // Startsperre während der letzten Minute.
+
+  } else if (tagesSperre) {
+
+    hinweis =
+      "Neue Tagesmission ab 00:00 Uhr";
+
+
+  // Einzahl bei genau einer fehlenden Aufgabe.
+
+  } else if (rest === 1) {
+
+    hinweis =
+      "Noch 1 Aufgabe bis zum Tagesziel";
+
+
+  // Normaler Aufgabenfortschritt.
+
+  } else {
+
+    hinweis =
+
+      "Noch " +
+      rest +
+      " Aufgaben bis zum Tagesziel";
+
+  }
+
+
+  return {
+
+    sichtbar: true,
+
+    wert:
+      fortschritt + " / " + ziel,
+
+    prozent: prozent,
+
+    erreicht: erreicht,
+
+    hinweis: hinweis
+
+  };
+
+}
+
+
+
+/* ---------------------------------------------------------
+   07.4.2 – Tagesmission darstellen
+   --------------------------------------------------------- */
+
+function fachTagesmissionDarstellen(
+
+  daten,
+
+  dokument = document
+
+) {
+
+  const basis =
+    "fachTagesmissionMathematik";
+
+
+  const container =
+    dokument.getElementById(basis);
+
+  const wert =
+    dokument.getElementById(basis + "Wert");
+
+  const balken =
+    dokument.getElementById(basis + "Balken");
+
+  const fuellung =
+    dokument.getElementById(basis + "Fuellung");
+
+  const hinweis =
+    dokument.getElementById(basis + "Hinweis");
+
+
+  // Bei fehlenden HTML-Elementen darf
+  // die übrige App nicht beeinträchtigt werden.
+
+  if (
+
+    !container ||
+
+    !wert ||
+
+    !balken ||
+
+    !fuellung ||
+
+    !hinweis ||
+
+    !daten
+
+  ) {
+
+    return false;
+
+  }
+
+
+  // Zahlenwert und Zielstatus.
+
+  wert.textContent =
+    daten.wert;
+
+  hinweis.textContent =
+    daten.hinweis;
+
+
+  // Fortschrittsbalken.
+
+  fuellung.style.width =
+    daten.prozent + "%";
+
+  balken.setAttribute(
+
+    "aria-valuenow",
+
+    String(daten.prozent)
+
+  );
+
+
+  // Grünes Design bei erreichtem Ziel.
+
+  container.classList.toggle(
+
+    "erreicht",
+
+    daten.erreicht === true
+
+  );
+
+
+  // Anzeige erst nach vollständiger
+  // Aktualisierung sichtbar machen.
+
+  balken.hidden =
+    !daten.sichtbar;
+
+  container.hidden =
+    !daten.sichtbar;
+
+
+  return true;
+
+}
+
+
+
+/* ---------------------------------------------------------
+   07.4.3 – Tagesmission aktualisieren
+   --------------------------------------------------------- */
+
+function fachTagesmissionAktualisieren(
+
+  stand,
+
+  neuerTag = false,
+
+  tagesSperre = false
+
+) {
+
+  const daten =
+    fachTagesmissionDaten(
+
+      stand,
+
+      neuerTag,
+
+      tagesSperre
+
+    );
+
+
+  return fachTagesmissionDarstellen(
+    daten
+  );
+
+}
+
+
+
+/* =========================================================
+   08 – MELDUNGEN
+   ========================================================= */
 
 
 /* =========================================================
