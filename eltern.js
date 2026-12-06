@@ -6939,3 +6939,826 @@ function elternLernzeitzielVerbindungTesten() {
 /* =====================================================
    ENDE – LERNZEITZIEL-VERBINDUNGSTESTS
    ===================================================== */
+
+/* =====================================================
+   DATUMSWECHSEL – ELTERNZENTRALE
+   VERSION 1.5.2
+   ===================================================== */
+
+
+/* -----------------------------------------------------
+   01 – DATUMSWECHSEL PLANEN
+   ----------------------------------------------------- */
+
+function elternDatumswechselPlanen(
+  bisher,
+  heute,
+  zeitraum,
+  kalender = null
+) {
+
+  if (!bisher || !heute || bisher === heute) {
+
+    return null;
+
+  }
+
+  // Bisheriges Backend ohne Historienfunktion.
+
+  if (!kalender) {
+
+    return {
+
+      zeitraum,
+      datum: heute,
+      historisch: false,
+      folgtHeute: true
+
+    };
+
+  }
+
+  const typ = kalender.zeitraum === "heute"
+    ? "tag"
+    : kalender.zeitraum;
+
+  const folgtHeute =
+
+    typ === "gesamt" ||
+
+    kalender.aktuellerZeitraum === true;
+
+  return {
+
+    zeitraum: typ,
+
+    datum: folgtHeute
+      ? heute
+      : kalender.bezugsdatum,
+
+    historisch: true,
+
+    folgtHeute
+
+  };
+
+}
+
+
+/* -----------------------------------------------------
+   02 – DATUMSWECHSEL ÜBERWACHEN
+   ----------------------------------------------------- */
+
+function elternDatumswechselEinrichten() {
+
+  // Der Timer wird nur einmal eingerichtet.
+
+  if (
+    elternDatumswechselEinrichten.aktiv
+  ) {
+
+    return false;
+
+  }
+
+  if (
+    typeof ElternHistorie === "undefined"
+  ) {
+
+    return false;
+
+  }
+
+  elternDatumswechselEinrichten.aktiv = true;
+
+  let letzterTag =
+    ElternHistorie.heute();
+
+  let naechsterVersuch = 0;
+
+  let laeuft = false;
+
+
+  async function pruefen() {
+
+    const heute =
+      ElternHistorie.heute();
+
+    // Ohne Anmeldung keine Serveranfragen.
+
+    if (
+      !Eltern.schluessel ||
+      !Eltern.daten
+    ) {
+
+      letzterTag = heute;
+
+      naechsterVersuch = 0;
+
+      return;
+
+    }
+
+    // Laufende Vorgänge und Änderungen schützen.
+
+    if (
+
+      laeuft ||
+
+      Eltern.beschaeftigt ||
+
+      aenderungenVorhanden() ||
+
+      document.hidden
+
+    ) {
+
+      return;
+
+    }
+
+    const bisher =
+
+      Eltern.daten.kalender?.heute ||
+
+      letzterTag;
+
+    if (bisher === heute) {
+
+      letzterTag = heute;
+
+      naechsterVersuch = 0;
+
+      return;
+
+    }
+
+    if (
+      Date.now() < naechsterVersuch
+    ) {
+
+      return;
+
+    }
+
+    const plan = elternDatumswechselPlanen(
+
+      bisher,
+
+      heute,
+
+      Eltern.zeitraum,
+
+      Eltern.daten.kalender || null
+
+    );
+
+    if (!plan) return;
+
+    laeuft = true;
+
+    try {
+
+      let ok;
+
+      if (plan.historisch) {
+
+        ok = await ElternHistorie.wechseln(
+
+          plan.zeitraum,
+
+          plan.datum
+
+        );
+
+      } else {
+
+        ok = await dashboardLaden();
+
+      }
+
+      if (ok) {
+
+        letzterTag = heute;
+
+        naechsterVersuch = 0;
+
+        console.log(
+
+          "Elternzentrale: Datumswechsel " +
+
+          bisher + " → " + heute
+
+        );
+
+      } else {
+
+        naechsterVersuch =
+          Date.now() + 30000;
+
+      }
+
+    } catch (fehler) {
+
+      naechsterVersuch =
+        Date.now() + 30000;
+
+      console.warn(
+
+        "Datumswechsel wird erneut versucht:",
+
+        fehler.message
+
+      );
+
+    } finally {
+
+      laeuft = false;
+
+    }
+
+  }
+
+
+  /* ---------------------------------------------------
+     02.1 – Lokale Datumsprüfung
+     --------------------------------------------------- */
+
+  setInterval(
+
+    pruefen,
+
+    1000
+
+  );
+
+
+  /* ---------------------------------------------------
+     02.2 – Rückkehr aus dem Hintergrund
+     --------------------------------------------------- */
+
+  document.addEventListener(
+
+    "visibilitychange",
+
+    () => {
+
+      if (!document.hidden) {
+
+        pruefen();
+
+      }
+
+    }
+
+  );
+
+  window.addEventListener(
+
+    "pageshow",
+
+    pruefen
+
+  );
+
+  window.addEventListener(
+
+    "focus",
+
+    pruefen
+
+  );
+
+  return true;
+
+}
+
+
+/* =====================================================
+   AUTOMATISCHE TESTS – DATUMSWECHSEL
+   ===================================================== */
+
+function elternDatumswechselTesten() {
+
+  let bestanden = 0;
+
+  let gesamt = 0;
+
+  function test(name, fn) {
+
+    gesamt++;
+
+    try {
+
+      if (!fn()) {
+
+        throw new Error(
+          "Erwartung nicht erfüllt."
+        );
+
+      }
+
+      bestanden++;
+
+      console.log("OK: " + name);
+
+    } catch (fehler) {
+
+      console.error(
+
+        "FEHLER: " + name,
+
+        fehler.message
+
+      );
+
+    }
+
+  }
+
+  const gestern = "2026-12-06";
+
+  const heute = "2026-12-07";
+
+  const plan = elternDatumswechselPlanen;
+
+
+  /* ---------------------------------------------------
+     01 – GRUNDFUNKTIONEN
+     --------------------------------------------------- */
+
+  console.log(
+    "===== GRUNDFUNKTIONEN ====="
+  );
+
+  test("Gleicher Tag erzeugt keinen Wechsel", () =>
+
+    plan(heute, heute, "heute") === null
+
+  );
+
+  test("Fehlendes bisheriges Datum", () =>
+
+    plan(null, heute, "heute") === null
+
+  );
+
+  test("Fehlendes neues Datum", () =>
+
+    plan(gestern, null, "heute") === null
+
+  );
+
+  test("Tageswechsel erkannt", () =>
+
+    plan(gestern, heute, "heute") !== null
+
+  );
+
+
+  /* ---------------------------------------------------
+     02 – BISHERIGES BACKEND
+     --------------------------------------------------- */
+
+  console.log(
+    "===== BISHERIGES BACKEND ====="
+  );
+
+  [
+
+    "heute",
+    "woche",
+    "monat",
+    "jahr",
+    "gesamt"
+
+  ].forEach(typ => {
+
+    test(
+      "Bisheriges Backend: " + typ,
+      () => {
+
+        const p = plan(
+
+          gestern,
+
+          heute,
+
+          typ
+
+        );
+
+        return (
+
+          p.zeitraum === typ &&
+
+          p.datum === heute &&
+
+          p.historisch === false &&
+
+          p.folgtHeute === true
+
+        );
+
+      }
+    );
+
+  });
+
+
+  /* ---------------------------------------------------
+     03 – AKTUELLE HISTORIENZEITRÄUME
+     --------------------------------------------------- */
+
+  console.log(
+    "===== AKTUELLE ZEITRÄUME ====="
+  );
+
+  [
+
+    "tag",
+    "woche",
+    "monat",
+    "jahr",
+    "gesamt"
+
+  ].forEach(typ => {
+
+    test(
+      "Aktueller Zeitraum folgt Datum: " + typ,
+      () => {
+
+        const p = plan(
+
+          gestern,
+
+          heute,
+
+          typ,
+
+          {
+
+            zeitraum: typ,
+
+            bezugsdatum: gestern,
+
+            aktuellerZeitraum: true
+
+          }
+
+        );
+
+        return (
+
+          p.zeitraum === typ &&
+
+          p.datum === heute &&
+
+          p.historisch === true &&
+
+          p.folgtHeute === true
+
+        );
+
+      }
+    );
+
+  });
+
+
+  /* ---------------------------------------------------
+     04 – VERGANGENE ZEITRÄUME
+     --------------------------------------------------- */
+
+  console.log(
+    "===== VERGANGENE ZEITRÄUME ====="
+  );
+
+  [
+
+    "tag",
+    "woche",
+    "monat",
+    "jahr"
+
+  ].forEach(typ => {
+
+    test(
+      "Vergangener Zeitraum bleibt: " + typ,
+      () => {
+
+        const p = plan(
+
+          gestern,
+
+          heute,
+
+          typ,
+
+          {
+
+            zeitraum: typ,
+
+            bezugsdatum: "2026-10-15",
+
+            aktuellerZeitraum: false
+
+          }
+
+        );
+
+        return (
+
+          p.zeitraum === typ &&
+
+          p.datum === "2026-10-15" &&
+
+          p.historisch === true &&
+
+          p.folgtHeute === false
+
+        );
+
+      }
+    );
+
+  });
+
+
+  /* ---------------------------------------------------
+     05 – KALENDERGRENZEN
+     --------------------------------------------------- */
+
+  console.log(
+    "===== KALENDERGRENZEN ====="
+  );
+
+  const grenzen = [
+
+    [
+
+      "Wochenwechsel",
+
+      "2026-12-06",
+
+      "2026-12-07",
+
+      "woche"
+
+    ],
+
+    [
+
+      "Monatswechsel",
+
+      "2026-11-30",
+
+      "2026-12-01",
+
+      "monat"
+
+    ],
+
+    [
+
+      "Jahreswechsel",
+
+      "2026-12-31",
+
+      "2027-01-01",
+
+      "jahr"
+
+    ],
+
+    [
+
+      "Schaltjahr",
+
+      "2028-02-28",
+
+      "2028-02-29",
+
+      "tag"
+
+    ],
+
+    [
+
+      "Sommerzeit",
+
+      "2027-03-27",
+
+      "2027-03-28",
+
+      "tag"
+
+    ],
+
+    [
+
+      "Winterzeit",
+
+      "2027-10-30",
+
+      "2027-10-31",
+
+      "tag"
+
+    ],
+
+    [
+
+      "Mehrere Tage im Hintergrund",
+
+      "2026-12-01",
+
+      "2026-12-07",
+
+      "tag"
+
+    ]
+
+  ];
+
+  grenzen.forEach(
+    ([name, alt, neu, typ]) => {
+
+      test(name, () => {
+
+        const p = plan(
+
+          alt,
+
+          neu,
+
+          typ,
+
+          {
+
+            zeitraum: typ,
+
+            bezugsdatum: alt,
+
+            aktuellerZeitraum: true
+
+          }
+
+        );
+
+        return (
+
+          p.datum === neu &&
+
+          p.zeitraum === typ
+
+        );
+
+      });
+
+    }
+  );
+
+
+  /* ---------------------------------------------------
+     06 – SONDERFÄLLE
+     --------------------------------------------------- */
+
+  console.log(
+    "===== SONDERFÄLLE ====="
+  );
+
+  test("Gesamt folgt immer aktuellem Datum", () =>
+
+    plan(
+
+      gestern,
+
+      heute,
+
+      "gesamt",
+
+      {
+
+        zeitraum: "gesamt",
+
+        bezugsdatum: gestern,
+
+        aktuellerZeitraum: false
+
+      }
+
+    ).datum === heute
+
+  );
+
+  test("Heute wird zu Tag normalisiert", () =>
+
+    plan(
+
+      gestern,
+
+      heute,
+
+      "heute",
+
+      {
+
+        zeitraum: "heute",
+
+        bezugsdatum: gestern,
+
+        aktuellerZeitraum: true
+
+      }
+
+    ).zeitraum === "tag"
+
+  );
+
+  test("Kalenderdaten werden nicht verändert", () => {
+
+    const kalender = {
+
+      zeitraum: "monat",
+
+      bezugsdatum: gestern,
+
+      aktuellerZeitraum: true
+
+    };
+
+    const vorher =
+      JSON.stringify(kalender);
+
+    plan(
+
+      gestern,
+
+      heute,
+
+      "monat",
+
+      kalender
+
+    );
+
+    return vorher ===
+      JSON.stringify(kalender);
+
+  });
+
+  test("Initialisierungsfunktion verfügbar", () =>
+
+    typeof elternDatumswechselEinrichten
+      === "function"
+
+  );
+
+
+  /* ---------------------------------------------------
+     07 – GESAMTERGEBNIS
+     --------------------------------------------------- */
+
+  console.log(
+    "========================================"
+  );
+
+  console.log(
+
+    bestanden + "/" + gesamt +
+
+    " Datumswechsel-Logiktests bestanden."
+
+  );
+
+  console.log(
+    "Keine Serveranfragen durchgeführt."
+  );
+
+  console.log(
+    "Keine Einstellungen gespeichert."
+  );
+
+  console.log(
+    "Keine Tabellendaten verändert."
+  );
+
+  console.log(
+    "========================================"
+  );
+
+  return {
+
+    bestanden,
+
+    gesamt
+
+  };
+
+}
+
+
+/* =====================================================
+   ENDE – DATUMSWECHSEL ELTERNZENTRALE
+   ===================================================== */
