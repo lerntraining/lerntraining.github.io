@@ -60,6 +60,16 @@
         21.2 – Berechnungstests
         21.3 – Darstellungstests
         21.4 – Testergebnis
+   22 – INTEGRATIONSTESTS DER TAGESZIELANZEIGEN
+        22.1 – Testumgebung
+        22.2 – Unterschiedliche Fortschritte
+        22.3 – Erreichtes Lernzeitziel
+        22.4 – Erreichtes Aufgabenziel
+        22.5 – Beide Tagesziele erreicht
+        22.6 – Deaktiviertes Lernzeitziel
+        22.7 – Unvollständige Lernzeitdaten
+        22.8 – Wiederholte Aktualisierungen
+        22.9 – Testergebnis
         
       ========================================================= */
 
@@ -5170,3 +5180,975 @@ function fachTagesmissionTesten() {
 /* =========================================================
    ENDE – AUTOMATISCHE TESTS DER TAGESMISSIONSANZEIGE
    ========================================================= */
+
+/* =========================================================
+   22 – INTEGRATIONSTESTS DER TAGESZIELANZEIGEN
+   Version 1.5.2
+   ========================================================= */
+
+function fachTageszieleIntegrationTesten() {
+
+
+  /* -------------------------------------------------------
+     22.1 – Testumgebung
+     ------------------------------------------------------- */
+
+  const tests = [];
+
+  const dokument =
+    document.implementation.createHTMLDocument(
+      "Tagesziele Integrationstest"
+    );
+
+  const aufgabenId =
+    "fachTagesmissionMathematik";
+
+  const lernzeitId =
+    "fachLernzeitMathematik";
+
+  const menuId =
+    "menuLernzeitMathematik";
+
+
+  function pruefen(name, ist, soll) {
+
+    const ok = Object.is(ist, soll);
+
+    tests.push({
+
+      name,
+      ok,
+      ist,
+      soll
+
+    });
+
+    console.log(
+
+      (ok ? "OK: " : "FEHLER: ") +
+      name
+
+    );
+
+    if (!ok) {
+
+      console.error({
+
+        erwartet: soll,
+        erhalten: ist
+
+      });
+
+    }
+
+  }
+
+
+  function containerErstellen(id, anzeige) {
+
+    const container =
+      dokument.createElement("div");
+
+    container.id = id;
+
+    container.className = "fachLernzeit";
+
+    container.dataset.fach = "mathematik";
+
+    container.dataset.anzeige = anzeige;
+
+    container.hidden = true;
+
+
+    const wert =
+      dokument.createElement("span");
+
+    wert.id = id + "Wert";
+
+    container.appendChild(wert);
+
+
+    const balken =
+      dokument.createElement("div");
+
+    balken.id = id + "Balken";
+
+    balken.hidden = true;
+
+    balken.setAttribute(
+      "role",
+      "progressbar"
+    );
+
+
+    const fuellung =
+      dokument.createElement("div");
+
+    fuellung.id = id + "Fuellung";
+
+    balken.appendChild(fuellung);
+
+    container.appendChild(balken);
+
+
+    const hinweis =
+      dokument.createElement("div");
+
+    hinweis.id = id + "Hinweis";
+
+    container.appendChild(hinweis);
+
+    return container;
+
+  }
+
+
+  const rahmen =
+    dokument.createElement("div");
+
+  rahmen.className = "fachTagesziele";
+
+  rahmen.appendChild(
+
+    containerErstellen(
+      aufgabenId,
+      "aufgaben"
+    )
+
+  );
+
+  rahmen.appendChild(
+
+    containerErstellen(
+      lernzeitId,
+      "lernzeit"
+    )
+
+  );
+
+  dokument.body.appendChild(rahmen);
+
+  dokument.body.appendChild(
+
+    containerErstellen(
+      menuId,
+      "lernzeit"
+    )
+
+  );
+
+
+  let sekunden = 90;
+
+  let zielMinuten = 2;
+
+  let vollstaendig = true;
+
+  let berechnungen = 0;
+
+
+  const testLernzeit = {
+
+    heute() {
+
+      return "2026-12-06";
+
+    },
+
+    berechnen(fach, datum) {
+
+      if (
+
+        fach !== "mathematik" ||
+        datum !== "2026-12-06"
+
+      ) {
+
+        throw new Error(
+          "Unerwartete Testparameter"
+        );
+
+      }
+
+      berechnungen++;
+
+      return {
+
+        sekunden,
+        vollstaendig
+
+      };
+
+    },
+
+    zielLesen(fach) {
+
+      if (fach !== "mathematik") {
+
+        throw new Error(
+          "Unbekanntes Testfach"
+        );
+
+      }
+
+      return zielMinuten;
+
+    }
+
+  };
+
+
+  function aufgabenAktualisieren(
+    erledigt,
+    ziel,
+    erreicht
+  ) {
+
+    const daten =
+      fachTagesmissionDaten({
+
+        tagesziel: ziel,
+
+        tagesfortschritt: erledigt,
+
+        tageszielAbgeschlossen:
+          erreicht
+
+      });
+
+    return fachTagesmissionDarstellen(
+
+      daten,
+      dokument
+
+    );
+
+  }
+
+
+  function lernzeitAktualisieren() {
+
+    lernzeitContainerAktualisieren(
+
+      dokument,
+      testLernzeit
+
+    );
+
+  }
+
+
+  function element(id, zusatz = "") {
+
+    return dokument.getElementById(
+
+      id + zusatz
+
+    );
+
+  }
+
+
+  function wert(id) {
+
+    return element(
+      id,
+      "Wert"
+    ).textContent;
+
+  }
+
+
+  function hinweis(id) {
+
+    return element(
+      id,
+      "Hinweis"
+    ).textContent;
+
+  }
+
+
+  function prozent(id) {
+
+    return parseFloat(
+
+      element(
+        id,
+        "Fuellung"
+      ).style.width
+
+    );
+
+  }
+
+
+  function erreicht(id) {
+
+    return element(id)
+      .classList.contains("erreicht");
+
+  }
+
+
+  function balkenSichtbar(id) {
+
+    return !element(
+      id,
+      "Balken"
+    ).hidden;
+
+  }
+
+
+  function zustand(id) {
+
+    return JSON.stringify({
+
+      wert: wert(id),
+
+      hinweis: hinweis(id),
+
+      prozent: prozent(id),
+
+      erreicht: erreicht(id),
+
+      sichtbar: !element(id).hidden,
+
+      balken: balkenSichtbar(id),
+
+      aria: element(
+        id,
+        "Balken"
+      ).getAttribute("aria-valuenow")
+
+    });
+
+  }
+
+
+  /* -------------------------------------------------------
+     22.2 – Unterschiedliche Fortschritte
+     ------------------------------------------------------- */
+
+  console.log(
+    "===== A – UNTERSCHIEDLICHE FORTSCHRITTE ====="
+  );
+
+  aufgabenAktualisieren(3, 8, false);
+
+  const aufgabenVorher =
+    zustand(aufgabenId);
+
+  lernzeitAktualisieren();
+
+
+  pruefen(
+
+    "A01 – Aufgabenwert unverändert",
+
+    wert(aufgabenId),
+
+    "3 / 8"
+
+  );
+
+  pruefen(
+
+    "A02 – Aufgabenfortschritt korrekt",
+
+    prozent(aufgabenId),
+
+    37.5
+
+  );
+
+  pruefen(
+
+    "A03 – Aufgabenhinweis korrekt",
+
+    hinweis(aufgabenId),
+
+    "Noch 5 Aufgaben"
+
+  );
+
+  pruefen(
+
+    "A04 – Lernzeitwert korrekt",
+
+    wert(lernzeitId),
+
+    "1:30 / 2 Min."
+
+  );
+
+  pruefen(
+
+    "A05 – Lernzeitfortschritt korrekt",
+
+    prozent(lernzeitId),
+
+    75
+
+  );
+
+  pruefen(
+
+    "A06 – Lernzeithinweis korrekt",
+
+    hinweis(lernzeitId),
+
+    "Noch 0:30 Min."
+
+  );
+
+  pruefen(
+
+    "A07 – Lernzeit im Menü aktualisiert",
+
+    wert(menuId),
+
+    "1:30 / 2 Min."
+
+  );
+
+  pruefen(
+
+    "A08 – Gesamter Aufgabenzustand unverändert",
+
+    zustand(aufgabenId),
+
+    aufgabenVorher
+
+  );
+
+  pruefen(
+
+    "A09 – Nur zwei Lernzeitcontainer berechnet",
+
+    berechnungen,
+
+    2
+
+  );
+
+
+  /* -------------------------------------------------------
+     22.3 – Erreichtes Lernzeitziel
+     ------------------------------------------------------- */
+
+  console.log(
+    "===== B – LERNZEITZIEL ERREICHT ====="
+  );
+
+  sekunden = 120;
+
+  lernzeitAktualisieren();
+
+
+  pruefen(
+
+    "B01 – Lernzeitziel erreicht",
+
+    erreicht(lernzeitId),
+
+    true
+
+  );
+
+  pruefen(
+
+    "B02 – Lernzeitbalken vollständig",
+
+    prozent(lernzeitId),
+
+    100
+
+  );
+
+  pruefen(
+
+    "B03 – Lernzeit-Erfolgshinweis",
+
+    hinweis(lernzeitId),
+
+    "✓ Tagesziel erreicht"
+
+  );
+
+  pruefen(
+
+    "B04 – Aufgabenziel weiterhin offen",
+
+    erreicht(aufgabenId),
+
+    false
+
+  );
+
+  pruefen(
+
+    "B05 – Aufgabenanzeige vollständig unverändert",
+
+    zustand(aufgabenId),
+
+    aufgabenVorher
+
+  );
+
+  pruefen(
+
+    "B06 – Lernzeitziel auch im Menü erreicht",
+
+    erreicht(menuId),
+
+    true
+
+  );
+
+
+  /* -------------------------------------------------------
+     22.4 – Erreichtes Aufgabenziel
+     ------------------------------------------------------- */
+
+  console.log(
+    "===== C – AUFGABENZIEL ERREICHT ====="
+  );
+
+  sekunden = 90;
+
+  lernzeitAktualisieren();
+
+  const lernzeitVorher =
+    zustand(lernzeitId);
+
+  const menuVorher =
+    zustand(menuId);
+
+  aufgabenAktualisieren(8, 8, true);
+
+
+  pruefen(
+
+    "C01 – Aufgabenziel erreicht",
+
+    erreicht(aufgabenId),
+
+    true
+
+  );
+
+  pruefen(
+
+    "C02 – Aufgabenbalken vollständig",
+
+    prozent(aufgabenId),
+
+    100
+
+  );
+
+  pruefen(
+
+    "C03 – Aufgaben-Erfolgshinweis",
+
+    hinweis(aufgabenId),
+
+    "✓ Tagesziel erreicht"
+
+  );
+
+  pruefen(
+
+    "C04 – Lernzeitziel weiterhin offen",
+
+    erreicht(lernzeitId),
+
+    false
+
+  );
+
+  pruefen(
+
+    "C05 – Lernzeitanzeige unverändert",
+
+    zustand(lernzeitId),
+
+    lernzeitVorher
+
+  );
+
+  pruefen(
+
+    "C06 – Lernzeit im Menü unverändert",
+
+    zustand(menuId),
+
+    menuVorher
+
+  );
+
+
+  /* -------------------------------------------------------
+     22.5 – Beide Tagesziele erreicht
+     ------------------------------------------------------- */
+
+  console.log(
+    "===== D – BEIDE TAGESZIELE ERREICHT ====="
+  );
+
+  sekunden = 150;
+
+  lernzeitAktualisieren();
+
+
+  pruefen(
+
+    "D01 – Beide Ziele erreicht",
+
+    erreicht(aufgabenId) &&
+    erreicht(lernzeitId),
+
+    true
+
+  );
+
+  pruefen(
+
+    "D02 – Lernzeitbalken begrenzt",
+
+    prozent(lernzeitId),
+
+    100
+
+  );
+
+  pruefen(
+
+    "D03 – Tatsächliche Lernzeit erhalten",
+
+    wert(lernzeitId),
+
+    "2:30 / 2 Min."
+
+  );
+
+  pruefen(
+
+    "D04 – Aufgabenwert bleibt erhalten",
+
+    wert(aufgabenId),
+
+    "8 / 8"
+
+  );
+
+
+  /* -------------------------------------------------------
+     22.6 – Deaktiviertes Lernzeitziel
+     ------------------------------------------------------- */
+
+  console.log(
+    "===== E – LERNZEITZIEL DEAKTIVIERT ====="
+  );
+
+  aufgabenAktualisieren(3, 8, false);
+
+  const aufgabenOhneLernzeitziel =
+    zustand(aufgabenId);
+
+  zielMinuten = 0;
+
+  lernzeitAktualisieren();
+
+
+  pruefen(
+
+    "E01 – Lernzeit ohne Ziel sichtbar",
+
+    wert(lernzeitId),
+
+    "2:30 Min."
+
+  );
+
+  pruefen(
+
+    "E02 – Lernzeitbalken ausgeblendet",
+
+    balkenSichtbar(lernzeitId),
+
+    false
+
+  );
+
+  pruefen(
+
+    "E03 – Kein Lernzeit-Erfolgsstatus",
+
+    erreicht(lernzeitId),
+
+    false
+
+  );
+
+  pruefen(
+
+    "E04 – Hinweis ohne Lernzeitziel",
+
+    hinweis(lernzeitId),
+
+    "Kein Lernzeitziel festgelegt"
+
+  );
+
+  pruefen(
+
+    "E05 – Aufgabenziel vollständig unverändert",
+
+    zustand(aufgabenId),
+
+    aufgabenOhneLernzeitziel
+
+  );
+
+
+  /* -------------------------------------------------------
+     22.7 – Unvollständige Lernzeitdaten
+     ------------------------------------------------------- */
+
+  console.log(
+    "===== F – UNVOLLSTÄNDIGE LERNZEITDATEN ====="
+  );
+
+  zielMinuten = 2;
+
+  vollstaendig = false;
+
+  lernzeitAktualisieren();
+
+
+  pruefen(
+
+    "F01 – Unvollständige Daten gekennzeichnet",
+
+    hinweis(lernzeitId),
+
+    "Tagesdaten noch nicht vollständig geladen"
+
+  );
+
+  pruefen(
+
+    "F02 – Kein falscher Lernzeiterfolg",
+
+    erreicht(lernzeitId),
+
+    false
+
+  );
+
+  pruefen(
+
+    "F03 – Lernzeitbalken ausgeblendet",
+
+    balkenSichtbar(lernzeitId),
+
+    false
+
+  );
+
+  pruefen(
+
+    "F04 – Aufgabenanzeige unverändert",
+
+    zustand(aufgabenId),
+
+    aufgabenOhneLernzeitziel
+
+  );
+
+
+  /* -------------------------------------------------------
+     22.8 – Wiederholte Aktualisierungen
+     ------------------------------------------------------- */
+
+  console.log(
+    "===== G – WIEDERHOLTE AKTUALISIERUNGEN ====="
+  );
+
+  vollstaendig = true;
+
+  berechnungen = 0;
+
+  let aufgabenUnveraendert = true;
+
+  let lernzeitUnveraendert = true;
+
+
+  for (let i = 1; i <= 20; i++) {
+
+    aufgabenAktualisieren(
+
+      i % 8,
+
+      8,
+
+      false
+
+    );
+
+    const vorherAufgaben =
+      zustand(aufgabenId);
+
+    sekunden = i * 10;
+
+    lernzeitAktualisieren();
+
+    if (
+
+      zustand(aufgabenId) !==
+      vorherAufgaben
+
+    ) {
+
+      aufgabenUnveraendert = false;
+
+    }
+
+    const vorherLernzeit =
+      zustand(lernzeitId);
+
+    aufgabenAktualisieren(
+
+      (i + 1) % 8,
+
+      8,
+
+      false
+
+    );
+
+    if (
+
+      zustand(lernzeitId) !==
+      vorherLernzeit
+
+    ) {
+
+      lernzeitUnveraendert = false;
+
+    }
+
+  }
+
+
+  pruefen(
+
+    "G01 – Aufgaben bei 20 Lernzeitupdates unverändert",
+
+    aufgabenUnveraendert,
+
+    true
+
+  );
+
+  pruefen(
+
+    "G02 – Lernzeit bei 20 Aufgabenupdates unverändert",
+
+    lernzeitUnveraendert,
+
+    true
+
+  );
+
+  pruefen(
+
+    "G03 – Genau 40 Lernzeitberechnungen",
+
+    berechnungen,
+
+    40
+
+  );
+
+  pruefen(
+
+    "G04 – Abschließender Aufgabenwert",
+
+    wert(aufgabenId),
+
+    "5 / 8"
+
+  );
+
+  pruefen(
+
+    "G05 – Abschließender Lernzeitwert",
+
+    wert(lernzeitId),
+
+    "3:20 / 2 Min."
+
+  );
+
+  pruefen(
+
+    "G06 – Menü und Fachkachel synchron",
+
+    wert(menuId),
+
+    wert(lernzeitId)
+
+  );
+
+
+  /* -------------------------------------------------------
+     22.9 – Testergebnis
+     ------------------------------------------------------- */
+
+  const bestanden = tests.filter(
+
+    t => t.ok
+
+  ).length;
+
+  console.log(
+    "========================================"
+  );
+
+  console.log(
+
+    bestanden + "/" + tests.length +
+
+    " Tagesziel-Integrationstests bestanden."
+
+  );
+
+  console.log(
+    "Isoliertes HTML-Testdokument verwendet."
+  );
+
+  console.log(
+    "Keine echten Serveranfragen ausgeführt."
+  );
+
+  console.log(
+    "Keine Tabellendaten verändert."
+  );
+
+  return {
+
+    bestanden,
+
+    gesamt: tests.length,
+
+    fehler: tests.filter(
+      t => !t.ok
+    )
+
+  };
+
+}
