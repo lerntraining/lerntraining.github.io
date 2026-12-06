@@ -3324,9 +3324,11 @@ function elternAppStarten() {
     zeitKarte
   );
 
-  elternHistorieInitialisieren();
+    elternHistorieInitialisieren();
 
   ereignisseEinrichten();
+
+  elternDatumswechselEinrichten();
 
   console.log(
 
