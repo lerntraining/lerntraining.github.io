@@ -29,6 +29,7 @@
    22 – Historische Backend-Kommunikation\n   
    23 – Backend-Kompatibilitätstests
    28 – Zeitübersicht – Klappfunktionstests
+   29 – Heutiger Fortschritt – Lernzeittests
 
    ========================================================= */
 
@@ -8956,3 +8957,547 @@ function elternZeituebersichtTesten() {
 /* =====================================================
    ENDE – ZEITÜBERSICHT-KLAPPFUNKTIONSTESTS
    ===================================================== */
+
+
+/* =========================================================
+   29 – HEUTIGER FORTSCHRITT – LERNZEITTESTS
+   VERSION 1.5.2
+   ========================================================= */
+
+function elternLernzeitFortschrittTesten() {
+
+  let bestanden = 0;
+  let gesamt = 0;
+
+  const fehler = [];
+
+  const originalDaten = Eltern.daten;
+  const originalZeitraum = Eltern.zeitraum;
+
+  const ids = [
+    "aufgabenGesamt",
+    "aufgabenGeloest",
+    "ersterVersuch",
+    "erfolgsquote",
+    "erfolgsBalken",
+    "tagesFortschritt",
+    "tagesFortschrittBalken",
+    "lernzeitFortschrittBereich",
+    "lernzeitFortschritt",
+    "lernzeitFortschrittLeiste",
+    "lernzeitFortschrittBalken",
+    "lernzeitFortschrittHinweis",
+    "uebungsFortschritt",
+    "uebungsFortschrittBalken"
+  ];
+
+
+  /* -----------------------------------------------------
+     29.1 – TESTUMGEBUNG
+     ----------------------------------------------------- */
+
+  const fehlendeElemente = ids.filter(
+    id => !$(id)
+  );
+
+  if (fehlendeElemente.length) {
+
+    throw new Error(
+      "Fehlende HTML-Elemente: " +
+      fehlendeElemente.join(", ")
+    );
+
+  }
+
+  const originalAnzeige = ids.map(id => {
+
+    const element = $(id);
+
+    return {
+      element,
+      attribute: Array.from(
+        element.attributes,
+        attribut => [
+          attribut.name,
+          attribut.value
+        ]
+      ),
+      kinder: Array.from(element.childNodes)
+    };
+
+  });
+
+  function test(name, pruefung) {
+
+    gesamt++;
+
+    try {
+
+      if (pruefung() !== true) {
+
+        throw new Error(
+          "Erwartetes Ergebnis nicht erreicht."
+        );
+
+      }
+
+      bestanden++;
+
+      console.log("✓ " + name);
+
+    } catch (error) {
+
+      fehler.push({
+        name,
+        meldung: error.message
+      });
+
+      console.error(
+        "✗ " + name,
+        error.message
+      );
+
+    }
+
+  }
+
+
+  /* -----------------------------------------------------
+     29.2 – SIMULIERTE TAGESDATEN
+     ----------------------------------------------------- */
+
+  function datenSetzen(
+    sekunden,
+    zielMinuten,
+    zeitraum = "heute"
+  ) {
+
+    const zielSekunden = zielMinuten * 60;
+
+    const aktiv = zielMinuten > 0;
+
+    const erreicht =
+      aktiv && sekunden >= zielSekunden;
+
+    Eltern.zeitraum = zeitraum;
+
+    Eltern.daten = {
+
+      mathematik: {
+        aufgaben: 10,
+        geloest: 8,
+        ersterVersuch: 6,
+        erfolgsquote: 80,
+        rechenarten: []
+      },
+
+      stand: {
+        tagesfortschritt: 3,
+        tagesziel: 8,
+        uebungsfortschritt: 2,
+        uebungsziel: 5
+      },
+
+      tagesziele: {
+        faecher: {
+          mathematik: {
+            lernzeit: {
+
+              sekunden,
+              zielMinuten,
+              zielSekunden,
+              aktiv,
+              erreicht,
+
+              restSekunden: Math.max(
+                0,
+                zielSekunden - sekunden
+              ),
+
+              fortschrittProzent: aktiv
+                ? Math.min(
+                    100,
+                    sekunden / zielSekunden * 100
+                  )
+                : 0
+
+            }
+          }
+        }
+      }
+
+    };
+
+    matheStatistikAnzeigen();
+
+  }
+
+  function anzeigeLesen() {
+
+    const balken =
+      $("lernzeitFortschrittBalken");
+
+    const leiste =
+      $("lernzeitFortschrittLeiste");
+
+    return {
+
+      sichtbar:
+        !$("lernzeitFortschrittBereich").hidden,
+
+      wert:
+        $("lernzeitFortschritt").textContent,
+
+      hinweis:
+        $("lernzeitFortschrittHinweis").textContent,
+
+      breite:
+        balken.style.width,
+
+      gruen:
+        balken.classList.contains("gruen"),
+
+      gold:
+        balken.classList.contains("gold"),
+
+      leisteSichtbar:
+        !leiste.hidden,
+
+      aria:
+        leiste.getAttribute("aria-valuenow"),
+
+      tagestraining:
+        $("tagesFortschritt").textContent,
+
+      tagestrainingBreite:
+        $("tagesFortschrittBalken").style.width,
+
+      uebungsbonus:
+        $("uebungsFortschritt").textContent,
+
+      uebungsbonusBreite:
+        $("uebungsFortschrittBalken").style.width
+
+    };
+
+  }
+
+
+  /* -----------------------------------------------------
+     29.3 – LERNZEIT UND ZIELFORTSCHRITT
+     ----------------------------------------------------- */
+
+  try {
+
+    console.log(
+      "=== HEUTIGER FORTSCHRITT – TESTS ==="
+    );
+
+    datenSetzen(0, 2);
+
+    test("01 – Lernzeitbereich sichtbar", () =>
+      anzeigeLesen().sichtbar
+    );
+
+    test("02 – Startwert 0:00 / 2 Min.", () =>
+      anzeigeLesen().wert === "0:00 / 2 Min."
+    );
+
+    test("03 – Leerer Fortschrittsbalken", () =>
+      anzeigeLesen().breite === "0%"
+    );
+
+    test("04 – Lernzeitziel aktiv", () =>
+      anzeigeLesen().leisteSichtbar
+    );
+
+    test("05 – Verbleibende Zeit 2 Minuten", () =>
+      anzeigeLesen().hinweis === "Noch 2:00 Min."
+    );
+
+
+    datenSetzen(90, 2);
+
+    test("06 – Teilweise erreichte Lernzeit", () =>
+      anzeigeLesen().wert === "1:30 / 2 Min."
+    );
+
+    test("07 – Fortschritt 75 Prozent", () =>
+      anzeigeLesen().breite === "75%"
+    );
+
+    test("08 – Verbleibende Zeit 30 Sekunden", () =>
+      anzeigeLesen().hinweis === "Noch 0:30 Min."
+    );
+
+    test("09 – Goldener Fortschrittsbalken", () =>
+      anzeigeLesen().gold &&
+      !anzeigeLesen().gruen
+    );
+
+    test("10 – Barrierefreier Fortschrittswert", () =>
+      anzeigeLesen().aria === "75"
+    );
+
+
+    datenSetzen(119.5, 2);
+
+    test("11 – Lernzeit wird abgerundet", () =>
+      anzeigeLesen().wert === "1:59 / 2 Min."
+    );
+
+    test("12 – Restzeit wird aufgerundet", () =>
+      anzeigeLesen().hinweis === "Noch 0:01 Min."
+    );
+
+    test("13 – Ziel noch nicht erreicht", () =>
+      !anzeigeLesen().gruen
+    );
+
+
+    datenSetzen(120, 2);
+
+    test("14 – Lernzeitziel exakt erreicht", () =>
+      anzeigeLesen().wert === "2:00 / 2 Min."
+    );
+
+    test("15 – Fortschritt 100 Prozent", () =>
+      anzeigeLesen().breite === "100%"
+    );
+
+    test("16 – Grüner Erfolgsbalken", () =>
+      anzeigeLesen().gruen &&
+      !anzeigeLesen().gold
+    );
+
+    test("17 – Erfolgshinweis vorhanden", () =>
+      anzeigeLesen().hinweis ===
+        "✓ Tagesziel erreicht"
+    );
+
+
+    datenSetzen(185, 2);
+
+    test("18 – Überschrittene Lernzeit sichtbar", () =>
+      anzeigeLesen().wert === "3:05 / 2 Min."
+    );
+
+    test("19 – Balken maximal 100 Prozent", () =>
+      anzeigeLesen().breite === "100%"
+    );
+
+    test("20 – Ziel bleibt erreicht", () =>
+      anzeigeLesen().gruen
+    );
+
+
+    /* ---------------------------------------------------
+       29.4 – DEAKTIVIERTE UND FEHLENDE TAGESZIELE
+       --------------------------------------------------- */
+
+    datenSetzen(185, 0);
+
+    test("21 – Lernzeit ohne Ziel sichtbar", () =>
+      anzeigeLesen().sichtbar &&
+      anzeigeLesen().wert === "3:05 Min."
+    );
+
+    test("22 – Balken ohne Ziel ausgeblendet", () =>
+      !anzeigeLesen().leisteSichtbar
+    );
+
+    test("23 – Hinweis auf deaktiviertes Ziel", () =>
+      anzeigeLesen().hinweis ===
+        "Kein Lernzeitziel festgelegt"
+    );
+
+    test("24 – Keine grüne Erfolgsdarstellung", () =>
+      !anzeigeLesen().gruen
+    );
+
+
+    delete Eltern.daten.tagesziele;
+
+    matheStatistikAnzeigen();
+
+    test("25 – Fehlende Tagesdaten ausgeblendet", () =>
+      !anzeigeLesen().sichtbar
+    );
+
+
+    datenSetzen(90, 2);
+
+    test("26 – Anzeige nach Datenrückkehr sichtbar", () =>
+      anzeigeLesen().sichtbar &&
+      anzeigeLesen().leisteSichtbar &&
+      anzeigeLesen().breite === "75%"
+    );
+
+
+    /* ---------------------------------------------------
+       29.5 – UNABHÄNGIGKEIT VOM STATISTIKZEITRAUM
+       --------------------------------------------------- */
+
+    const referenz = anzeigeLesen();
+
+    [
+      "heute",
+      "woche",
+      "monat",
+      "jahr",
+      "gesamt"
+
+    ].forEach(zeitraum => {
+
+      datenSetzen(90, 2, zeitraum);
+
+      test(
+        "Tagesfortschritt unverändert: " + zeitraum,
+        () =>
+          JSON.stringify(anzeigeLesen()) ===
+          JSON.stringify(referenz)
+      );
+
+    });
+
+
+    /* ---------------------------------------------------
+       29.6 – BESTEHENDE FORTSCHRITTSANZEIGEN
+       --------------------------------------------------- */
+
+    test("32 – Tagestraining unverändert", () =>
+      anzeigeLesen().tagestraining === "3 / 8"
+    );
+
+    test("33 – Tagestrainingsbalken unverändert", () =>
+      anzeigeLesen().tagestrainingBreite === "37.5%"
+    );
+
+    test("34 – Übungsbonus unverändert", () =>
+      anzeigeLesen().uebungsbonus === "2 / 5"
+    );
+
+    test("35 – Übungsbonusbalken unverändert", () =>
+      anzeigeLesen().uebungsbonusBreite === "40%"
+    );
+
+
+    /* ---------------------------------------------------
+       29.7 – WIEDERHOLTE AKTUALISIERUNG
+       --------------------------------------------------- */
+
+    for (let i = 0; i < 10; i++) {
+
+      datenSetzen(120, 2);
+      datenSetzen(30, 2);
+
+    }
+
+    test("36 – Fortschritt erneut korrekt", () =>
+      anzeigeLesen().wert === "0:30 / 2 Min." &&
+      anzeigeLesen().breite === "25%"
+    );
+
+    test("37 – Erfolgsfarbe korrekt zurückgesetzt", () =>
+      !anzeigeLesen().gruen &&
+      anzeigeLesen().gold
+    );
+
+    test("38 – Restzeit erneut korrekt", () =>
+      anzeigeLesen().hinweis === "Noch 1:30 Min."
+    );
+
+    test("39 – Tagestraining weiterhin unverändert", () =>
+      anzeigeLesen().tagestraining === "3 / 8"
+    );
+
+    test("40 – Übungsbonus weiterhin unverändert", () =>
+      anzeigeLesen().uebungsbonus === "2 / 5"
+    );
+
+  } finally {
+
+
+    /* ---------------------------------------------------
+       29.8 – ORIGINALZUSTAND WIEDERHERSTELLEN
+       --------------------------------------------------- */
+
+    Eltern.daten = originalDaten;
+    Eltern.zeitraum = originalZeitraum;
+
+    originalAnzeige.forEach(eintrag => {
+
+      const element = eintrag.element;
+
+      Array.from(element.attributes).forEach(
+        attribut => {
+          element.removeAttribute(attribut.name);
+        }
+      );
+
+      eintrag.attribute.forEach(
+        ([name, wert]) => {
+          element.setAttribute(name, wert);
+        }
+      );
+
+      element.replaceChildren(
+        ...eintrag.kinder
+      );
+
+    });
+
+  }
+
+
+  /* -----------------------------------------------------
+     29.9 – GESAMTERGEBNIS
+     ----------------------------------------------------- */
+
+  console.log(
+    "========================================"
+  );
+
+  console.log(
+    bestanden + "/" + gesamt +
+    " Lernzeit-Fortschrittstests bestanden."
+  );
+
+  console.log(
+    "Originalzustand wiederhergestellt."
+  );
+
+  console.log(
+    "Keine Serveranfragen durchgeführt."
+  );
+
+  console.log(
+    "Keine Einstellungen gespeichert."
+  );
+
+  console.log(
+    "Keine Tabellendaten verändert."
+  );
+
+  console.log(
+    "========================================"
+  );
+
+  if (fehler.length) {
+
+    console.table(fehler);
+
+  }
+
+  return {
+    bestanden,
+    gesamt,
+    fehler
+  };
+
+}
+
+
+/* =========================================================
+   ENDE – HEUTIGER FORTSCHRITT – LERNZEITTESTS
+   ========================================================= */
