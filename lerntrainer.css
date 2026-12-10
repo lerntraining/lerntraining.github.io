@@ -1165,6 +1165,12 @@ input {
         10.3 – Fortschrittsbalken und Zielstatus
         10.4 – Erreichtes Lernzeitziel
         10.5 – Responsive Darstellung
+   11 – Lernzeit auf der Trainingsseite
+        11.1 – Integration in die Statistikkarte
+        11.2 – Anordnung der Anzeigeelemente
+        11.3 – Farben und Fortschrittsbalken
+        11.4 – Erreichtes Lernzeitziel
+        11.5 – Kompakte Darstellung
    ========================================================= */
 
 
@@ -1951,3 +1957,239 @@ input {
 /* =========================================================
    ENDE – LERNZEIT IM MATHEMATIK-MENÜ
    ========================================================= */
+
+/* =========================================================
+   11 – LERNZEIT AUF DER TRAININGSSEITE
+   Version 1.5.2
+   ========================================================= */
+
+
+/* ---------------------------------------------------------
+   11.1 – Integration in die Statistikkarte
+   --------------------------------------------------------- */
+
+#trainingsseite .fachLernzeit {
+
+  box-sizing: border-box;
+
+  width: 100%;
+
+  margin: 12px 0 0;
+
+  padding: 12px 0 0;
+
+  background: transparent;
+
+  border: none;
+
+  border-top: 1px solid #d5b77b;
+
+  border-radius: 0;
+
+  box-shadow: none;
+
+  text-align: center;
+
+}
+
+
+/* ---------------------------------------------------------
+   11.2 – Anordnung der Anzeigeelemente
+   --------------------------------------------------------- */
+
+#trainingsseite .fachLernzeit {
+
+  display: flex;
+
+  flex-direction: column;
+
+  align-items: stretch;
+
+}
+
+
+/* Überschrift und Zeitangabe als einzelne
+   Elemente innerhalb der Lernzeitanzeige
+   anordnen. */
+
+#trainingsseite .fachLernzeitKopf {
+
+  display: contents;
+
+}
+
+#trainingsseite .fachLernzeitTitel {
+
+  order: 1;
+
+}
+
+#trainingsseite .fachLernzeitBalken {
+
+  order: 2;
+
+}
+
+#trainingsseite .fachLernzeitWert {
+
+  order: 3;
+
+}
+
+#trainingsseite .fachLernzeitHinweis {
+
+  order: 4;
+
+}
+
+
+/* ---------------------------------------------------------
+   11.3 – Farben und Fortschrittsbalken
+   --------------------------------------------------------- */
+
+#trainingsseite .fachLernzeitTitel {
+
+  color: #79500e;
+
+  font-size: 15px;
+
+  font-weight: bold;
+
+  line-height: normal;
+
+}
+
+#trainingsseite .fachLernzeitBalken {
+
+  width: 100%;
+
+  height: 16px;
+
+  margin: 10px 0;
+
+  background: #e2d4b8;
+
+  border-radius: 20px;
+
+}
+
+#trainingsseite .fachLernzeitFuellung {
+
+  background: linear-gradient(
+
+    90deg,
+
+    #d99a16,
+
+    #ffda59
+
+  );
+
+  border-radius: 20px;
+
+}
+
+#trainingsseite .fachLernzeitWert {
+
+  color: #896015;
+
+  font-size: 16px;
+
+  font-weight: bold;
+
+  font-variant-numeric: tabular-nums;
+
+}
+
+#trainingsseite .fachLernzeitHinweis {
+
+  color: #79500e;
+
+  font-size: 13px;
+
+  font-weight: normal;
+
+  margin-top: 5px;
+
+  line-height: normal;
+
+}
+
+
+/* ---------------------------------------------------------
+   11.4 – Erreichtes Lernzeitziel
+   --------------------------------------------------------- */
+
+#trainingsseite .fachLernzeit.erreicht {
+
+  background: transparent;
+
+  border: none;
+
+  border-top: 1px solid #d5b77b;
+
+}
+
+#trainingsseite .fachLernzeit.erreicht
+.fachLernzeitFuellung {
+
+  background: linear-gradient(
+
+    90deg,
+
+    #166534,
+
+    #16a34a
+
+  );
+
+}
+
+#trainingsseite .fachLernzeit.erreicht
+.fachLernzeitWert,
+
+#trainingsseite .fachLernzeit.erreicht
+.fachLernzeitHinweis {
+
+  color: #166534;
+
+  font-weight: bold;
+
+}
+
+
+/* ---------------------------------------------------------
+   11.5 – Kompakte Darstellung
+   --------------------------------------------------------- */
+
+@media (max-height: 750px) {
+
+  #trainingsseite .fachLernzeit {
+
+    margin-top: 7px;
+
+    padding-top: 7px;
+
+  }
+
+  #trainingsseite .fachLernzeitBalken {
+
+    height: 12px;
+
+    margin: 6px 0;
+
+  }
+
+  #trainingsseite .fachLernzeitHinweis {
+
+    margin-top: 4px;
+
+  }
+
+}
+
+
+/* =========================================================
+   ENDE – LERNZEIT AUF DER TRAININGSSEITE
+   ========================================================= */
+
