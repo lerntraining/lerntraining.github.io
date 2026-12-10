@@ -1157,7 +1157,14 @@ input {
         09.1 – Fachbeschreibung
         09.2 – Tageszielcontainer
         09.3 – Einheitliche Fortschrittsbalken
-        09.4 – Responsive Darstellung
+        09.4 – Unabhängige Erfolgsdarstellung
+        09.5 – Responsive Darstellung
+   10 – Lernzeit im Mathematik-Menü
+        10.1 – Integration in die Missionskarte
+        10.2 – Überschrift und Zeitangabe
+        10.3 – Fortschrittsbalken und Zielstatus
+        10.4 – Erreichtes Lernzeitziel
+        10.5 – Responsive Darstellung
    ========================================================= */
 
 
@@ -1751,4 +1758,196 @@ input {
 }
 /* =========================================================
    ENDE – KOMPAKTE TAGESZIELE
+   ========================================================= */
+
+/* =========================================================
+   10 – LERNZEIT IM MATHEMATIK-MENÜ
+   Version 1.5.2
+   ========================================================= */
+
+
+/* ---------------------------------------------------------
+   10.1 – Integration in die Missionskarte
+   --------------------------------------------------------- */
+
+#startseite .missionsKarte .fachLernzeit {
+
+  width: 100%;
+
+  margin: 16px 0 12px;
+
+  padding: 14px 0 0;
+
+  background: transparent;
+
+  border: none;
+
+  border-top: 1px solid #51637a;
+
+  border-radius: 0;
+
+  box-shadow: none;
+
+  text-align: center;
+
+}
+
+
+/* ---------------------------------------------------------
+   10.2 – Überschrift und Zeitangabe
+   --------------------------------------------------------- */
+
+#startseite .missionsKarte .fachLernzeitKopf {
+
+  display: flex;
+
+  flex-direction: column;
+
+  align-items: center;
+
+  justify-content: center;
+
+  gap: 0;
+
+}
+
+#startseite .missionsKarte .fachLernzeitTitel {
+
+  color: #ffe4a3;
+
+  font-size: 20px;
+
+  font-weight: bold;
+
+}
+
+#startseite .missionsKarte .fachLernzeitWert {
+
+  color: var(--gold);
+
+  font-size: 30px;
+
+  font-weight: bold;
+
+  font-variant-numeric: tabular-nums;
+
+  margin: 10px 0;
+
+}
+
+
+/* ---------------------------------------------------------
+   10.3 – Fortschrittsbalken und Zielstatus
+   --------------------------------------------------------- */
+
+#startseite .missionsKarte .fachLernzeitBalken {
+
+  height: 14px;
+
+  margin: 0 0 10px;
+
+  background: #091525;
+
+  border-radius: 20px;
+
+}
+
+#startseite .missionsKarte .fachLernzeitFuellung {
+
+  background: linear-gradient(
+
+    90deg,
+
+    #d99a16,
+
+    #ffda59
+
+  );
+
+}
+
+#startseite .missionsKarte .fachLernzeitHinweis {
+
+  color: #d3e2ef;
+
+  font-size: 15px;
+
+  font-weight: normal;
+
+  margin: 8px 0;
+
+}
+
+
+/* ---------------------------------------------------------
+   10.4 – Erreichtes Lernzeitziel
+   --------------------------------------------------------- */
+
+#startseite .missionsKarte .fachLernzeit.erreicht {
+
+  background: transparent;
+
+  border: none;
+
+  border-top: 1px solid #51637a;
+
+}
+
+#startseite .missionsKarte .fachLernzeit.erreicht
+.fachLernzeitFuellung {
+
+  background: linear-gradient(
+
+    90deg,
+
+    #229954,
+
+    #4ade80
+
+  );
+
+}
+
+#startseite .missionsKarte .fachLernzeit.erreicht
+.fachLernzeitWert,
+
+#startseite .missionsKarte .fachLernzeit.erreicht
+.fachLernzeitHinweis {
+
+  color: #86efac;
+
+  font-weight: bold;
+
+}
+
+
+/* ---------------------------------------------------------
+   10.5 – Responsive Darstellung
+   --------------------------------------------------------- */
+
+@media (max-width: 380px) {
+
+  #startseite .missionsKarte .fachLernzeitTitel {
+
+    font-size: 18px;
+
+  }
+
+  #startseite .missionsKarte .fachLernzeitWert {
+
+    font-size: 26px;
+
+  }
+
+  #startseite .missionsKarte .fachLernzeitHinweis {
+
+    font-size: 13px;
+
+  }
+
+}
+
+
+/* =========================================================
+   ENDE – LERNZEIT IM MATHEMATIK-MENÜ
    ========================================================= */
