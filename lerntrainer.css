@@ -2335,7 +2335,7 @@ input {
    Originale Bildproportionen und Titel bleiben erhalten. */
 @media (orientation: portrait) and (min-width: 480px) and (max-height: 1200px) and (pointer: coarse) {
   #faecherseite {
-    zoom: 0.90;
+    zoom: 0.85;
     width: min(720px, calc(100vw - 28px));
     max-width: none;
     margin-inline: auto;
