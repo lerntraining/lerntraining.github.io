@@ -26,6 +26,7 @@
    16 – Abschlussseite
    17 – Anmeldung und Meldungen
    18 – Kompakte Darstellung
+   12 (Erweiterung) – Tablet-Layout, ansichtsbezogene Feinabstimmung
 
    ========================================================= */
 
@@ -2301,4 +2302,35 @@ input {
   #trainingsseite #pruefen { margin: 4px 0; padding: 8px; font-size: 20px; min-height: 44px; }
   #trainingsseite .grau { margin: 4px 0; padding: 8px; min-height: 44px; }
   #trainingsseite .speicherStatus { font-size: 13px; line-height: 1.25; }
+}
+
+/* 12.3 – Ansichtsbezogene Feinabstimmung (1.5.2.11)
+   Tablet-Hochformat; keine Änderung der Trainingslogik. */
+@media (orientation: portrait) and (min-width: 480px) and (max-height: 1200px) and (pointer: coarse) {
+  #faecherseite .banner img { max-height: 35vh; object-fit: contain; }
+  #faecherseite .bannerTitel { display: none; } /* Titel bereits im Bannerbild */
+  #faecherseite .bannerUntertitel { padding: 6px 8px; }
+  #faecherseite .abschnittTitel { margin: 10px 0 7px; }
+  #faecherseite .fachKachel img { max-height: 19vh; }
+  #faecherseite .versionsText { margin: 10px 0 4px; }
+  #startseite .fachKopf { padding: 13px; }
+  #startseite .fachBild { width: clamp(100px, 15vh, 150px); }
+  #startseite .missionsKarte { padding: 12px; margin: 9px 0; }
+  #startseite .menuTaste { padding: 12px 8px; }
+  #trainingsseite .karte { padding: 11px; }
+  #trainingsseite .grosseZahl { font-size: 37px; }
+  #trainingsseite .zahlenblock button { height: clamp(46px, 6vh, 68px); font-size: 29px; }
+  #trainingsseite .fachLernzeitTitel, #trainingsseite #fortschrittTitel { font-size: 14px; }
+  #trainingsseite .fachLernzeitWert, #trainingsseite #fortschrittText { font-size: 15px; }
+  #abschlussseite .szenenBild { max-height: 24vh; }
+  #abschlussseite #abschlussTitel { margin: 5px 0; font-size: 26px; }
+  #abschlussseite .schatzKarte { padding: 10px; margin: 7px 0; }
+  #abschlussseite .schatzKarte h2 { margin: 4px 0; }
+  #abschlussseite .schatzGold { font-size: 38px; margin: 5px 0; }
+  #abschlussseite .schatzGesamt { margin-top: 7px; padding-top: 7px; }
+  #abschlussseite .karte { padding: 10px; margin: 7px 0; }
+  #abschlussseite .karte h3, #abschlussseite .karte p { margin: 6px 0; }
+  #abschlussseite .zaehler { margin-top: 6px; }
+  #abschlussseite .zaehler div { padding: 5px 2px; }
+  #abschlussseite .blau, #abschlussseite .grau { padding: 10px; margin: 5px 0; }
 }
