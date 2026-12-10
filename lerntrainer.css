@@ -14,11 +14,13 @@
    06 – Gold und Piratenrang
    07 – Fächerauswahl
    08 – Mathematik-Menü
+        08.1 – Erfolgsfarbe der Tagesmission
    09 – Kopfzeile und Stoppuhr
    10 – Trainingsstatistik
    11 – Rechenaufgaben
    12 – Zahlenblock
    13 – Fortschrittsbalken
+        13.1 – Erfolgsfarbe im Training
    14 – Pausenbildschirm
    15 – Bestätigungsdialog
    16 – Abschlussseite
@@ -563,6 +565,11 @@ input {
 }
 
 
+/* 08.1 – Erfolgsfarbe der Tagesmission */
+#menuTagesBalken.erreicht {
+  background: linear-gradient(90deg, #229954, #4ade80);
+}
+
 /* Abgeschlossenes Tagestraining */
 
 #tagesTaste.erledigt {
@@ -844,6 +851,14 @@ input {
   width: 0%;
   border-radius: 20px;
   transition: width 0.3s;
+}
+
+/* 13.1 – Erfolgsfarbe im Training.
+   training.js setzt die Breite über style.width.
+   Nur ein vollständig gefüllter Balken wird grün. */
+#balken[style*="width: 100%"],
+#balken[style*="width:100%"] {
+  background: linear-gradient(90deg, #166534, #16a34a);
 }
 
 #fortschrittText {
@@ -1171,6 +1186,7 @@ input {
         11.3 – Farben und Fortschrittsbalken
         11.4 – Erreichtes Lernzeitziel
         11.5 – Kompakte Darstellung
+        11.6 – Reihenfolge und Trennlinie
    ========================================================= */
 
 
@@ -2188,6 +2204,24 @@ input {
 
 }
 
+
+/* 11.6 – Reihenfolge und Trennlinie */
+#trainingsseite .fachLernzeit,
+#trainingsseite .fachLernzeit.erreicht {
+  border-top: none;
+  padding-top: 0;
+}
+
+#trainingsseite .fachLernzeit:not([hidden]) + #fortschritt {
+  border-top: 1px solid #d5b77b;
+  padding-top: 12px;
+}
+
+@media (max-height: 750px) {
+  #trainingsseite .fachLernzeit:not([hidden]) + #fortschritt {
+    padding-top: 7px;
+  }
+}
 
 /* =========================================================
    ENDE – LERNZEIT AUF DER TRAININGSSEITE
