@@ -1180,6 +1180,7 @@ input {
         10.3 – Fortschrittsbalken und Zielstatus
         10.4 – Erreichtes Lernzeitziel
         10.5 – Responsive Darstellung
+        10.6 – Reihenfolge und Trennlinie
    11 – Lernzeit auf der Trainingsseite
         11.1 – Integration in die Statistikkarte
         11.2 – Anordnung der Anzeigeelemente
@@ -1967,6 +1968,21 @@ input {
 
   }
 
+}
+
+
+/* 10.6 – Reihenfolge und Trennlinie */
+#startseite .missionsKarte .fachLernzeit,
+#startseite .missionsKarte .fachLernzeit.erreicht {
+  border-top: none;
+  padding-top: 0;
+  margin-top: 0;
+}
+
+#startseite .missionsKarte .fachLernzeit:not([hidden]) + .missionsTitel {
+  border-top: 1px solid #51637a;
+  padding-top: 14px;
+  margin-top: 16px;
 }
 
 
