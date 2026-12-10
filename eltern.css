@@ -2654,3 +2654,58 @@ input[type="range"].lernzeitziel-regler::-moz-range-thumb {
 /* =====================================================
    ENDE – EINKLAPPBARE ZEITÜBERSICHT
    ===================================================== */
+
+
+/* =====================================================
+   VERSION 1.5.2 – HEUTIGER LERNZEITFORTSCHRITT
+   =====================================================
+
+   01 – Fortschrittswert
+   02 – Fortschrittsbalken
+   03 – Erreichtes Lernzeitziel
+
+   ===================================================== */
+
+
+/* =====================================================
+   01 – FORTSCHRITTSWERT
+   ===================================================== */
+
+#fachStatistik strong {
+
+  font-variant-numeric: tabular-nums;
+
+}
+
+
+/* =====================================================
+   02 – FORTSCHRITTSBALKEN
+   ===================================================== */
+
+#fachStatistik .fortschritt-innen.gold {
+
+  background: var(--gold);
+
+}
+
+
+/* =====================================================
+   03 – ERREICHTES LERNZEITZIEL
+   ===================================================== */
+
+#fachStatistik .fortschritt-innen.gruen {
+
+  background: var(--gruen);
+
+}
+
+#fachStatistik .zeit-zeile strong.erreicht {
+
+  color: var(--gruen);
+
+}
+
+
+/* =====================================================
+   ENDE – HEUTIGER LERNZEITFORTSCHRITT
+   ===================================================== */
