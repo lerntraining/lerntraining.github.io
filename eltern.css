@@ -1,119 +1,96 @@
 
-@media (max-width: 600px) {
+/* =========================================
+   LERNTRAINER – ELTERNZENTRALE 1.5
+   DARK MODE STANDARD
+   ========================================= */
 
-  .zeituebersicht {
 
-    padding: 14px;
+/* =========================================
+   DUNKELMODUS – STANDARD
+   ========================================= */
 
-  }
+:root {
+  color-scheme: dark;
 
-  .zeituebersicht-kennzahlen {
+  --hintergrund: #0d1117;
+  --karte: #161e2b;
+  --karte-innen: #1c2635;
+  --navy: #101827;
+  --kopf: #111827;
 
-    gap: 8px;
+  --blau: #3b82f6;
+  --blau-dunkel: #60a5fa;
+  --blau-hover: #2563eb;
 
-  }
+  --gruen: #34d399;
+  --gold: #fbbf24;
+  --rot: #f87171;
 
-  .zeituebersicht-kennzahl {
+  --text: #f1f5f9;
+  --titel: #ffffff;
+  --sekundaer: #94a3b8;
 
-    padding: 10px;
+  --linie: #2b3748;
+  --balken: #293548;
+  --navigation: #202b3b;
 
-  }
+  --eingabe: #101827;
+  --button-sekundaer: #253247;
+  --button-hover: #334155;
 
-  .zeituebersicht-kennzahl
-  .wert-bezeichnung {
+  --fehler-bg: #391e27;
+  --erfolg-bg: #15362d;
+  --hinweis-bg: #392f1c;
+  --lade-bg: #172d4c;
 
-    font-size: 11px;
-
-  }
-
-  .zeituebersicht-kennzahl
-  .overall-wert,
-
-  .zeituebersicht-lernzeit {
-
-    font-size: 18px;
-
-  }
-
-  .zeituebersicht-details {
-
-    margin-top: 12px;
-
-  }
-
+  --radius: 18px;
+  --schatten: 0 4px 18px rgba(0,0,0,.18);
 }
 
 
-/* =====================================================
-   08 – REDUZIERTE ANIMATIONEN
-   ===================================================== */
+/* =========================================
+   HELLMODUS – OPTIONAL
+   ========================================= */
 
-@media (prefers-reduced-motion: reduce) {
+:root[data-theme="light"] {
+  color-scheme: light;
 
-  .zeituebersicht-pfeil::before {
+  --hintergrund: #f0f3f8;
+  --karte: #ffffff;
+  --karte-innen: #f8fafc;
+  --navy: #14243c;
+  --kopf: #14243c;
 
-    transition: none;
+  --blau: #3b82f6;
+  --blau-dunkel: #2563eb;
+  --blau-hover: #1d4ed8;
 
-  }
+  --gruen: #15803d;
+  --gold: #b77908;
+  --rot: #dc2626;
 
+  --text: #172033;
+  --titel: #14243c;
+  --sekundaer: #64748b;
+
+  --linie: #e2e8f0;
+  --balken: #e9eef5;
+  --navigation: #e3e9f2;
+
+  --eingabe: #f8fafc;
+  --button-sekundaer: #edf2f8;
+  --button-hover: #e2e8f0;
+
+  --fehler-bg: #fef2f2;
+  --erfolg-bg: #f0fdf4;
+  --hinweis-bg: #fffbeb;
+  --lade-bg: #eaf2ff;
+
+  --schatten: 0 3px 14px rgba(20,36,60,.06);
 }
 
 
-/* =====================================================
-   ENDE – EINKLAPPBARE ZEITÜBERSICHT
-   ===================================================== */
+/* =========================================
+   GRUNDEINSTELLUNGEN
+   ========================================= */
 
-
-/* =====================================================
-   VERSION 1.5.2 – HEUTIGER LERNZEITFORTSCHRITT
-   =====================================================
-
-   01 – Fortschrittswert
-   02 – Fortschrittsbalken
-   03 – Erreichtes Lernzeitziel
-
-   ===================================================== */
-
-
-/* =====================================================
-   01 – FORTSCHRITTSWERT
-   ===================================================== */
-
-#fachStatistik strong {
-
-  font-variant-numeric: tabular-nums;
-
-}
-
-
-/* =====================================================
-   02 – FORTSCHRITTSBALKEN
-   ===================================================== */
-
-#fachStatistik .fortschritt-innen.gold {
-
-  background: var(--gold);
-
-}
-
-
-/* =====================================================
-   03 – ERREICHTES LERNZEITZIEL
-   ===================================================== */
-
-#fachStatistik .fortschritt-innen.gruen {
-
-  background: var(--gruen);
-
-}
-
-#fachStatistik .zeit-zeile strong.erreicht {
-
-  color: var(--gruen);
-
-}
-
-
-/* =====================================================
-   ENDE – HEUTIGER LERNZEITFORTSCHRITT
-   ===================================================== */
