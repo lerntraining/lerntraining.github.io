@@ -1188,6 +1188,9 @@ input {
         11.4 – Erreichtes Lernzeitziel
         11.5 – Kompakte Darstellung
         11.6 – Reihenfolge und Trennlinie
+   12 – Kompaktes Tablet-Layout
+        12.1 – Mathematik-Menü
+        12.2 – Trainingsseite
    ========================================================= */
 
 
@@ -2243,3 +2246,59 @@ input {
    ENDE – LERNZEIT AUF DER TRAININGSSEITE
    ========================================================= */
 
+
+/* =========================================================
+   12 – KOMPAKTES TABLET-LAYOUT (Version 1.5.2.10)
+   Nur Touchgeräte im Hochformat mit begrenzter Viewporthöhe.
+   Scrollen bleibt als Rückfallebene möglich.
+   ========================================================= */
+@media (orientation: portrait) and (max-height: 1200px) and (pointer: coarse) {
+  /* 12.1 – Mathematik-Menü */
+  #startseite .fachKopf { padding: 10px; margin-bottom: 8px; }
+  #startseite .fachBild { width: clamp(90px, 13vh, 135px); }
+  #startseite h1 { font-size: 25px; margin: 4px 0; }
+  #startseite h2 { font-size: 20px; margin: 5px 0; }
+  #startseite .missionsHinweis { margin: 5px 0 8px; line-height: 1.25; }
+  #startseite .goldAnzeige { padding: 5px; font-size: 20px; }
+  #startseite .missionsKarte { padding: 9px; margin: 8px 0; }
+  #startseite .missionsTitel,
+  #startseite .missionsKarte .fachLernzeitTitel { font-size: 17px; }
+  #startseite .missionsZahl,
+  #startseite .missionsKarte .fachLernzeitWert { font-size: 25px; margin: 4px 0; }
+  #startseite .missionsBalken,
+  #startseite .missionsKarte .fachLernzeitBalken { height: 11px; margin: 5px 0; }
+  #startseite .missionsText,
+  #startseite .missionsKarte .fachLernzeitHinweis { font-size: 13px; margin: 4px 0; }
+  #startseite .missionsKarte .fachLernzeit:not([hidden]) + .missionsTitel { padding-top: 7px; margin-top: 7px; }
+  #startseite .menuTaste { min-height: 0; padding: 9px 8px; margin: 4px 0; font-size: 21px; }
+  #startseite .menuTaste small { font-size: 13px; margin-top: 3px; }
+  #startseite .zurueckTaste { margin: 4px 0; padding: 9px; }
+
+  /* 12.2 – Trainingsseite */
+  #trainingsseite .karte { padding: 9px; margin: 7px 0; }
+  #trainingsseite .grosseZahl { font-size: 34px; line-height: 1.1; }
+  #trainingsseite .zaehler { margin-top: 5px; gap: 5px; }
+  #trainingsseite .zaehler div { padding: 4px 2px; }
+  #trainingsseite .zaehler strong { font-size: 22px; margin-bottom: 1px; }
+  #trainingsseite .trainingGoldZeile { margin-top: 5px; padding: 4px 8px; font-size: 13px; }
+  #trainingsseite .trainingGoldWert { font-size: 17px; }
+  #trainingsseite .fachLernzeit { margin-top: 6px; }
+  #trainingsseite .fachLernzeitTitel, #fortschrittTitel { font-size: 13px; }
+  #trainingsseite .fachLernzeitWert, #fortschrittText { font-size: 14px; }
+  #trainingsseite .fachLernzeitHinweis, #fortschrittHinweis { font-size: 12px; margin-top: 2px; }
+  #trainingsseite .fachLernzeitBalken, #trainingsseite .balkenHintergrund { height: 10px; margin: 4px 0; }
+  #trainingsseite #fortschritt { margin-top: 6px; }
+  #trainingsseite .fachLernzeit:not([hidden]) + #fortschritt { padding-top: 6px; }
+  #trainingsseite .kopfzeile { padding: 4px 9px; font-size: 17px; }
+  #trainingszeit { font-size: 21px; }
+  #trainingsseite .pauseTaste { width: 48px; height: 44px; font-size: 22px; }
+  #rechenaufgabe { font-size: clamp(30px, 5vh, 42px); margin: 5px 0; }
+  #trainingsseite .eingabefeld label { margin-bottom: 3px; font-size: 14px; }
+  #trainingsseite .eingabefeld input { padding: 5px 4px; font-size: 28px; }
+  #trainingsseite #feedback { min-height: 18px; margin: 3px 0; font-size: 16px; }
+  #trainingsseite .zahlenblock { gap: 5px; margin: 5px auto; }
+  #trainingsseite .zahlenblock button { height: clamp(44px, 5.7vh, 64px); font-size: 26px; padding: 3px; }
+  #trainingsseite #pruefen { margin: 4px 0; padding: 8px; font-size: 20px; min-height: 44px; }
+  #trainingsseite .grau { margin: 4px 0; padding: 8px; min-height: 44px; }
+  #trainingsseite .speicherStatus { font-size: 13px; line-height: 1.25; }
+}
