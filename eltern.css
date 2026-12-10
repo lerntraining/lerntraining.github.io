@@ -1,191 +1,119 @@
-1
-2
-3
-4
-5
-6
-7
-8
-9
-10
-11
-12
-13
-14
-15
-16
-17
-18
-19
-20
-21
-22
-23
-24
-25
-26
-27
-28
-29
-30
-31
-32
-33
-34
-35
-36
-37
-38
-39
-40
-41
-42
-43
-44
-45
-46
-47
-48
-49
-50
-51
-52
-53
-54
-55
-56
-57
-58
-59
-60
-61
-62
-63
-64
-65
-66
-67
-68
-69
-70
-71
-72
-73
-74
-75
-76
-77
-78
-79
-80
-81
-82
-83
-84
-85
-86
-87
-88
-89
-90
-91
-92
-93
-94
-95
-96
 
-/* =========================================
-   LERNTRAINER – ELTERNZENTRALE 1.5
-   DARK MODE STANDARD
-   ========================================= */
+@media (max-width: 600px) {
 
+  .zeituebersicht {
 
-/* =========================================
-   DUNKELMODUS – STANDARD
-   ========================================= */
+    padding: 14px;
 
-:root {
-  color-scheme: dark;
+  }
 
-  --hintergrund: #0d1117;
-  --karte: #161e2b;
-  --karte-innen: #1c2635;
-  --navy: #101827;
-  --kopf: #111827;
+  .zeituebersicht-kennzahlen {
 
-  --blau: #3b82f6;
-  --blau-dunkel: #60a5fa;
-  --blau-hover: #2563eb;
+    gap: 8px;
 
-  --gruen: #34d399;
-  --gold: #fbbf24;
-  --rot: #f87171;
+  }
 
-  --text: #f1f5f9;
-  --titel: #ffffff;
-  --sekundaer: #94a3b8;
+  .zeituebersicht-kennzahl {
 
-  --linie: #2b3748;
-  --balken: #293548;
-  --navigation: #202b3b;
+    padding: 10px;
 
-  --eingabe: #101827;
-  --button-sekundaer: #253247;
-  --button-hover: #334155;
+  }
 
-  --fehler-bg: #391e27;
-  --erfolg-bg: #15362d;
-  --hinweis-bg: #392f1c;
-  --lade-bg: #172d4c;
+  .zeituebersicht-kennzahl
+  .wert-bezeichnung {
 
-  --radius: 18px;
-  --schatten: 0 4px 18px rgba(0,0,0,.18);
+    font-size: 11px;
+
+  }
+
+  .zeituebersicht-kennzahl
+  .overall-wert,
+
+  .zeituebersicht-lernzeit {
+
+    font-size: 18px;
+
+  }
+
+  .zeituebersicht-details {
+
+    margin-top: 12px;
+
+  }
+
 }
 
 
-/* =========================================
-   HELLMODUS – OPTIONAL
-   ========================================= */
+/* =====================================================
+   08 – REDUZIERTE ANIMATIONEN
+   ===================================================== */
 
-:root[data-theme="light"] {
-  color-scheme: light;
+@media (prefers-reduced-motion: reduce) {
 
-  --hintergrund: #f0f3f8;
-  --karte: #ffffff;
-  --karte-innen: #f8fafc;
-  --navy: #14243c;
-  --kopf: #14243c;
+  .zeituebersicht-pfeil::before {
 
-  --blau: #3b82f6;
-  --blau-dunkel: #2563eb;
-  --blau-hover: #1d4ed8;
+    transition: none;
 
-  --gruen: #15803d;
-  --gold: #b77908;
-  --rot: #dc2626;
+  }
 
-  --text: #172033;
-  --titel: #14243c;
-  --sekundaer: #64748b;
-
-  --linie: #e2e8f0;
-  --balken: #e9eef5;
-  --navigation: #e3e9f2;
-
-  --eingabe: #f8fafc;
-  --button-sekundaer: #edf2f8;
-  --button-hover: #e2e8f0;
-
-  --fehler-bg: #fef2f2;
-  --erfolg-bg: #f0fdf4;
-  --hinweis-bg: #fffbeb;
-  --lade-bg: #eaf2ff;
-
-  --schatten: 0 3px 14px rgba(20,36,60,.06);
 }
 
 
-/* =========================================
-   GRUNDEINSTELLUNGEN
-   ========================================= */
+/* =====================================================
+   ENDE – EINKLAPPBARE ZEITÜBERSICHT
+   ===================================================== */
+
+
+/* =====================================================
+   VERSION 1.5.2 – HEUTIGER LERNZEITFORTSCHRITT
+   =====================================================
+
+   01 – Fortschrittswert
+   02 – Fortschrittsbalken
+   03 – Erreichtes Lernzeitziel
+
+   ===================================================== */
+
+
+/* =====================================================
+   01 – FORTSCHRITTSWERT
+   ===================================================== */
+
+#fachStatistik strong {
+
+  font-variant-numeric: tabular-nums;
+
+}
+
+
+/* =====================================================
+   02 – FORTSCHRITTSBALKEN
+   ===================================================== */
+
+#fachStatistik .fortschritt-innen.gold {
+
+  background: var(--gold);
+
+}
+
+
+/* =====================================================
+   03 – ERREICHTES LERNZEITZIEL
+   ===================================================== */
+
+#fachStatistik .fortschritt-innen.gruen {
+
+  background: var(--gruen);
+
+}
+
+#fachStatistik .zeit-zeile strong.erreicht {
+
+  color: var(--gruen);
+
+}
+
+
+/* =====================================================
+   ENDE – HEUTIGER LERNZEITFORTSCHRITT
+   ===================================================== */
