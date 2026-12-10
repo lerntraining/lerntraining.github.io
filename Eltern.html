@@ -23,6 +23,9 @@
           07.1 – Fachkopf
           07.2 – Fachnavigation
           07.3 – Tagesfortschritt
+               07.3.1 – Tagestraining
+               07.3.2 – Gesamte Lernzeit
+               07.3.3 – Übungsbonus
           07.4 – Lernzeit
           07.5 – Leistungsübersicht
           07.6 – Schwächenanalyse
@@ -515,13 +518,16 @@
 
 
 
-          <!-- -------------------------------------------
+                <!-- -------------------------------------------
                07.3 – Tagesfortschritt
                ------------------------------------------- -->
 
           <article class="karte">
 
             <h2>Heutiger Fortschritt</h2>
+
+
+            <!-- 07.3.1 – Tagestraining -->
 
             <div class="zeit-zeile">
 
@@ -540,6 +546,45 @@
                    style="width:0%"></div>
 
             </div>
+
+
+            <!-- 07.3.2 – Gesamte Lernzeit -->
+
+            <div id="lernzeitFortschrittBereich"
+                 hidden>
+
+              <div class="zeit-zeile">
+
+                <span>Gesamte Lernzeit</span>
+
+                <strong id="lernzeitFortschritt">
+                  –
+                </strong>
+
+              </div>
+
+              <div id="lernzeitFortschrittLeiste"
+                   class="fortschritt"
+                   role="progressbar"
+                   aria-label="Heutiges Lernzeitziel"
+                   aria-valuemin="0"
+                   aria-valuemax="100"
+                   aria-valuenow="0"
+                   hidden>
+
+                <div id="lernzeitFortschrittBalken"
+                     class="fortschritt-innen gold"
+                     style="width:0%"></div>
+
+              </div>
+
+              <p id="lernzeitFortschrittHinweis"
+                 class="kleintext"></p>
+
+            </div>
+
+
+            <!-- 07.3.3 – Übungsbonus -->
 
             <div class="zeit-zeile">
 
