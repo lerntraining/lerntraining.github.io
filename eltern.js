@@ -2413,13 +2413,101 @@ function matheStatistikAnzeigen() {
     zahlText(stand.tagesziel)
   );
 
-  balkenSetzen(
+   balkenSetzen(
     "tagesFortschrittBalken",
     anteil(
       stand.tagesfortschritt,
       stand.tagesziel
     )
   );
+
+  // Gesamte heutige Lernzeit
+  const lernzeit =
+    Eltern.daten.tagesziele?.faecher?.mathematik?.lernzeit;
+
+  const lernzeitBereich =
+    $("lernzeitFortschrittBereich");
+
+  const lernzeitLeiste =
+    $("lernzeitFortschrittLeiste");
+
+  const lernzeitBalken =
+    $("lernzeitFortschrittBalken");
+
+  if (lernzeitBereich && lernzeitLeiste && lernzeitBalken) {
+
+    lernzeitBereich.hidden = !lernzeit;
+
+    if (lernzeit) {
+
+      const zeitformat = sekunden => {
+
+        const gesamt = Math.max(
+          0,
+          Math.floor(sekunden)
+        );
+
+        return Math.floor(gesamt / 60) +
+          ":" +
+          String(gesamt % 60).padStart(2, "0");
+
+      };
+
+      const aktiv = lernzeit.zielMinuten > 0;
+
+      const erreicht =
+        aktiv && lernzeit.erreicht === true;
+
+      const fortschritt = aktiv
+        ? prozent(lernzeit.fortschrittProzent)
+        : 0;
+
+      textSetzen(
+        "lernzeitFortschritt",
+        zeitformat(lernzeit.sekunden) +
+        (aktiv
+          ? " / " + lernzeit.zielMinuten + " Min."
+          : " Min.")
+      );
+
+      lernzeitLeiste.hidden = !aktiv;
+
+      balkenSetzen(
+        "lernzeitFortschrittBalken",
+        fortschritt
+      );
+
+      lernzeitLeiste.setAttribute(
+        "aria-valuenow",
+        String(Math.floor(fortschritt))
+      );
+
+      lernzeitBalken.classList.toggle(
+        "gruen",
+        erreicht
+      );
+
+      lernzeitBalken.classList.toggle(
+        "gold",
+        !erreicht
+      );
+
+      textSetzen(
+        "lernzeitFortschrittHinweis",
+        !aktiv
+          ? "Kein Lernzeitziel festgelegt"
+          : erreicht
+            ? "✓ Tagesziel erreicht"
+            : "Noch " +
+              zeitformat(
+                Math.ceil(lernzeit.restSekunden)
+              ) +
+              " Min."
+      );
+
+    }
+
+  }
 
   textSetzen(
     "uebungsFortschritt",
