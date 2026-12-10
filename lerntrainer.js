@@ -3366,13 +3366,15 @@ function lernzeitAnzeigeDarstellen(
 
 function lernzeitAnzeigenAktualisieren() {
 
+  // Ohne gültige Anwendungsdaten oder
+  // im Hintergrund keine Anzeige aktualisieren.
+
   if (
 
     typeof Lernzeit === "undefined" ||
     document.hidden ||
     !zugang ||
-    !serverDatenGueltig ||
-    !imMenue()
+    !serverDatenGueltig
 
   ) {
 
@@ -3380,23 +3382,43 @@ function lernzeitAnzeigenAktualisieren() {
 
   }
 
+
+  // Lernzeitanzeige in der Fächerübersicht,
+  // im Mathematik-Menü und während eines
+  // laufenden Trainings aktualisieren.
+
+  const trainingSichtbar =
+
+    Training.aktiv &&
+
+    seiteSichtbar("trainingsseite");
+
+
+  if (
+
+    !imMenue() &&
+
+    !trainingSichtbar
+
+  ) {
+
+    return;
+
+  }
+
+
+  // Alle Lernzeitanzeigen verwenden
+  // dieselbe bestehende Lernzeitberechnung.
+
   lernzeitContainerAktualisieren(
+
     document,
+
     Lernzeit
+
   );
 
 }
-
-
-/* Lernzeitanzeigen unabhängig vom
-   aktuellen Anwendungszustand aktualisieren.
-
-   Im normalen Betrieb werden das echte
-   HTML-Dokument und das Lernzeitmodul
-   übergeben.
-
-   Automatische Tests können stattdessen
-   isolierte Testdaten verwenden. */
 
 function lernzeitContainerAktualisieren(
   dokument,
