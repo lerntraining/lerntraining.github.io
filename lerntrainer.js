@@ -11,6 +11,7 @@
    05 – Piratenprofil und Gold
    06 – Serverstand übernehmen
    07 – Mathematik-Menü
+        07.0 – Erfolgsfarbe der Fortschrittsbalken
         07.1 – Trainingsdaten vorbereiten
         07.2 – Tagestraining
         07.3 – Freies Üben
@@ -77,6 +78,7 @@
         23.4 – Vollständigkeit der Anzeigeelemente
         23.5 – Fortschrittsbalken
         23.6 – Testergebnis
+   24 – Tests der Fortschrittsfarben und Trainingsreihenfolge
         
       ========================================================= */
 
@@ -356,6 +358,11 @@ function serverStandAktualisieren(stand) {
    07 – MATHEMATIK-MENÜ
    ========================================================= */
 
+// 07.0 – Erfolgsfarbe der Fortschrittsbalken
+function missionsBalkenErfolgSetzen(balken, erreicht) {
+  balken.classList.toggle("erreicht", erreicht === true);
+}
+
 function matheMenuAktualisieren() {
 
   if (!serverStand) return;
@@ -409,6 +416,11 @@ function matheMenuAktualisieren() {
         fortschritt,
         ziel
       ) + "%";
+
+  missionsBalkenErfolgSetzen(
+    document.getElementById("menuTagesBalken"),
+    abgeschlossen && !neuerTag
+  );
 
   const tagesTaste =
     document.getElementById("tagesTaste");
@@ -6772,4 +6784,42 @@ function fachTageszieleHTMLTesten() {
 
   };
 
+}
+
+
+/* =========================================================
+   24 – TESTS DER FORTSCHRITTSFARBEN UND TRAININGSREIHENFOLGE
+   ========================================================= */
+function fortschrittsfarbenTesten() {
+  const tests = [];
+  const pruefen = (name, ok) => {
+    tests.push({name, ok: Boolean(ok)});
+    console.log((ok ? "✓ " : "✗ ") + name);
+  };
+  const balken = document.createElement("div");
+  missionsBalkenErfolgSetzen(balken, false);
+  pruefen("Offenes Ziel nicht grün", !balken.classList.contains("erreicht"));
+  missionsBalkenErfolgSetzen(balken, true);
+  pruefen("Erreichtes Ziel grün", balken.classList.contains("erreicht"));
+  missionsBalkenErfolgSetzen(balken, false);
+  pruefen("Erfolgsfarbe zurückgesetzt", !balken.classList.contains("erreicht"));
+  missionsBalkenErfolgSetzen(balken, "true");
+  pruefen("Nur bestätigter boolescher Erfolg", !balken.classList.contains("erreicht"));
+  const zeit = document.getElementById("trainingLernzeitMathematik");
+  const aufgaben = document.getElementById("fortschritt");
+  pruefen("Beide Trainingsanzeigen vorhanden", zeit && aufgaben);
+  pruefen("Gleiche Statistikkarte", zeit && aufgaben && zeit.parentElement === aufgaben.parentElement);
+  pruefen("Lernzeit direkt vor Aufgabenfortschritt", zeit && zeit.nextElementSibling === aufgaben);
+  pruefen("Lernzeitkennung unverändert", zeit && zeit.dataset.anzeige === "lernzeit");
+  const probe = document.createElement("div");
+  const selektor = '[style*="width: 100%"], [style*="width:100%"]';
+  probe.style.width = "100%";
+  pruefen("Voller Trainingsbalken erfüllt Farbselektor", probe.matches(selektor));
+  probe.style.width = "99.9%";
+  pruefen("Unvollständiger Trainingsbalken bleibt gold", !probe.matches(selektor));
+  probe.style.width = "0%";
+  pruefen("Bonus-Neustart bleibt gold", !probe.matches(selektor));
+  const bestanden = tests.filter(t => t.ok).length;
+  console.log(bestanden + "/" + tests.length + " Fortschrittsfarbentests bestanden.");
+  return {bestanden, gesamt: tests.length, fehler: tests.filter(t => !t.ok)};
 }
