@@ -28,12 +28,12 @@
                  04.3.3 – Training starten
           04.4 – Navigation
      05 – Trainingsseite
-          05.1 – Kopfzeile und Stoppuhr
-          05.2 – Live-Statistik
-          05.3 – Verdientes Gold
-          05.4 – Trainingsfortschritt
-                 05.4.1 – Gesamte Lernzeit
-                 05.4.2 – Aufgabenfortschritt
+          05.1 – Live-Statistik
+          05.2 – Verdientes Gold
+          05.3 – Trainingsfortschritt
+                 05.3.1 – Gesamte Lernzeit
+                 05.3.2 – Aufgabenfortschritt
+          05.4 – Kopfzeile und Stoppuhr
           05.5 – Rechenaufgabe
           05.6 – Zahlenblock
           05.7 – Haupttaste und Speicherstatus
@@ -101,7 +101,7 @@
   <!-- Externe Designdatei -->
 
   <link rel="stylesheet"
-        href="lerntrainer.css?v=1.5.2.9">
+        href="lerntrainer.css?v=1.5.2.10">
 
 </head>
 
@@ -702,38 +702,7 @@
   <section id="trainingsseite" hidden>
 
 
-    <!-- 05.1 – Kopfzeile und Stoppuhr -->
-
-    <div class="kopfzeile">
-
-      <span id="trainingTitel">
-
-        Freies Üben
-
-      </span>
-
-      <div class="zeitbereich">
-
-        <span>
-
-          ⏱ <span id="trainingszeit">00:00</span>
-
-        </span>
-
-        <button class="pauseTaste"
-                aria-label="Training pausieren"
-                onclick="Training.pauseAktivieren()">
-
-          ⏸
-
-        </button>
-
-      </div>
-
-    </div>
-
-
-    <!-- 05.2 – Live-Statistik -->
+    <!-- 05.1 – Live-Statistik -->
 
     <div class="karte">
 
@@ -783,7 +752,7 @@
       </div>
 
 
-      <!-- 05.3 – Verdientes Gold -->
+      <!-- 05.2 – Verdientes Gold -->
 
       <div class="trainingGoldZeile">
 
@@ -801,11 +770,11 @@
 
 
             <!-- =================================================
-           05.4 – TRAININGSFORTSCHRITT
+           05.3 – TRAININGSFORTSCHRITT
            ================================================= -->
 
 
-      <!-- 05.4.1 – Gesamte Lernzeit -->
+      <!-- 05.3.1 – Gesamte Lernzeit -->
 
       <div
         class="fachLernzeit"
@@ -866,7 +835,7 @@
       </div>
 
 
-      <!-- 05.4.2 – Aufgabenfortschritt -->
+      <!-- 05.3.2 – Aufgabenfortschritt -->
 
       <div id="fortschritt" hidden>
 
@@ -881,6 +850,37 @@
         <div id="fortschrittText"></div>
 
         <div id="fortschrittHinweis"></div>
+
+      </div>
+
+    </div>
+
+
+    <!-- 05.4 – Kopfzeile und Stoppuhr -->
+
+    <div class="kopfzeile">
+
+      <span id="trainingTitel">
+
+        Freies Üben
+
+      </span>
+
+      <div class="zeitbereich">
+
+        <span>
+
+          ⏱ <span id="trainingszeit">00:00</span>
+
+        </span>
+
+        <button class="pauseTaste"
+                aria-label="Training pausieren"
+                onclick="Training.pauseAktivieren()">
+
+          ⏸
+
+        </button>
 
       </div>
 
@@ -1016,6 +1016,8 @@
       Training beenden
 
     </button>
+
+    </div>
 
   </section>
 
