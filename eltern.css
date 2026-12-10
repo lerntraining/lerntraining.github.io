@@ -94,3 +94,2618 @@
    GRUNDEINSTELLUNGEN
    ========================================= */
 
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html {
+  min-height: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--hintergrund);
+  color: var(--text);
+
+  font-family: -apple-system,
+               BlinkMacSystemFont,
+               "Segoe UI",
+               Arial,
+               sans-serif;
+
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: .45;
+}
+
+button,
+input,
+select {
+  outline-offset: 4px;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid var(--blau);
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: 24px;
+  font-weight: 750;
+  letter-spacing: -.5px;
+}
+
+h2 {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -.3px;
+  color: var(--titel);
+}
+
+h3 {
+  font-size: 16px;
+  font-weight: 650;
+}
+
+strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.kleintext {
+  color: var(--sekundaer);
+  font-size: 13px;
+}
+
+.leertext {
+  color: var(--sekundaer);
+  font-size: 14px;
+  text-align: center;
+  padding: 18px 0;
+}
+
+
+/* =========================================
+   ANMELDUNG
+   ========================================= */
+
+.anmeldung {
+  min-height: 100vh;
+  min-height: 100dvh;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 24px;
+
+  background: linear-gradient(
+    145deg,
+    var(--hintergrund),
+    var(--navy)
+  );
+}
+
+.login-karte {
+  width: 100%;
+  max-width: 430px;
+  padding: 32px;
+
+  background: var(--karte);
+  border: 1px solid var(--linie);
+  border-radius: 24px;
+  box-shadow: var(--schatten);
+
+  text-align: center;
+}
+
+.login-logo {
+  width: 96px;
+  height: 96px;
+
+  object-fit: cover;
+  border-radius: 22px;
+  margin-bottom: 16px;
+}
+
+.untertitel {
+  color: var(--sekundaer);
+  font-size: 15px;
+  margin-top: 5px;
+  margin-bottom: 28px;
+}
+
+#loginForm {
+  text-align: left;
+}
+
+#loginForm > label:first-child {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+#elternSchluessel {
+  width: 100%;
+  min-height: 50px;
+
+  border: 1px solid var(--linie);
+  border-radius: 12px;
+  padding: 12px;
+
+  background: var(--eingabe);
+  color: var(--text);
+  font-size: 16px;
+}
+
+#elternSchluessel::placeholder {
+  color: var(--sekundaer);
+}
+
+.checkbox-zeile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  margin: 18px 0;
+
+  font-size: 14px;
+  color: var(--sekundaer);
+}
+
+.checkbox-zeile input {
+  width: 19px;
+  height: 19px;
+  accent-color: var(--blau);
+}
+
+.version {
+  margin-top: 24px;
+  font-size: 12px;
+  color: var(--sekundaer);
+}
+
+
+/* =========================================
+   BUTTONS
+   ========================================= */
+
+.button {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 18px;
+
+  border: 0;
+  border-radius: 12px;
+
+  font-weight: 650;
+  font-size: 15px;
+  text-align: center;
+
+  transition: background .15s, opacity .15s;
+}
+
+.primaer {
+  color: #ffffff;
+  background: #2563eb;
+}
+
+.primaer:hover:not(:disabled) {
+  background: #1d4ed8;
+}
+
+.sekundaer {
+  color: var(--text);
+  background: var(--button-sekundaer);
+  border: 1px solid var(--linie);
+}
+
+.sekundaer:hover:not(:disabled) {
+  background: var(--button-hover);
+}
+
+.gefahr {
+  color: var(--rot);
+  background: var(--fehler-bg);
+  border: 1px solid var(--rot);
+}
+
+.icon-button {
+  flex-shrink: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 42px;
+  height: 42px;
+  padding: 0;
+
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 12px;
+
+  background: rgba(255,255,255,.07);
+  color: #ffffff;
+  font-size: 23px;
+}
+
+.icon-button:hover {
+  background: rgba(255,255,255,.16);
+}
+
+
+/* =========================================
+   KOPFZEILE
+   ========================================= */
+
+.kopfzeile {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+
+  background: var(--kopf);
+  color: #ffffff;
+
+  border-bottom: 1px solid var(--linie);
+  box-shadow: 0 2px 12px rgba(0,0,0,.15);
+
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.kopf-inhalt {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 14px 22px;
+
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.kopf-logo {
+  width: 46px;
+  height: 46px;
+
+  object-fit: cover;
+  border-radius: 12px;
+}
+
+.kopf-titel {
+  flex: 1;
+  min-width: 0;
+}
+
+.kopf-titel h1 {
+  font-size: 22px;
+  overflow-wrap: anywhere;
+}
+
+.kopf-titel p {
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+
+/* =========================================
+   HAUPTINHALT
+   ========================================= */
+
+.hauptinhalt {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.seite {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.karte {
+  background: var(--karte);
+  border: 1px solid var(--linie);
+  border-radius: var(--radius);
+  box-shadow: var(--schatten);
+
+  padding: 24px;
+}
+
+.karte > h2 {
+  margin-bottom: 18px;
+}
+
+.karte > h3 {
+  margin-bottom: 14px;
+}
+
+.karte > .kleintext {
+  margin-bottom: 16px;
+}
+
+.karte > .button {
+  margin-top: 12px;
+}
+
+.abschnitt-kopf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.trennlinie {
+  height: 1px;
+  background: var(--linie);
+  margin: 24px 0;
+}
+
+
+/* =========================================
+   ZEITRAUMAUSWAHL
+   ========================================= */
+
+.zeitraum-auswahl {
+  display: flex;
+  gap: 4px;
+
+  padding: 5px;
+  margin: 18px 0 24px;
+
+  border-radius: 12px;
+  background: var(--navigation);
+}
+
+.zeitraum-auswahl button {
+  flex: 1;
+  min-width: 0;
+  min-height: 38px;
+
+  padding: 8px 4px;
+  border: 0;
+  border-radius: 9px;
+
+  background: transparent;
+  color: var(--sekundaer);
+
+  font-size: 14px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+
+.zeitraum-auswahl button.aktiv {
+  background: var(--karte);
+  color: var(--titel);
+  font-weight: 700;
+
+  box-shadow: 0 2px 6px rgba(0,0,0,.12);
+}
+
+
+/* =========================================
+   OVERALL TIME
+   ========================================= */
+
+.overall-bereich {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+
+  margin: 10px 0 28px;
+}
+
+.wert-bezeichnung {
+  font-size: 15px;
+  color: var(--sekundaer);
+  font-weight: 500;
+}
+
+.overall-wert {
+  font-size: clamp(30px, 5vw, 46px);
+  font-weight: 800;
+  letter-spacing: -1.5px;
+  line-height: 1.2;
+  color: var(--titel);
+}
+
+.lernzeit-kopf {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+
+  gap: 8px;
+  margin-bottom: 20px;
+  font-weight: 650;
+}
+
+.lernzeit-kopf strong {
+  color: var(--gruen);
+  font-size: 20px;
+}
+
+.zeit-zeile {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  gap: 12px;
+  padding: 9px 0;
+
+  font-size: 15px;
+}
+
+.zeit-zeile strong {
+  text-align: right;
+}
+
+
+/* =========================================
+   STATISTIKBALKEN
+   ========================================= */
+
+.balken-liste {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.balken-eintrag {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.balken-kopf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 10px;
+
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.balken-kopf span:last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.balken-hintergrund {
+  width: 100%;
+  height: 22px;
+
+  border-radius: 7px;
+  background: var(--balken);
+  overflow: hidden;
+}
+
+.balken-fuellung {
+  height: 100%;
+  width: 0;
+
+  border-radius: 7px;
+  background: var(--blau);
+
+  transition: width .35s ease;
+}
+
+.balken-info {
+  font-size: 12px;
+  color: var(--sekundaer);
+}
+
+.fortschritt {
+  height: 10px;
+  width: 100%;
+
+  border-radius: 999px;
+  background: var(--balken);
+  overflow: hidden;
+
+  margin: 6px 0 14px;
+}
+
+.fortschritt-innen {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--blau);
+
+  transition: width .35s ease;
+}
+
+.gruen {
+  background: var(--gruen);
+}
+
+.gold {
+  background: var(--gold);
+}
+
+.rot {
+  background: var(--rot);
+}
+
+
+/* =========================================
+   FACHKACHELN
+   ========================================= */
+
+.fach-raster {
+  display: grid;
+
+  grid-template-columns:
+    repeat(auto-fill, minmax(200px, 1fr));
+
+  gap: 18px;
+}
+
+.fach-kachel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  gap: 8px;
+  padding: 16px;
+
+  background: var(--karte);
+  color: var(--text);
+
+  border: 1px solid var(--linie);
+  border-radius: var(--radius);
+  box-shadow: var(--schatten);
+
+  text-align: center;
+
+  transition: transform .15s,
+              box-shadow .15s,
+              border-color .15s;
+}
+
+.fach-kachel:hover {
+  transform: translateY(-2px);
+  border-color: var(--blau);
+  box-shadow: var(--schatten);
+}
+
+.fach-kachel:active {
+  transform: scale(.98);
+}
+
+.fach-kachel img {
+  width: 100%;
+  max-width: 180px;
+  aspect-ratio: 1 / 1;
+
+  object-fit: contain;
+  border-radius: 12px;
+}
+
+.fach-kachel h3 {
+  font-size: 19px;
+  margin-top: 5px;
+}
+
+.fach-kachel .fach-zeit {
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--blau-dunkel);
+}
+
+.fach-kachel .fach-status {
+  font-size: 12px;
+  color: var(--sekundaer);
+}
+
+
+/* =========================================
+   FACHANSICHT
+   ========================================= */
+
+.fach-kopf {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.fach-kopf h2 {
+  margin-bottom: 4px;
+  font-size: 24px;
+}
+
+.fach-bild {
+  width: 84px;
+  height: 84px;
+
+  object-fit: contain;
+  border-radius: 12px;
+}
+
+.fach-navigation {
+  display: flex;
+  gap: 5px;
+
+  padding: 5px;
+  background: var(--navigation);
+  border-radius: 13px;
+}
+
+.fach-navigation button {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+
+  padding: 10px 5px;
+
+  border: 0;
+  border-radius: 10px;
+
+  background: transparent;
+  color: var(--sekundaer);
+
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.fach-navigation button.aktiv {
+  background: var(--karte);
+  color: var(--titel);
+  box-shadow: 0 2px 7px rgba(0,0,0,.12);
+}
+
+.fach-ansicht {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+
+/* =========================================
+   KENNZAHLEN
+   ========================================= */
+
+.kennzahlen-raster {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.kennzahl {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+
+  gap: 8px;
+  min-width: 0;
+  padding: 16px;
+
+  border: 1px solid var(--linie);
+  border-radius: 13px;
+  background: var(--karte-innen);
+}
+
+.kennzahl span {
+  color: var(--sekundaer);
+  font-size: 13px;
+}
+
+.kennzahl strong {
+  font-size: clamp(19px, 3vw, 28px);
+  line-height: 1.3;
+  color: var(--titel);
+  overflow-wrap: anywhere;
+}
+
+
+/* =========================================
+   SCHWÄCHENANALYSE
+   ========================================= */
+
+.schwaeche-eintrag {
+  padding: 16px;
+
+  border: 1px solid var(--linie);
+  border-radius: 12px;
+  background: var(--karte-innen);
+}
+
+.schwaeche-eintrag .balken-kopf {
+  margin-bottom: 10px;
+}
+
+.schwaeche-eintrag .balken-info {
+  margin-top: 7px;
+}
+
+
+/* =========================================
+   EINSTELLUNGEN
+   ========================================= */
+
+#einstellungenForm {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.einstellungen-liste {
+  display: flex;
+  flex-direction: column;
+}
+
+.einstellung {
+  padding: 18px 0;
+  border-bottom: 1px solid var(--linie);
+}
+
+.einstellung:first-child {
+  padding-top: 4px;
+}
+
+.einstellung:last-child {
+  border-bottom: 0;
+  padding-bottom: 4px;
+}
+
+.einstellung-kopf {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.einstellung-name {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.einstellung-wert {
+  font-size: 20px;
+  font-weight: 750;
+  color: var(--blau-dunkel);
+
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.einstellung-beschreibung {
+  font-size: 12px;
+  color: var(--sekundaer);
+  margin-top: 6px;
+}
+
+.einstellung-grenzen {
+  display: flex;
+  justify-content: space-between;
+
+  color: var(--sekundaer);
+  font-size: 11px;
+}
+
+
+/* =========================================
+   REGLER
+   ========================================= */
+
+input[type="range"] {
+  display: block;
+  width: 100%;
+  height: 34px;
+
+  margin: 4px 0;
+  padding: 0;
+
+  background: transparent;
+  accent-color: var(--blau);
+
+  cursor: pointer;
+
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 8px;
+  background: var(--balken);
+  border-radius: 999px;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+
+  width: 26px;
+  height: 26px;
+  margin-top: -9px;
+
+  border-radius: 50%;
+  border: 3px solid #ffffff;
+  background: var(--blau);
+
+  box-shadow: 0 2px 6px rgba(0,0,0,.25);
+}
+
+input[type="range"]::-moz-range-track {
+  height: 8px;
+  background: var(--balken);
+  border-radius: 999px;
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+
+  border: 3px solid #ffffff;
+  border-radius: 50%;
+  background: var(--blau);
+
+  box-shadow: 0 2px 6px rgba(0,0,0,.25);
+}
+
+
+/* =========================================
+   ZAHLENFELDER
+   ========================================= */
+
+.einstellung input[type="number"] {
+  width: 100px;
+  min-height: 42px;
+  padding: 8px 10px;
+
+  border: 1px solid var(--linie);
+  border-radius: 10px;
+
+  background: var(--eingabe);
+  color: var(--text);
+
+  text-align: right;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+
+/* =========================================
+   EIN / AUS SCHALTER
+   ========================================= */
+
+.schalter-zeile {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  gap: 12px;
+  min-height: 48px;
+}
+
+.schalter {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+
+  width: 52px;
+  height: 30px;
+
+  cursor: pointer;
+}
+
+.schalter input {
+  position: absolute;
+
+  width: 100%;
+  height: 100%;
+  margin: 0;
+
+  opacity: 0;
+  cursor: pointer;
+  z-index: 2;
+}
+
+.schalter-regler {
+  position: absolute;
+  inset: 0;
+
+  background: #475569;
+  border-radius: 999px;
+
+  transition: background .2s;
+}
+
+.schalter-regler::before {
+  content: "";
+  position: absolute;
+
+  width: 24px;
+  height: 24px;
+
+  top: 3px;
+  left: 3px;
+
+  background: #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 1px 4px rgba(0,0,0,.15);
+
+  transition: transform .2s;
+}
+
+.schalter input:checked + .schalter-regler {
+  background: #16a34a;
+}
+
+.schalter input:checked + .schalter-regler::before {
+  transform: translateX(22px);
+}
+
+.schalter input:focus-visible + .schalter-regler {
+  outline: 3px solid var(--blau);
+  outline-offset: 3px;
+}
+
+
+/* =========================================
+   ERSCHEINUNGSBILD
+   DUNKEL / HELL
+   ========================================= */
+
+.design-auswahl {
+  display: flex;
+  gap: 6px;
+
+  padding: 5px;
+  margin-top: 16px;
+
+  background: var(--navigation);
+  border-radius: 13px;
+}
+
+.design-auswahl button {
+  flex: 1;
+  min-height: 46px;
+
+  padding: 10px;
+
+  border: 0;
+  border-radius: 10px;
+
+  background: transparent;
+  color: var(--sekundaer);
+
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.design-auswahl button.aktiv {
+  background: var(--karte);
+  color: var(--titel);
+
+  box-shadow: 0 2px 6px rgba(0,0,0,.12);
+}
+
+.design-hinweis {
+  margin-top: 12px;
+
+  color: var(--sekundaer);
+  font-size: 12px;
+}
+
+
+/* =========================================
+   SPEICHERN UND MELDUNGEN
+   ========================================= */
+
+.speicher-bereich {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  padding: 16px;
+
+  background: var(--karte);
+  border: 1px solid var(--linie);
+  border-radius: var(--radius);
+  box-shadow: var(--schatten);
+}
+
+.meldung {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.meldung:empty {
+  display: none;
+}
+
+.meldung.fehler {
+  color: var(--rot);
+  background: var(--fehler-bg);
+
+  border-radius: 10px;
+  padding: 12px;
+}
+
+.meldung.erfolg {
+  color: var(--gruen);
+  background: var(--erfolg-bg);
+
+  border-radius: 10px;
+  padding: 12px;
+}
+
+.meldung.hinweis {
+  color: var(--gold);
+  background: var(--hinweis-bg);
+
+  border-radius: 10px;
+  padding: 12px;
+}
+
+#loginMeldung {
+  margin-top: 12px;
+}
+
+.ladeanzeige {
+  padding: 14px;
+  margin-bottom: 16px;
+
+  background: var(--lade-bg);
+  color: var(--blau-dunkel);
+
+  border-radius: 12px;
+  text-align: center;
+  font-size: 14px;
+}
+
+#appMeldung {
+  margin-bottom: 16px;
+}
+
+.gewichtung-ok {
+  color: var(--gruen);
+}
+
+.gewichtung-fehler {
+  color: var(--rot);
+}
+
+
+/* =========================================
+   FUSSZEILE
+   ========================================= */
+
+.fusszeile {
+  text-align: center;
+
+  padding: 24px 16px;
+
+  padding-bottom: calc(
+    24px + env(safe-area-inset-bottom, 0px)
+  );
+
+  color: var(--sekundaer);
+  font-size: 12px;
+}
+
+
+/* =========================================
+   MAC / GROSSE BILDSCHIRME
+   ========================================= */
+
+@media (min-width: 900px) {
+
+  .hauptinhalt {
+    padding: 32px;
+  }
+
+  .karte {
+    padding: 28px;
+  }
+
+  .fach-raster {
+    grid-template-columns:
+      repeat(auto-fill, minmax(230px, 1fr));
+  }
+
+  .kennzahlen-raster {
+    gap: 18px;
+  }
+
+  .kennzahl {
+    padding: 22px;
+  }
+
+  .speicher-bereich {
+    max-width: 600px;
+    width: 100%;
+    align-self: center;
+  }
+
+}
+
+
+/* =========================================
+   IPHONE / KLEINE BILDSCHIRME
+   ========================================= */
+
+@media (max-width: 600px) {
+
+  .hauptinhalt {
+    padding: 14px;
+  }
+
+  .seite,
+  .fach-ansicht,
+  #einstellungenForm {
+    gap: 14px;
+  }
+
+  .karte {
+    padding: 18px;
+    border-radius: 15px;
+  }
+
+  .kopf-inhalt {
+    padding: 12px;
+    gap: 8px;
+  }
+
+  .kopf-logo {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+  }
+
+  .kopf-titel h1 {
+    font-size: 19px;
+  }
+
+  .kopf-titel p {
+    font-size: 11px;
+  }
+
+  .icon-button {
+    width: 36px;
+    height: 36px;
+    font-size: 20px;
+  }
+
+  h2 {
+    font-size: 18px;
+  }
+
+  .overall-wert {
+    font-size: 34px;
+  }
+
+  .zeitraum-auswahl {
+    gap: 2px;
+    padding: 4px;
+  }
+
+  .zeitraum-auswahl button {
+    font-size: 12px;
+    padding: 8px 2px;
+  }
+
+  .fach-raster {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+
+    gap: 12px;
+  }
+
+  .fach-kachel {
+    padding: 12px;
+  }
+
+  .fach-kachel h3 {
+    font-size: 16px;
+  }
+
+  .fach-bild {
+    width: 65px;
+    height: 65px;
+  }
+
+  .fach-kopf h2 {
+    font-size: 21px;
+  }
+
+  .kennzahlen-raster {
+    gap: 10px;
+  }
+
+  .kennzahl {
+    padding: 12px;
+  }
+
+  .kennzahl span {
+    font-size: 12px;
+  }
+
+  .kennzahl strong {
+    font-size: 21px;
+  }
+
+  .balken-hintergrund {
+    height: 20px;
+  }
+
+  .balken-kopf {
+    font-size: 14px;
+  }
+
+  .trennlinie {
+    margin: 20px 0;
+  }
+
+  .login-karte {
+    padding: 24px;
+  }
+
+}
+
+@media (max-width: 360px) {
+
+  .kopf-logo {
+    display: none;
+  }
+
+  .kopf-titel h1 {
+    font-size: 17px;
+  }
+
+  .fach-navigation button {
+    font-size: 12px;
+  }
+
+  .overall-wert {
+    font-size: 29px;
+  }
+
+}
+
+
+/* =========================================
+   REDUZIERTE ANIMATIONEN
+   ========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+
+}
+
+
+/* =========================================================
+   HISTORISCHE ZEITÜBERSICHT
+   VERSION 1.5.2
+   ========================================================= */
+
+.historie {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0 0 26px;
+  min-width: 0;
+}
+
+.historie-navigation {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) 42px;
+  align-items: center;
+  gap: 8px;
+}
+
+.historie-navigation button,
+.historie-aktionen button {
+  min-height: 42px;
+  border: 1px solid var(--linie);
+  border-radius: 10px;
+  background: var(--button-sekundaer);
+  color: var(--text);
+  font-weight: 650;
+}
+
+.historie-datum {
+  text-align: center;
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.historie-filter {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--navigation);
+  border-radius: 12px;
+}
+
+.historie-filter button {
+  flex: 1;
+  min-width: 0;
+  min-height: 38px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sekundaer);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.historie-filter button.aktiv {
+  background: var(--karte);
+  color: var(--titel);
+}
+
+.historie-diagramm {
+  padding: 12px;
+  background: var(--karte-innen);
+  border: 1px solid var(--linie);
+  border-radius: 14px;
+}
+
+.historie-tooltip {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 48px;
+  font-size: 13px;
+}
+
+.historie-tooltip strong {
+  color: var(--gold);
+}
+
+.historie-scroll {
+  overflow-x: auto;
+  padding: 6px 0;
+}
+
+.historie-plot {
+  display: flex;
+  align-items: stretch;
+  gap: 5px;
+  height: 190px;
+}
+
+.historie-saeule {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) 24px;
+  align-items: end;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--sekundaer);
+}
+
+.historie-saeulenfeld {
+  height: 100%;
+  width: 100%;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  border-bottom: 1px solid var(--linie);
+}
+
+.historie-saeulenwert {
+  width: 76%;
+  max-width: 64px;
+  background: var(--gold);
+  border-radius: 4px 4px 0 0;
+  opacity: .55;
+}
+
+.historie-saeule.aktiv .historie-saeulenwert {
+  opacity: 1;
+}
+
+.historie-saeule.aktiv {
+  color: var(--gold);
+}
+
+.historie-saeule:disabled {
+  opacity: .25;
+}
+
+.historie-saeulenlabel {
+  font-size: 11px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.historie-aktionen {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.historie-aktionen button {
+  padding: 8px 14px;
+  font-size: 13px;
+}
+
+.historie-aktionen input {
+  min-height: 42px;
+  max-width: 100%;
+  padding: 6px 10px;
+  border: 1px solid var(--linie);
+  border-radius: 10px;
+  background: var(--eingabe);
+  color: var(--text);
+}
+
+.historie-summe {
+  color: var(--titel);
+  font-size: 26px;
+  font-weight: 800;
+}
+
+@media (max-width: 600px) {
+  .historie-plot {
+    height: 160px;
+    gap: 3px;
+  }
+
+  .historie-diagramm {
+    padding: 10px;
+  }
+
+  .historie-saeulenlabel {
+    font-size: 10px;
+  }
+
+  .historie-filter button {
+    font-size: 12px;
+  }
+}
+
+
+/* =====================================================
+   VERSION 1.5.2 – TAGESZIELE ELTERNZENTRALE
+   =====================================================
+
+   01 – Tageszielcontainer
+   02 – Einzelne Tagesziele
+   03 – Titel und Fortschrittswerte
+   04 – Fortschrittsbalken
+   05 – Hinweise
+   06 – Erreichte Tagesziele
+   07 – Deaktivierte Lernzeitziele
+   08 – Mobile Darstellung
+   09 – Reduzierte Animationen
+
+   ===================================================== */
+
+
+/* =====================================================
+   01 – TAGESZIELCONTAINER
+   ===================================================== */
+
+.tagesziele {
+
+  display: flex;
+  flex-direction: column;
+
+  gap: 12px;
+
+  margin-top: 5px;
+  padding: 12px;
+
+  background: var(--karte-innen);
+
+  border: 1px solid var(--linie);
+  border-radius: 12px;
+
+  min-width: 0;
+
+}
+
+
+/* =====================================================
+   02 – EINZELNE TAGESZIELE
+   ===================================================== */
+
+.tagesziel-eintrag {
+
+  display: flex;
+  flex-direction: column;
+
+  gap: 7px;
+
+  min-width: 0;
+
+}
+
+.tagesziel-eintrag +
+.tagesziel-eintrag {
+
+  padding-top: 12px;
+
+  border-top: 1px solid var(--linie);
+
+}
+
+
+/* =====================================================
+   03 – TITEL UND FORTSCHRITTSWERTE
+   ===================================================== */
+
+.tagesziel-kopf {
+
+  display: flex;
+
+  align-items: center;
+  justify-content: space-between;
+
+  flex-wrap: wrap;
+
+  gap: 5px 12px;
+
+}
+
+.tagesziel-titel {
+
+  font-size: 13px;
+  font-weight: 600;
+
+  color: var(--text);
+
+}
+
+.tagesziel-wert {
+
+  font-size: 13px;
+  font-weight: 700;
+
+  color: var(--titel);
+
+  font-variant-numeric: tabular-nums;
+
+  white-space: nowrap;
+
+}
+
+
+/* =====================================================
+   04 – FORTSCHRITTSBALKEN
+   ===================================================== */
+
+.tagesziel-balken {
+
+  width: 100%;
+  height: 9px;
+
+  border-radius: 999px;
+
+  background: var(--balken);
+
+  overflow: hidden;
+
+}
+
+.tagesziel-fuellung {
+
+  width: 0;
+  height: 100%;
+
+  border-radius: 999px;
+
+  background: var(--gold);
+
+  transition:
+
+    width .35s ease,
+
+    background-color .25s ease;
+
+}
+
+
+/* =====================================================
+   05 – HINWEISE
+   ===================================================== */
+
+.tagesziel-hinweis {
+
+  font-size: 12px;
+
+  line-height: 1.4;
+
+  color: var(--sekundaer);
+
+}
+
+
+/* =====================================================
+   06 – ERREICHTE TAGESZIELE
+   ===================================================== */
+
+.tagesziel-eintrag.erreicht
+.tagesziel-fuellung {
+
+  background: var(--gruen);
+
+}
+
+.tagesziel-eintrag.erreicht
+.tagesziel-hinweis {
+
+  color: var(--gruen);
+
+  font-weight: 650;
+
+}
+
+.tagesziel-eintrag.erreicht
+.tagesziel-wert {
+
+  color: var(--gruen);
+
+}
+
+
+/* =====================================================
+   07 – DEAKTIVIERTE LERNZEITZIELE
+   ===================================================== */
+
+.tagesziel-eintrag.ohne-ziel
+.tagesziel-balken {
+
+  display: none;
+
+}
+
+.tagesziel-eintrag.ohne-ziel
+.tagesziel-hinweis {
+
+  color: var(--sekundaer);
+
+}
+
+
+/* =====================================================
+   08 – MOBILE DARSTELLUNG
+   ===================================================== */
+
+@media (max-width: 480px) {
+
+  .tagesziele {
+
+    padding: 10px;
+
+    gap: 10px;
+
+  }
+
+  .tagesziel-titel,
+  .tagesziel-wert {
+
+    font-size: 12px;
+
+  }
+
+  .tagesziel-hinweis {
+
+    font-size: 11px;
+
+  }
+
+  .tagesziel-balken {
+
+    height: 8px;
+
+  }
+
+  .tagesziel-eintrag +
+  .tagesziel-eintrag {
+
+    padding-top: 10px;
+
+  }
+
+}
+
+
+/* =====================================================
+   09 – REDUZIERTE ANIMATIONEN
+   ===================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .tagesziel-fuellung {
+
+    transition: none;
+
+  }
+
+}
+
+/* =====================================================
+   LERNZEITZIEL – FACHBEZOGENE EINSTELLUNGEN
+   VERSION 1.5.2
+   ===================================================== */
+
+
+/* -----------------------------------------------------
+   01 – Karte und Einstellungsbereich
+   ----------------------------------------------------- */
+
+#lernzeitzielKarte[hidden] {
+  display: none !important;
+}
+
+.lernzeitziel-einstellung {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+
+/* -----------------------------------------------------
+   02 – Aktueller Zielwert
+   ----------------------------------------------------- */
+
+.lernzeitziel-kopf {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.lernzeitziel-wert {
+  color: var(--gold);
+  font-size: 24px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.lernzeitziel-wert.deaktiviert {
+  color: var(--sekundaer);
+}
+
+
+/* -----------------------------------------------------
+   03 – Schieberegler und Feinjustierung
+   ----------------------------------------------------- */
+
+.lernzeitziel-reglerzeile {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 12px;
+}
+
+.lernzeitziel-reglerbereich {
+  min-width: 0;
+}
+
+input[type="range"].lernzeitziel-regler {
+  width: 100%;
+  accent-color: var(--gold);
+}
+
+input[type="range"].lernzeitziel-regler::-webkit-slider-thumb {
+  background: var(--gold);
+}
+
+input[type="range"].lernzeitziel-regler::-moz-range-thumb {
+  background: var(--gold);
+}
+
+
+/* -----------------------------------------------------
+   04 – Plus- und Minus-Buttons
+   ----------------------------------------------------- */
+
+.lernzeitziel-schritt {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  width: 44px;
+  min-height: 44px;
+
+  padding: 0;
+
+  border: 1px solid var(--linie);
+  border-radius: 10px;
+
+  background: var(--karte-innen);
+  color: var(--text);
+
+  font-size: 23px;
+  font-weight: 650;
+
+  cursor: pointer;
+}
+
+.lernzeitziel-schritt:not(:disabled):hover {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+
+/* -----------------------------------------------------
+   05 – Schnellwahl
+   ----------------------------------------------------- */
+
+.lernzeitziel-schnellwahl {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.lernzeitziel-schnellwahl-button {
+  min-width: 0;
+  min-height: 44px;
+
+  padding: 6px 2px;
+
+  border: 1px solid var(--linie);
+  border-radius: 9px;
+
+  background: var(--karte-innen);
+  color: var(--text);
+
+  font-size: 14px;
+  font-weight: 650;
+
+  cursor: pointer;
+}
+
+.lernzeitziel-schnellwahl-button.aktiv {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: #111827;
+}
+
+.lernzeitziel-schnellwahl-button:not(:disabled):hover {
+  border-color: var(--gold);
+}
+
+
+/* -----------------------------------------------------
+   06 – Beschreibung und Hinweis
+   ----------------------------------------------------- */
+
+.lernzeitziel-beschreibung {
+  margin: 0;
+
+  color: var(--text);
+
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.lernzeitziel-hinweis {
+  margin: 0;
+  padding-top: 10px;
+
+  border-top: 1px solid var(--linie);
+
+  color: var(--sekundaer);
+
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+
+/* -----------------------------------------------------
+   07 – Gesperrte Bedienelemente
+   ----------------------------------------------------- */
+
+.lernzeitziel-schritt:disabled,
+.lernzeitziel-schnellwahl-button:disabled,
+.lernzeitziel-regler:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+
+/* -----------------------------------------------------
+   08 – Tastaturbedienung
+   ----------------------------------------------------- */
+
+.lernzeitziel-schritt:focus-visible,
+.lernzeitziel-schnellwahl-button:focus-visible,
+.lernzeitziel-regler:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+
+/* -----------------------------------------------------
+   09 – Smartphone-Darstellung
+   ----------------------------------------------------- */
+
+@media (max-width: 480px) {
+
+  .lernzeitziel-einstellung {
+    gap: 10px;
+  }
+
+  .lernzeitziel-wert {
+    font-size: 21px;
+  }
+
+  .lernzeitziel-reglerzeile {
+    gap: 8px;
+  }
+
+  .lernzeitziel-schnellwahl {
+    gap: 4px;
+  }
+
+  .lernzeitziel-schnellwahl-button {
+    font-size: 12px;
+  }
+
+  .lernzeitziel-beschreibung {
+    font-size: 12px;
+  }
+
+}
+
+
+/* =====================================================
+   ENDE – LERNZEITZIEL
+   ===================================================== */
+
+
+/* =====================================================
+   VERSION 1.5.2 – ERWEITERTE FACHKACHELN
+   =====================================================
+
+   01 – Fachraster
+   02 – Fachkacheln
+   03 – Fachbilder
+   04 – Tagesziele
+   05 – Smartphone-Darstellung
+   06 – Reduzierte Animationen
+
+   ===================================================== */
+
+
+/* =====================================================
+   01 – FACHRASTER
+   ===================================================== */
+
+.fach-raster {
+
+  grid-template-columns:
+    repeat(auto-fill, minmax(240px, 1fr));
+
+  align-items: stretch;
+
+  gap: 18px;
+
+}
+
+
+/* =====================================================
+   02 – FACHKACHELN
+   ===================================================== */
+
+.fach-kachel {
+
+  width: 100%;
+
+  min-width: 0;
+
+  max-width: 280px;
+
+  align-items: center;
+
+  gap: 8px;
+
+  padding: 16px;
+
+  text-align: center;
+
+}
+
+.fach-kachel .fach-status {
+
+  margin-top: auto;
+
+  padding-top: 6px;
+
+}
+
+
+/* =====================================================
+   03 – FACHBILDER
+   ===================================================== */
+
+.fach-kachel img {
+
+  width: 100%;
+
+  max-width: 140px;
+
+  aspect-ratio: 1 / 1;
+
+  object-fit: contain;
+
+}
+
+
+/* =====================================================
+   04 – TAGESZIELE
+   ===================================================== */
+
+.fach-kachel .tagesziele {
+
+  width: 100%;
+
+  min-width: 0;
+
+  margin-top: 6px;
+
+  padding: 10px;
+
+  text-align: left;
+
+}
+
+.fach-kachel .tagesziel-kopf {
+
+  gap: 4px 8px;
+
+}
+
+.fach-kachel .tagesziel-titel,
+.fach-kachel .tagesziel-wert {
+
+  font-size: 12px;
+
+}
+
+.fach-kachel .tagesziel-hinweis {
+
+  font-size: 11px;
+
+}
+
+.fach-kachel .tagesziel-balken {
+
+  height: 8px;
+
+}
+
+
+/* =====================================================
+   05 – SMARTPHONE-DARSTELLUNG
+   ===================================================== */
+
+@media (max-width: 600px) {
+
+  .fach-raster {
+
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+
+    gap: 12px;
+
+  }
+
+  .fach-kachel {
+
+    padding: 10px;
+
+    gap: 8px;
+
+  }
+
+  .fach-kachel img {
+
+    max-width: 110px;
+
+  }
+
+  .fach-kachel .tagesziele {
+
+    padding: 8px;
+
+  }
+
+  .fach-kachel .tagesziel-kopf {
+
+    flex-direction: column;
+
+    align-items: flex-start;
+
+    gap: 3px;
+
+  }
+
+  .fach-kachel .tagesziel-titel,
+  .fach-kachel .tagesziel-wert {
+
+    font-size: 11px;
+
+  }
+
+}
+
+
+/* =====================================================
+   06 – REDUZIERTE ANIMATIONEN
+   ===================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .fach-kachel {
+
+    transition: none;
+
+  }
+
+  .fach-kachel:hover,
+  .fach-kachel:active {
+
+    transform: none;
+
+  }
+
+}
+
+
+/* =====================================================
+   ENDE – ERWEITERTE FACHKACHELN
+   ===================================================== */
+
+/* =====================================================
+   VERSION 1.5.2 – EINKLAPPBARE ZEITÜBERSICHT
+   =====================================================
+
+   01 – Zeitübersicht
+   02 – Anklickbarer Kopfbereich
+   03 – Titel und Pfeil
+   04 – Kompakte Kennzahlen
+   05 – Bedienungshinweis
+   06 – Detaillierte Zeitübersicht
+   07 – Smartphone-Darstellung
+   08 – Reduzierte Animationen
+
+   ===================================================== */
+
+
+/* =====================================================
+   01 – ZEITÜBERSICHT
+   ===================================================== */
+
+.zeituebersicht {
+
+  padding: 18px;
+
+  min-width: 0;
+
+}
+
+
+/* =====================================================
+   02 – ANKLICKBARER KOPFBEREICH
+   ===================================================== */
+
+.zeituebersicht-kopf {
+
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 6px;
+
+  list-style: none;
+
+  cursor: pointer;
+
+  border-radius: 10px;
+
+  touch-action: manipulation;
+
+  -webkit-tap-highlight-color: transparent;
+
+}
+
+.zeituebersicht-kopf::-webkit-details-marker {
+
+  display: none;
+
+}
+
+.zeituebersicht-kopf::marker {
+
+  content: "";
+
+}
+
+.zeituebersicht-kopf:focus-visible {
+
+  outline: 3px solid var(--blau);
+
+  outline-offset: 6px;
+
+}
+
+
+/* =====================================================
+   03 – TITEL UND PFEIL
+   ===================================================== */
+
+.zeituebersicht-titel {
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-between;
+
+  gap: 12px;
+
+}
+
+.zeituebersicht-titel h2 {
+
+  margin: 0;
+
+}
+
+.zeituebersicht-pfeil {
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  width: 30px;
+
+  height: 30px;
+
+  flex-shrink: 0;
+
+  border: 1px solid var(--linie);
+
+  border-radius: 8px;
+
+  background: var(--karte-innen);
+
+  color: var(--sekundaer);
+
+  font-size: 0;
+
+}
+
+.zeituebersicht-pfeil::before {
+
+  content: "";
+
+  width: 9px;
+
+  height: 9px;
+
+  border-right: 2px solid currentColor;
+
+  border-bottom: 2px solid currentColor;
+
+  transform: translateY(-2px) rotate(45deg);
+
+  transition: transform .2s ease;
+
+}
+
+.zeituebersicht[open]
+.zeituebersicht-pfeil::before {
+
+  transform: translateY(2px) rotate(225deg);
+
+}
+
+
+/* =====================================================
+   04 – KOMPAKTE KENNZAHLEN
+   ===================================================== */
+
+.zeituebersicht-kennzahlen {
+
+  display: grid;
+
+  grid-template-columns:
+    repeat(2, minmax(0, 1fr));
+
+  gap: 12px;
+
+  margin-top: 6px;
+
+}
+
+.zeituebersicht-kennzahl {
+
+  display: flex;
+
+  flex-direction: column;
+
+  justify-content: center;
+
+  gap: 4px;
+
+  min-width: 0;
+
+  padding: 12px;
+
+  background: var(--karte-innen);
+
+  border: 1px solid var(--linie);
+
+  border-radius: 12px;
+
+}
+
+.zeituebersicht-kennzahl
+.wert-bezeichnung {
+
+  font-size: 13px;
+
+  color: var(--sekundaer);
+
+}
+
+.zeituebersicht-kennzahl
+.overall-wert,
+
+.zeituebersicht-lernzeit {
+
+  font-size: clamp(18px, 3vw, 26px);
+
+  font-weight: 750;
+
+  line-height: 1.3;
+
+  letter-spacing: -.5px;
+
+  overflow-wrap: anywhere;
+
+}
+
+.zeituebersicht-lernzeit {
+
+  color: var(--gruen);
+
+}
+
+
+/* =====================================================
+   05 – BEDIENUNGSHINWEIS
+   ===================================================== */
+
+.zeituebersicht-hinweis {
+
+  margin-top: 2px;
+
+  color: var(--sekundaer);
+
+  font-size: 11px;
+
+  text-align: center;
+
+}
+
+.zeituebersicht-hinweis::before {
+
+  content: "Tippen zum Aufklappen";
+
+}
+
+.zeituebersicht[open]
+.zeituebersicht-hinweis::before {
+
+  content: "Tippen zum Einklappen";
+
+}
+
+
+/* =====================================================
+   06 – DETAILLIERTE ZEITÜBERSICHT
+   ===================================================== */
+
+.zeituebersicht-details {
+
+  margin-top: 16px;
+
+  padding-top: 4px;
+
+  border-top: 1px solid var(--linie);
+
+  min-width: 0;
+
+}
+
+.zeituebersicht:not([open])
+.zeituebersicht-details {
+
+  display: none;
+
+}
+
+.zeituebersicht-abschnitt {
+
+  margin-bottom: 14px;
+
+  color: var(--titel);
+
+  font-size: 16px;
+
+}
+
+
+/* =====================================================
+   07 – SMARTPHONE-DARSTELLUNG
+   ===================================================== */
+
+@media (max-width: 600px) {
+
+  .zeituebersicht {
+
+    padding: 14px;
+
+  }
+
+  .zeituebersicht-kennzahlen {
+
+    gap: 8px;
+
+  }
+
+  .zeituebersicht-kennzahl {
+
+    padding: 10px;
+
+  }
+
+  .zeituebersicht-kennzahl
+  .wert-bezeichnung {
+
+    font-size: 11px;
+
+  }
+
+  .zeituebersicht-kennzahl
+  .overall-wert,
+
+  .zeituebersicht-lernzeit {
+
+    font-size: 18px;
+
+  }
+
+  .zeituebersicht-details {
+
+    margin-top: 12px;
+
+  }
+
+}
+
+
+/* =====================================================
+   08 – REDUZIERTE ANIMATIONEN
+   ===================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .zeituebersicht-pfeil::before {
+
+    transition: none;
+
+  }
+
+}
+
+
+/* =====================================================
+   ENDE – EINKLAPPBARE ZEITÜBERSICHT
+   ===================================================== */
+
+
+/* =====================================================
+   VERSION 1.5.2 – HEUTIGER LERNZEITFORTSCHRITT
+   =====================================================
+
+   01 – Fortschrittswert
+   02 – Fortschrittsbalken
+   03 – Erreichtes Lernzeitziel
+
+   ===================================================== */
+
+
+/* =====================================================
+   01 – FORTSCHRITTSWERT
+   ===================================================== */
+
+#fachStatistik strong {
+
+  font-variant-numeric: tabular-nums;
+
+}
+
+
+/* =====================================================
+   02 – FORTSCHRITTSBALKEN
+   ===================================================== */
+
+#fachStatistik .fortschritt-innen.gold {
+
+  background: var(--gold);
+
+}
+
+
+/* =====================================================
+   03 – ERREICHTES LERNZEITZIEL
+   ===================================================== */
+
+#fachStatistik .fortschritt-innen.gruen {
+
+  background: var(--gruen);
+
+}
+
+#fachStatistik .zeit-zeile strong.erreicht {
+
+  color: var(--gruen);
+
+}
+
+
+/* =====================================================
+   ENDE – HEUTIGER LERNZEITFORTSCHRITT
+   ===================================================== */
