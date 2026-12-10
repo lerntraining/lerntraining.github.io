@@ -18,6 +18,15 @@
                    03.3.1.3 – Tagesziel Lernzeit
           03.3.2 – Weitere Fächer
      04 – Mathematik-Menü
+          04.1 – Fachübersicht
+                 04.1.1 – Begrüßung
+                 04.1.2 – Goldkonto
+          04.2 – Tagestraining
+          04.3 – Freies Üben
+                 04.3.1 – Übungsbonus
+                 04.3.2 – Tagesziel Lernzeit
+                 04.3.3 – Training starten
+          04.4 – Navigation
      05 – Trainingsseite
      06 – Pausenbildschirm
      07 – Bestätigungsdialog
@@ -456,66 +465,8 @@
       <h1>Mathematik</h1>
 
 
-      <!-- 04.1.1 – Aktive Lernzeit -->
 
-     <div
-       class="fachLernzeit"
-       id="menuLernzeitMathematik"
-       data-fach="mathematik"
-       data-anzeige="lernzeit"
-       hidden
-     >
-
-        <div class="fachLernzeitKopf">
-
-          <span class="fachLernzeitTitel">
-
-            ⏱ Aktive Lernzeit heute
-
-          </span>
-
-          <span id="menuLernzeitMathematikWert"
-                class="fachLernzeitWert">
-
-            —
-
-          </span>
-
-        </div>
-
-
-        <!-- Lernzeit-Fortschrittsbalken -->
-
-        <div id="menuLernzeitMathematikBalken"
-             class="fachLernzeitBalken"
-             role="progressbar"
-             aria-label="Lernzeitziel Mathematik"
-             aria-valuemin="0"
-             aria-valuemax="100"
-             aria-valuenow="0"
-             hidden>
-
-          <div id="menuLernzeitMathematikFuellung"
-               class="fachLernzeitFuellung"
-               style="width: 0%">
-          </div>
-
-        </div>
-
-
-        <!-- Lernzeit-Zielstatus -->
-
-        <div id="menuLernzeitMathematikHinweis"
-             class="fachLernzeitHinweis">
-
-          Lernzeit wird geladen …
-
-        </div>
-
-      </div>
-
-
-      <!-- 04.1.2 – Begrüßung -->
+      <!-- 04.1.1 – Begrüßung -->
 
       <h2>Ahoi, Kapitän!</h2>
 
@@ -526,7 +477,7 @@
       </p>
 
 
-      <!-- 04.1.3 – Goldkonto -->
+      <!-- 04.1.2 – Goldkonto -->
 
       <div class="goldAnzeige">
 
@@ -600,11 +551,15 @@
     </div>
 
 
+
     <!-- =================================================
          04.3 – FREIES ÜBEN
          ================================================= -->
 
     <div class="missionsKarte">
+
+
+      <!-- 04.3.1 – Übungsbonus -->
 
       <div class="missionsTitel">
 
@@ -634,6 +589,62 @@
 
       </div>
 
+
+      <!-- 04.3.2 – Tagesziel Lernzeit -->
+
+      <div
+        class="fachLernzeit menuLernzeit"
+        id="menuLernzeitMathematik"
+        data-fach="mathematik"
+        data-anzeige="lernzeit"
+        hidden
+      >
+
+        <div class="fachLernzeitKopf">
+
+          <span class="fachLernzeitTitel">
+
+            Tagesziel Lernzeit
+
+          </span>
+
+          <span id="menuLernzeitMathematikWert"
+                class="fachLernzeitWert">
+
+            —
+
+          </span>
+
+        </div>
+
+        <div id="menuLernzeitMathematikBalken"
+             class="fachLernzeitBalken"
+             role="progressbar"
+             aria-label="Lernzeitziel Mathematik"
+             aria-valuemin="0"
+             aria-valuemax="100"
+             aria-valuenow="0"
+             hidden>
+
+          <div id="menuLernzeitMathematikFuellung"
+               class="fachLernzeitFuellung"
+               style="width: 0%">
+          </div>
+
+        </div>
+
+        <div id="menuLernzeitMathematikHinweis"
+             class="fachLernzeitHinweis">
+
+          Lernzeit wird geladen …
+
+        </div>
+
+      </div>
+
+
+      <!-- 04.3.3 – Training starten -->
+
       <button id="uebungsTaste"
               class="blau menuTaste"
               onclick="training('frei')">
@@ -655,6 +666,8 @@
       </button>
 
     </div>
+
+
 
 
     <!-- =================================================
