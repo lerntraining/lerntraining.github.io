@@ -28,6 +28,16 @@
                  04.3.3 – Training starten
           04.4 – Navigation
      05 – Trainingsseite
+          05.1 – Kopfzeile und Stoppuhr
+          05.2 – Live-Statistik
+          05.3 – Verdientes Gold
+          05.4 – Trainingsfortschritt
+                 05.4.1 – Aufgabenfortschritt
+                 05.4.2 – Gesamte Lernzeit
+          05.5 – Rechenaufgabe
+          05.6 – Zahlenblock
+          05.7 – Haupttaste und Speicherstatus
+          05.8 – Training beenden
      06 – Pausenbildschirm
      07 – Bestätigungsdialog
      08 – Abschlussseite
@@ -790,7 +800,12 @@
       </div>
 
 
-      <!-- 05.4 – Trainingsfortschritt -->
+            <!-- =================================================
+           05.4 – TRAININGSFORTSCHRITT
+           ================================================= -->
+
+
+      <!-- 05.4.1 – Aufgabenfortschritt -->
 
       <div id="fortschritt" hidden>
 
@@ -808,6 +823,67 @@
 
       </div>
 
+
+      <!-- 05.4.2 – Gesamte Lernzeit -->
+
+      <div
+        class="fachLernzeit"
+        id="trainingLernzeitMathematik"
+        data-fach="mathematik"
+        data-anzeige="lernzeit"
+        hidden
+      >
+
+        <!-- Überschrift und Zeitangabe -->
+
+        <div class="fachLernzeitKopf">
+
+          <span class="fachLernzeitTitel">
+
+            Gesamte Lernzeit
+
+          </span>
+
+          <span id="trainingLernzeitMathematikWert"
+                class="fachLernzeitWert">
+
+            —
+
+          </span>
+
+        </div>
+
+
+        <!-- Lernzeit-Fortschrittsbalken -->
+
+        <div id="trainingLernzeitMathematikBalken"
+             class="fachLernzeitBalken"
+             role="progressbar"
+             aria-label="Lernzeitziel Mathematik"
+             aria-valuemin="0"
+             aria-valuemax="100"
+             aria-valuenow="0"
+             hidden>
+
+          <div id="trainingLernzeitMathematikFuellung"
+               class="fachLernzeitFuellung"
+               style="width: 0%">
+          </div>
+
+        </div>
+
+
+        <!-- Lernzeit-Zielstatus -->
+
+        <div id="trainingLernzeitMathematikHinweis"
+             class="fachLernzeitHinweis">
+
+          Lernzeit wird geladen …
+
+        </div>
+
+      </div>
+         
     </div>
 
 
