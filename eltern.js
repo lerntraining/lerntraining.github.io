@@ -30,6 +30,7 @@
    23 – Backend-Kompatibilitätstests
    28 – Zeitübersicht – Klappfunktionstests
    29 – Heutiger Fortschritt – Lernzeittests
+   30 – Heutiger Fortschritt – Farbtests
 
    ========================================================= */
 
@@ -2325,6 +2326,14 @@ function fachAnzeigen() {
    14 – LEISTUNGSSTATISTIK
    ========================================================= */
 
+// 14.1 – Einheitliche Zielfarben
+function elternZielfarbeSetzen(balken, erreicht) {
+  if (!balken) return;
+  balken.classList.toggle("gruen", erreicht === true);
+  balken.classList.toggle("gold", erreicht !== true);
+}
+
+// 14.2 – Leistungsstatistik und heutiger Fortschritt
 function matheStatistikAnzeigen() {
 
   const statistik =
@@ -2422,6 +2431,15 @@ function matheStatistikAnzeigen() {
     )
   );
 
+  const tageszielErreicht = zahl(stand.tagesziel) > 0 &&
+    zahl(stand.tagesfortschritt) >= zahl(stand.tagesziel);
+
+  elternZielfarbeSetzen($("tagesFortschrittBalken"), tageszielErreicht);
+  textSetzen("tagesFortschrittHinweis", tageszielErreicht
+    ? "✓ Tagesziel erreicht" : "");
+  const tagesHinweis = $("tagesFortschrittHinweis");
+  if (tagesHinweis) tagesHinweis.hidden = !tageszielErreicht;
+
   // Gesamte heutige Lernzeit
   const lernzeit =
     Eltern.daten.tagesziele?.faecher?.mathematik?.lernzeit;
@@ -2483,15 +2501,7 @@ function matheStatistikAnzeigen() {
         String(Math.floor(fortschritt))
       );
 
-      lernzeitBalken.classList.toggle(
-        "gruen",
-        erreicht
-      );
-
-      lernzeitBalken.classList.toggle(
-        "gold",
-        !erreicht
-      );
+      elternZielfarbeSetzen(lernzeitBalken, erreicht);
 
       textSetzen(
         "lernzeitFortschrittHinweis",
@@ -2524,6 +2534,10 @@ function matheStatistikAnzeigen() {
       stand.uebungsziel
     )
   );
+
+  elternZielfarbeSetzen($("uebungsFortschrittBalken"),
+    zahl(stand.uebungsziel) > 0 &&
+    zahl(stand.uebungsfortschritt) >= zahl(stand.uebungsziel));
 
 }
 
@@ -8982,6 +8996,7 @@ function elternLernzeitFortschrittTesten() {
     "erfolgsBalken",
     "tagesFortschritt",
     "tagesFortschrittBalken",
+    "tagesFortschrittHinweis",
     "lernzeitFortschrittBereich",
     "lernzeitFortschritt",
     "lernzeitFortschrittLeiste",
@@ -9501,3 +9516,63 @@ function elternLernzeitFortschrittTesten() {
 /* =========================================================
    ENDE – HEUTIGER FORTSCHRITT – LERNZEITTESTS
    ========================================================= */
+
+
+/* =========================================================
+   30 – HEUTIGER FORTSCHRITT – FARBTESTS
+   ========================================================= */
+function elternFortschrittsfarbenTesten() {
+  const ids = ["aufgabenGesamt", "aufgabenGeloest", "ersterVersuch",
+    "erfolgsquote", "erfolgsBalken", "tagesFortschritt",
+    "tagesFortschrittBalken", "tagesFortschrittHinweis",
+    "lernzeitFortschrittBereich", "lernzeitFortschritt",
+    "lernzeitFortschrittLeiste", "lernzeitFortschrittBalken",
+    "lernzeitFortschrittHinweis", "uebungsFortschritt", "uebungsFortschrittBalken"];
+  const original = Eltern.daten;
+  const snapshots = ids.map(id => {
+    const e = $(id);
+    if (!e) throw new Error("Fehlendes Element: " + id);
+    return {e, attrs: Array.from(e.attributes, a => [a.name,a.value]),
+      children: Array.from(e.childNodes)};
+  });
+  let bestanden = 0, gesamt = 0;
+  const fehler = [];
+  function test(name, ok) {
+    gesamt++;
+    if (ok) { bestanden++; console.log("✓ " + name); }
+    else { fehler.push(name); console.error("✗ " + name); }
+  }
+  function farbe(id, gruen) {
+    const e = $(id);
+    return e.classList.contains("gruen") === gruen &&
+      e.classList.contains("gold") === !gruen;
+  }
+  try {
+    for (const [name, tag, ziel, sek, bonus, bonusziel] of [
+      ["Start",0,8,0,0,5], ["Teilfortschritt",3,8,90,1,5],
+      ["Erreicht",8,8,120,5,5], ["Überschritten",9,8,130,6,5],
+      ["Zielerhöhung",8,10,90,1,5], ["Tageswechsel",0,8,0,0,5],
+      ["Ungültiges Aufgabenziel",0,0,0,0,0]]) {
+      Eltern.daten = {mathematik:{rechenarten:[]},
+        stand:{tagesfortschritt:tag,tagesziel:ziel,uebungsfortschritt:bonus,uebungsziel:bonusziel},
+        tagesziele:{faecher:{mathematik:{lernzeit:{sekunden:sek,zielMinuten:2,
+          erreicht:sek>=120,fortschrittProzent:Math.min(100,sek/120*100),
+          restSekunden:Math.max(0,120-sek)}}}}};
+      matheStatistikAnzeigen();
+      const erreicht = ziel>0 && tag>=ziel;
+      test(name+" – Tagestraining",farbe("tagesFortschrittBalken",erreicht));
+      test(name+" – Lernzeit",farbe("lernzeitFortschrittBalken",sek>=120));
+      test(name+" – Übungsbonus",farbe("uebungsFortschrittBalken",bonusziel>0 && bonus>=bonusziel));
+      test(name+" – Erfolgshinweis",$("tagesFortschrittHinweis").hidden===!erreicht);
+    }
+  } finally {
+    Eltern.daten = original;
+    snapshots.forEach(({e,attrs,children}) => {
+      Array.from(e.attributes).forEach(a => e.removeAttribute(a.name));
+      attrs.forEach(([n,v]) => e.setAttribute(n,v));
+      e.replaceChildren(...children);
+    });
+  }
+  console.log(bestanden+"/"+gesamt+" Farbtests bestanden. Originalzustand wiederhergestellt.");
+  return {bestanden,gesamt,fehler};
+}
