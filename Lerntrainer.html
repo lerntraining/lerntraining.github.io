@@ -101,7 +101,7 @@
   <!-- Externe Designdatei -->
 
   <link rel="stylesheet"
-        href="lerntrainer.css?v=1.5.3">
+        href="lerntrainer.css?v=1.5.4">
 
 </head>
 
@@ -439,17 +439,50 @@
       <button type="button" class="fachKachel fachPlatzhalter" data-fach-id="deutsch" onclick="fachOeffnen('deutsch')">
         <div class="fachSymbol" aria-hidden="true">📚</div>
         <div class="fachKachelText">Deutsch</div>
-        <div class="fachPlatzhalterStatus">In Arbeit</div>
+        <div class="fachTagesziele" aria-label="Beispielwerte">
+          <div class="fachLernzeit">
+            <div class="fachLernzeitKopf"><span class="fachLernzeitTitel">Tagesziel Aufgaben</span><span class="fachLernzeitWert">0 / 10</span></div>
+            <div class="fachLernzeitBalken" role="progressbar" aria-label="Tagesziel Aufgaben Deutsch (Vorschau)" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="fachLernzeitFuellung" style="width: 0%"></div></div>
+            <div class="fachLernzeitHinweis">Noch 10 Aufgaben</div>
+          </div>
+          <div class="fachLernzeit">
+            <div class="fachLernzeitKopf"><span class="fachLernzeitTitel">Tagesziel Lernzeit</span><span class="fachLernzeitWert">0:00 / 15 Min.</span></div>
+            <div class="fachLernzeitBalken" role="progressbar" aria-label="Tagesziel Lernzeit Deutsch (Vorschau)" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="fachLernzeitFuellung" style="width: 0%"></div></div>
+            <div class="fachLernzeitHinweis">Noch 15:00 Min.</div>
+          </div>
+        </div>
       </button>
 <button type="button" class="fachKachel fachPlatzhalter" data-fach-id="englisch" onclick="fachOeffnen('englisch')">
         <div class="fachSymbol" aria-hidden="true">🇬🇧</div>
         <div class="fachKachelText">Englisch</div>
-        <div class="fachPlatzhalterStatus">In Arbeit</div>
+        <div class="fachTagesziele" aria-label="Beispielwerte">
+          <div class="fachLernzeit">
+            <div class="fachLernzeitKopf"><span class="fachLernzeitTitel">Tagesziel Aufgaben</span><span class="fachLernzeitWert">0 / 10</span></div>
+            <div class="fachLernzeitBalken" role="progressbar" aria-label="Tagesziel Aufgaben Englisch (Vorschau)" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="fachLernzeitFuellung" style="width: 0%"></div></div>
+            <div class="fachLernzeitHinweis">Noch 10 Aufgaben</div>
+          </div>
+          <div class="fachLernzeit">
+            <div class="fachLernzeitKopf"><span class="fachLernzeitTitel">Tagesziel Lernzeit</span><span class="fachLernzeitWert">0:00 / 15 Min.</span></div>
+            <div class="fachLernzeitBalken" role="progressbar" aria-label="Tagesziel Lernzeit Englisch (Vorschau)" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="fachLernzeitFuellung" style="width: 0%"></div></div>
+            <div class="fachLernzeitHinweis">Noch 15:00 Min.</div>
+          </div>
+        </div>
       </button>
 <button type="button" class="fachKachel fachPlatzhalter" data-fach-id="hsu" onclick="fachOeffnen('hsu')">
         <div class="fachSymbol" aria-hidden="true">🌍</div>
         <div class="fachKachelText">HSU</div>
-        <div class="fachPlatzhalterStatus">In Arbeit</div>
+        <div class="fachTagesziele" aria-label="Beispielwerte">
+          <div class="fachLernzeit">
+            <div class="fachLernzeitKopf"><span class="fachLernzeitTitel">Tagesziel Aufgaben</span><span class="fachLernzeitWert">0 / 10</span></div>
+            <div class="fachLernzeitBalken" role="progressbar" aria-label="Tagesziel Aufgaben HSU (Vorschau)" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="fachLernzeitFuellung" style="width: 0%"></div></div>
+            <div class="fachLernzeitHinweis">Noch 10 Aufgaben</div>
+          </div>
+          <div class="fachLernzeit">
+            <div class="fachLernzeitKopf"><span class="fachLernzeitTitel">Tagesziel Lernzeit</span><span class="fachLernzeitWert">0:00 / 15 Min.</span></div>
+            <div class="fachLernzeitBalken" role="progressbar" aria-label="Tagesziel Lernzeit HSU (Vorschau)" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="fachLernzeitFuellung" style="width: 0%"></div></div>
+            <div class="fachLernzeitHinweis">Noch 15:00 Min.</div>
+          </div>
+        </div>
       </button>
 
 
@@ -461,7 +494,7 @@
 
     <div class="versionsText">
 
-      Lerntrainer · Version 1.5.3
+      Lerntrainer · Version 1.5.4
 
     </div>
 
@@ -1321,7 +1354,7 @@
 <script src="lernzeit.js?v=1.5.2"></script>
 <script src="speicherung.js?v=1.5.1.5"></script>
 <script src="training.js?v=1.5.1.5"></script>
-<script src="lerntrainer.js?v=1.5.3"></script>
+<script src="lerntrainer.js?v=1.5.4"></script>
 
      
 <!-- ======================================================
