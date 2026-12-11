@@ -849,6 +849,8 @@ async function anmelden(
 
     }
 
+    Eltern.zeitraum = "heute";
+    if (typeof ElternHistorie !== "undefined") ElternHistorie.datum = ElternHistorie.heute();
     await dashboardAbrufen();
 
     let gespeichert = true;
@@ -1023,6 +1025,7 @@ function seiteAnzeigen(
   ) return;
 
   Eltern.seite = seite;
+  elternBereicheSchliessen();
 
   [
     "startseite",
@@ -1112,6 +1115,7 @@ function fachansichtAnzeigen(
   ) return;
 
   Eltern.fachansicht = ansicht;
+  elternBereicheSchliessen();
 
   $("fachStatistik").hidden =
     ansicht !== "statistik";
@@ -9576,3 +9580,32 @@ function elternFortschrittsfarbenTesten() {
   console.log(bestanden+"/"+gesamt+" Farbtests bestanden. Originalzustand wiederhergestellt.");
   return {bestanden,gesamt,fehler};
 }
+
+// Einklappbare Karten: vorhandene DOM-Knoten und Ereignisse bleiben erhalten.
+function elternBereicheVorbereiten() {
+  document.querySelectorAll('#fachseite article.karte, #verwaltungsseite article.karte').forEach(karte => {
+    if (karte.dataset.klappbar) return;
+    const titel = Array.from(karte.children).find(e => e.tagName === 'H2');
+    if (!titel) return;
+    const details = document.createElement('details');
+    details.className = 'eltern-klappbereich';
+    const summary = document.createElement('summary');
+    summary.append(titel);
+    details.append(summary);
+    const inhalt = document.createElement('div');
+    inhalt.className = 'eltern-klappinhalt';
+    while (karte.firstChild) inhalt.append(karte.firstChild);
+    details.append(inhalt);
+    karte.append(details);
+    karte.dataset.klappbar = 'true';
+  });
+}
+function elternBereicheSchliessen() {
+  elternBereicheVorbereiten();
+  document.querySelectorAll('.eltern-klappbereich, #zeituebersicht').forEach(e => e.open = false);
+}
+document.addEventListener('DOMContentLoaded', () => {
+  elternBereicheVorbereiten();
+  const verwaltung = document.getElementById('verwaltungEinstellungen');
+  if (verwaltung) new MutationObserver(elternBereicheVorbereiten).observe(verwaltung, {childList:true});
+});
