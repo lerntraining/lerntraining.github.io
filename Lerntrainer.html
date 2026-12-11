@@ -101,7 +101,7 @@
   <!-- Externe Designdatei -->
 
   <link rel="stylesheet"
-        href="lerntrainer.css?v=1.5.2.15">
+        href="lerntrainer.css?v=1.5.3">
 
 </head>
 
@@ -274,8 +274,8 @@
 
       <!-- 03.3.1 – Fach Mathematik -->
 
-      <button class="fachKachel fachKachelEinzeln"
-              onclick="fachOeffnen('mathe')">
+      <button class="fachKachel"
+              data-fach-id="mathe" onclick="fachOeffnen('mathe')">
 
 
         <!-- Fachgrafik -->
@@ -436,7 +436,21 @@
 
       <!-- 03.3.2 – Weitere Fächer -->
 
-      <!-- Weitere Fächer werden hier ergänzt -->
+      <button type="button" class="fachKachel fachPlatzhalter" data-fach-id="deutsch" onclick="fachOeffnen('deutsch')">
+        <div class="fachSymbol" aria-hidden="true">📚</div>
+        <div class="fachKachelText">Deutsch</div>
+        <div class="fachPlatzhalterStatus">In Arbeit</div>
+      </button>
+<button type="button" class="fachKachel fachPlatzhalter" data-fach-id="englisch" onclick="fachOeffnen('englisch')">
+        <div class="fachSymbol" aria-hidden="true">🇬🇧</div>
+        <div class="fachKachelText">Englisch</div>
+        <div class="fachPlatzhalterStatus">In Arbeit</div>
+      </button>
+<button type="button" class="fachKachel fachPlatzhalter" data-fach-id="hsu" onclick="fachOeffnen('hsu')">
+        <div class="fachSymbol" aria-hidden="true">🌍</div>
+        <div class="fachKachelText">HSU</div>
+        <div class="fachPlatzhalterStatus">In Arbeit</div>
+      </button>
 
 
     </div>
@@ -447,7 +461,7 @@
 
     <div class="versionsText">
 
-      Lerntrainer · Version 1.5.2
+      Lerntrainer · Version 1.5.3
 
     </div>
 
@@ -458,6 +472,22 @@
        04 – MATHEMATIK-MENÜ
        ==================================================== -->
 
+
+  <section id="fach-deutsch" hidden>
+    <div class="fachKopf"><div class="fachSymbol" aria-hidden="true">📚</div><h1>Deutsch</h1></div>
+    <div class="karte"><h2>Dieses Abenteuer ist noch in Arbeit!</h2><p>Hier entsteht deine nächste Lernmission.</p></div>
+    <button class="grau" onclick="zurFaecherseite()">← Zur Abenteuerinsel</button>
+  </section>
+<section id="fach-englisch" hidden>
+    <div class="fachKopf"><div class="fachSymbol" aria-hidden="true">🇬🇧</div><h1>Englisch</h1></div>
+    <div class="karte"><h2>Dieses Abenteuer ist noch in Arbeit!</h2><p>Hier entsteht deine nächste Lernmission.</p></div>
+    <button class="grau" onclick="zurFaecherseite()">← Zur Abenteuerinsel</button>
+  </section>
+<section id="fach-hsu" hidden>
+    <div class="fachKopf"><div class="fachSymbol" aria-hidden="true">🌍</div><h1>HSU</h1></div>
+    <div class="karte"><h2>Dieses Abenteuer ist noch in Arbeit!</h2><p>Hier entsteht deine nächste Lernmission.</p></div>
+    <button class="grau" onclick="zurFaecherseite()">← Zur Abenteuerinsel</button>
+  </section>
 
   <section id="startseite" hidden>
 
@@ -1291,7 +1321,7 @@
 <script src="lernzeit.js?v=1.5.2"></script>
 <script src="speicherung.js?v=1.5.1.5"></script>
 <script src="training.js?v=1.5.1.5"></script>
-<script src="lerntrainer.js?v=1.5.2.8"></script>
+<script src="lerntrainer.js?v=1.5.3"></script>
 
      
 <!-- ======================================================
