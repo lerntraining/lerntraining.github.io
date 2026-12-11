@@ -5,8 +5,8 @@ Reihenfolge gemäß aktueller Absprache. Erledigungsstatus älterer Funktionen i
 ## 1. Aktuelle Arbeiten und Fehlerbehebung
 - [x] Startbanner mit Schriftzug und Originalproportionen (vom Nutzer bestätigt).
 - [x] Startbildschirm auf 85 % umgestellt (Tablet-Hochformat; Gerätetest offen).
-- [ ] Darstellung auf Fire HD prüfen; Versionsanzeige sichtbar?
-- [ ] Automatische Bildschirmgrößenanpassung.
+- [x] Darstellung mit 85 % akzeptiert; Versionsanzeige bleibt unter dem scrollbaren Inhalt.
+- [ ] Vier Fachkacheln und Platzhaltermenüs auf Fire HD testen.
 
 ## 2. Sicherheit und Entwicklungsumgebung
 - [ ] Produktiv- und Entwicklungsumgebung trennen.
@@ -15,6 +15,7 @@ Reihenfolge gemäß aktueller Absprache. Erledigungsstatus älterer Funktionen i
 - [ ] Tagesziele einstellen und Produktivversion freigeben.
 
 ## 3. Elternzentrale und Demo-Modus
+- [ ] Fachverwaltung: Sichtbarkeit und Anzeigereihenfolge über gemeinsame Einstellungen.
 - [ ] Demo als vierter Reiter neben Statistik, Schwächen und Einstellungen.
 - [ ] Demo-Aufgaben- und Lernzeitziele einstellbar machen.
 - [ ] Tagesmission und freies Üben im Demo-Modus ohne Speicherung in echten Lerndaten.
@@ -32,5 +33,6 @@ Reihenfolge gemäß aktueller Absprache. Erledigungsstatus älterer Funktionen i
 ## 6. Langfristige Erweiterungen (zuletzt)
 - [ ] Auswählbare Designs und designunabhängige Erfolgsanzeigen.
 - [ ] Manuelle Rangliste.
-- [ ] Deutsch und HSU.
+- [ ] Lernfunktionen Deutsch, Englisch und HSU.
+- [ ] Automatische Bildschirmgrößenanpassung.
 - [ ] Weitergehende geräteübergreifende Optimierung.
