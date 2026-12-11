@@ -2363,3 +2363,12 @@ input {
     font-size: clamp(20px, 4vw, 36px);
   }
 }
+
+/* 1.5.3 – Fachraster: zwei Spalten, einzelne Kachel mittig */
+#faecherseite .faecherRaster { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+#faecherseite .fachKachel { width: 100%; min-width: 0; max-width: 350px; justify-self: center; display: flex; flex-direction: column; }
+#faecherseite .fachKachel:only-child { grid-column: 1 / -1; }
+#faecherseite .fachKachel > .fachKachelText { width: 100%; box-sizing: border-box; }
+.fachSymbol { display: grid; place-items: center; width: 100%; height: 230px; background: #fff3d8; font-size: 80px; }
+.fachPlatzhalterStatus { padding: 18px 8px; margin: auto; font-size: 16px; }
+.fachKopf .fachSymbol { width: 120px; height: 120px; border-radius: 18px; margin: auto; font-size: 60px; }
