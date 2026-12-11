@@ -775,9 +775,9 @@ const ElternHistorie = {
 
     container.appendChild(aktionen);
 
-    $("zeitraumStartseite")
+    document.querySelector("#zeituebersicht .zeituebersicht-details")
       .insertAdjacentElement(
-        "afterend",
+        "afterbegin",
         container
       );
 
