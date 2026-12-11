@@ -2720,3 +2720,5 @@ input[type="range"].lernzeitziel-regler::-moz-range-thumb {
 .eltern-klappinhalt > h3 { margin-bottom:14px; }
 .eltern-klappinhalt > .kleintext { margin-bottom:16px; }
 .eltern-klappinhalt > .button { margin-top:12px; }
+
+.fach-platzhalterbild { width:100%; max-width:140px; aspect-ratio:1; display:grid; place-items:center; font-size:56px; }
