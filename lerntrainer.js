@@ -993,6 +993,9 @@ function seiteAnzeigen(name) {
 
     "anmeldung",
     "faecherseite",
+    "fach-deutsch",
+    "fach-englisch",
+    "fach-hsu",
     "startseite",
     "trainingsseite",
     "pausenseite",
@@ -1015,7 +1018,7 @@ function seiteAnzeigen(name) {
 
   if (Zeitmessung.aktiv) {
 
-    if (name === "faecherseite") {
+    if (name === "faecherseite" || name.startsWith("fach-")) {
 
       Zeitmessung.menue();
 
@@ -1070,6 +1073,8 @@ function fachOeffnen(fach) {
 
     zurStartseite();
 
+  } else if (["deutsch", "englisch", "hsu"].includes(fach)) {
+    seiteAnzeigen("fach-" + fach);
   }
 
 }
