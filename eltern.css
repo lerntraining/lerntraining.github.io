@@ -2709,3 +2709,14 @@ input[type="range"].lernzeitziel-regler::-moz-range-thumb {
 /* =====================================================
    ENDE – HEUTIGER LERNZEITFORTSCHRITT
    ===================================================== */
+
+/* Einheitliche einklappbare Inhaltskarten */
+.eltern-klappbereich > summary { cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:12px; list-style:none; }
+.eltern-klappbereich > summary::-webkit-details-marker { display:none; }
+.eltern-klappbereich > summary h2 { margin:0; }
+.eltern-klappbereich > summary::after { content:'▾'; flex-shrink:0; }
+.eltern-klappbereich[open] > summary::after { content:'▴'; }
+.eltern-klappinhalt { padding-top:18px; }
+.eltern-klappinhalt > h3 { margin-bottom:14px; }
+.eltern-klappinhalt > .kleintext { margin-bottom:16px; }
+.eltern-klappinhalt > .button { margin-top:12px; }
