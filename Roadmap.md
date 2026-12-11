@@ -6,7 +6,9 @@ Reihenfolge gemäß aktueller Absprache. Erledigungsstatus älterer Funktionen i
 - [x] Startbanner mit Schriftzug und Originalproportionen (vom Nutzer bestätigt).
 - [x] Startbildschirm auf 85 % umgestellt (Tablet-Hochformat; Gerätetest offen).
 - [x] Darstellung mit 85 % akzeptiert; Versionsanzeige bleibt unter dem scrollbaren Inhalt.
-- [ ] Vier Fachkacheln und Platzhaltermenüs auf Fire HD testen.
+- [x] Vier Fachkacheln und Platzhaltermenüs auf Fire HD testen (vom Nutzer bestätigt).
+
+- [ ] Einheitliche Fachkacheln mit statischen Vorschau-Tageszielen auf Fire HD prüfen (1.5.4).
 
 ## 2. Sicherheit und Entwicklungsumgebung
 - [ ] Produktiv- und Entwicklungsumgebung trennen.
