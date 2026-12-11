@@ -1075,7 +1075,6 @@ function seiteAnzeigen(
 
   }
 
-  elternMenueZeitraumZuruecksetzen();
   window.scrollTo(0, 0);
 
 }
@@ -1157,7 +1156,6 @@ function fachansichtAnzeigen(
 
   });
 
-  if (!erzwungen) elternMenueZeitraumZuruecksetzen();
 }
 
 
@@ -2372,7 +2370,7 @@ function matheStatistikAnzeigen() {
   const statistik =
     Eltern.daten.mathematik || {};
 
-  const stand = Eltern.daten.stand;
+  const stand = (Eltern.tagesdaten || Eltern.daten).stand;
 
   textSetzen(
     "aufgabenGesamt",
@@ -2475,7 +2473,7 @@ function matheStatistikAnzeigen() {
 
   // Gesamte heutige Lernzeit
   const lernzeit =
-    Eltern.daten.tagesziele?.faecher?.mathematik?.lernzeit;
+    (Eltern.tagesdaten || Eltern.daten).tagesziele?.faecher?.mathematik?.lernzeit;
 
   const lernzeitBereich =
     $("lernzeitFortschrittBereich");
@@ -8897,27 +8895,27 @@ function elternZeituebersichtTesten() {
 
   );
 
-  test("Zeitraumauswahl innerhalb der Zeitübersicht", () =>
+  test("Zeitraumauswahl dauerhaft sichtbar", () =>
 
     produktiveDetails?.contains(
       $("zeitraumStartseite")
-    ) === true
+    ) === false && !!$("zeitraumStartseite")
 
   );
 
-  test("Gesamtnutzungszeit innerhalb der Zeitübersicht", () =>
+  test("Gesamtnutzungszeit dauerhaft sichtbar", () =>
 
     produktiveDetails?.contains(
       $("overallTime")
-    ) === true
+    ) === false && !!$("overallTime")
 
   );
 
-  test("Aktive Lernzeit innerhalb der Zeitübersicht", () =>
+  test("Aktive Lernzeit dauerhaft sichtbar", () =>
 
     produktiveDetails?.contains(
       $("aktiveLernzeit")
-    ) === true
+    ) === false && !!$("aktiveLernzeit")
 
   );
 
@@ -9613,7 +9611,7 @@ function elternFortschrittsfarbenTesten() {
 // Einklappbare Karten: vorhandene DOM-Knoten und Ereignisse bleiben erhalten.
 function elternBereicheVorbereiten() {
   document.querySelectorAll('#fachseite article.karte, #verwaltungsseite article.karte').forEach(karte => {
-    if (karte.dataset.klappbar) return;
+    if (karte.dataset.klappbar || karte.dataset.immerSichtbar) return;
     const titel = Array.from(karte.children).find(e => e.tagName === 'H2');
     if (!titel) return;
     const details = document.createElement('details');
@@ -9649,14 +9647,4 @@ function elternKachelZustand() {
   const daten = Eltern.tagesdaten || Eltern.daten;
   return {...Eltern, zeitraum:"heute", daten:{...daten, faecher:[...daten.faecher,
     ...ELTERN_PLATZHALTER.filter(f => !daten.faecher.some(v => v.id === f.id))]}};
-}
-function elternMenueZeitraumZuruecksetzen() {
-  if (!Eltern.daten || !Eltern.schluessel || Eltern.beschaeftigt) return;
-  const h = typeof ElternHistorie !== "undefined" ? ElternHistorie : null;
-  if (Eltern.zeitraum !== "heute" || (h && h.datum && h.datum !== h.heute())) {
-    void zeitraumWaehlen("heute");
-  } else if (h && h.auswahl) {
-    h.auswahl = null;
-    h.anzeigen();
-  }
 }
