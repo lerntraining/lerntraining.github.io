@@ -2443,7 +2443,7 @@ input[type="range"].lernzeitziel-regler::-moz-range-thumb {
 
 }
 
-.zeituebersicht[open]
+#zeituebersicht[open]
 .zeituebersicht-pfeil::before {
 
   transform: translateY(2px) rotate(225deg);
@@ -2541,14 +2541,14 @@ input[type="range"].lernzeitziel-regler::-moz-range-thumb {
 
 .zeituebersicht-hinweis::before {
 
-  content: "Tippen zum Aufklappen";
+  content: "Details einblenden";
 
 }
 
-.zeituebersicht[open]
+#zeituebersicht[open]
 .zeituebersicht-hinweis::before {
 
-  content: "Tippen zum Einklappen";
+  content: "Details ausblenden";
 
 }
 
@@ -2569,7 +2569,7 @@ input[type="range"].lernzeitziel-regler::-moz-range-thumb {
 
 }
 
-.zeituebersicht:not([open])
+#zeituebersicht:not([open])
 .zeituebersicht-details {
 
   display: none;
@@ -2722,3 +2722,7 @@ input[type="range"].lernzeitziel-regler::-moz-range-thumb {
 .eltern-klappinhalt > .button { margin-top:12px; }
 
 .fach-platzhalterbild { width:100%; max-width:140px; aspect-ratio:1; display:grid; place-items:center; font-size:56px; }
+
+.zeituebersicht-statisch { cursor: default; }
+.zeituebersicht > .zeitraum-auswahl { margin-top: 12px; }
+#zeituebersicht > summary { margin-top: 10px; }
