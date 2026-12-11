@@ -2372,3 +2372,13 @@ input {
 .fachSymbol { display: grid; place-items: center; width: 100%; height: 230px; background: #fff3d8; font-size: 80px; }
 .fachPlatzhalterStatus { padding: 18px 8px; margin: auto; font-size: 16px; }
 .fachKopf .fachSymbol { width: 120px; height: 120px; border-radius: 18px; margin: auto; font-size: 60px; }
+
+/* 1.5.4 – Einheitliche Fachkacheln und Vorschau-Tagesziele */
+#faecherseite .fachKachel > img,
+#faecherseite .fachKachel > .fachSymbol {
+  height: 230px;
+  flex: 0 0 230px;
+  box-sizing: border-box;
+}
+#faecherseite .faecherRaster { grid-auto-rows: 1fr; }
+#faecherseite .fachKachel .fachTagesziele { flex: 1 0 auto; }
