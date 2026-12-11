@@ -78,12 +78,12 @@
         href="lerntrainer.png">
 
   <link rel="stylesheet"
-        href="eltern.css?v=1.5.6">
+        href="eltern.css?v=1.5.7">
   
-     <script src="eltern-historie.js?v=1.5.2.1" defer></script>
+     <script src="eltern-historie.js?v=1.5.7" defer></script>
      <script src="eltern-tagesziele.js?v=1.5.2" defer></script>
      <script src="eltern-lernzeitziel.js?v=1.5.2" defer></script>
-     <script src="eltern.js?v=1.5.6" defer></script>
+     <script src="eltern.js?v=1.5.7" defer></script>
 
 </head>
 
@@ -255,19 +255,15 @@
              06.1 – Einklappbares Zeitdashboard
              --------------------------------------------- -->
 
-        <details id="zeituebersicht"
-                 class="karte zeituebersicht">
+        <article class="karte zeituebersicht">
 
-          <summary class="zeituebersicht-kopf">
+          <div class="zeituebersicht-kopf zeituebersicht-statisch">
 
             <div class="zeituebersicht-titel">
 
               <h2>Zeitübersicht</h2>
 
-              <span class="zeituebersicht-pfeil"
-                    aria-hidden="true">
-                ⌄
-              </span>
+
 
             </div>
 
@@ -309,17 +305,7 @@
 
             </div>
 
-            <span class="zeituebersicht-hinweis"></span>
-
-          </summary>
-
-
-          <!-- -------------------------------------------
-               06.3 – Detaillierte Zeitübersicht
-               ------------------------------------------- -->
-
-          <div class="zeituebersicht-details">
-
+          </div>
             <div class="zeitraum-auswahl"
                  id="zeitraumStartseite">
 
@@ -351,6 +337,9 @@
 
             </div>
 
+          <details id="zeituebersicht">
+            <summary class="zeituebersicht-kopf zeituebersicht-hinweis"></summary>
+            <div class="zeituebersicht-details">
             <h3 class="zeituebersicht-abschnitt">
               Aktive Lernzeit nach Schulfach
             </h3>
@@ -420,7 +409,8 @@
 
           </div>
 
-        </details>
+          </details>
+        </article>
 
 
         <!-- ---------------------------------------------
@@ -522,7 +512,7 @@
                07.3 – Tagesfortschritt
                ------------------------------------------- -->
 
-          <article class="karte">
+          <article class="karte" data-immer-sichtbar="true">
 
             <h2>Heutiger Fortschritt</h2>
 
@@ -1062,7 +1052,7 @@
 
             <span>Eltern-App</span>
 
-            <strong>1.5.6</strong>
+            <strong>1.5.7</strong>
 
           </div>
 
