@@ -690,7 +690,7 @@ async function apiAnfrage(
 
     parameter.set(
       "zeitraum",
-      Eltern.zeitraum
+      daten?.zeitraumOverride || Eltern.zeitraum
     );
 
     if (
@@ -893,6 +893,7 @@ async function anmelden(
 
     Eltern.schluessel = "";
     Eltern.daten = null;
+  Eltern.tagesdaten = null;
 
     $("elternApp").hidden = true;
     $("anmeldung").hidden = false;
@@ -937,6 +938,7 @@ function abmelden(erzwungen = false) {
 
   Eltern.schluessel = "";
   Eltern.daten = null;
+  Eltern.tagesdaten = null;
   Eltern.geaendert = false;
   Eltern.zeitraum = "heute";
   Eltern.fachansicht = "statistik";
@@ -1030,7 +1032,8 @@ function seiteAnzeigen(
   [
     "startseite",
     "fachseite",
-    "verwaltungsseite"
+    "verwaltungsseite",
+    "platzhalterseite"
   ].forEach(id => {
 
     $(id).hidden = id !== seite;
@@ -1059,6 +1062,8 @@ function seiteAnzeigen(
       fach ? fach.name : "Schulfach"
     );
 
+  } else if (seite === "platzhalterseite") {
+    textSetzen("seitenTitel", Eltern.platzhalterName);
   } else {
 
     textSetzen(
@@ -1070,6 +1075,7 @@ function seiteAnzeigen(
 
   }
 
+  elternMenueZeitraumZuruecksetzen();
   window.scrollTo(0, 0);
 
 }
@@ -1088,6 +1094,12 @@ function fachOeffnen(id) {
 
   if (!aenderungenVerwerfen()) return;
 
+  const platzhalter = ELTERN_PLATZHALTER.find(f => f.id === id);
+  if (platzhalter && !Eltern.daten.faecher.some(f => f.id === id)) {
+    Eltern.platzhalterName = platzhalter.name;
+    seiteAnzeigen("platzhalterseite", true);
+    return;
+  }
   Eltern.fach = id;
 
   fachAnzeigen();
@@ -1145,6 +1157,7 @@ function fachansichtAnzeigen(
 
   });
 
+  if (!erzwungen) elternMenueZeitraumZuruecksetzen();
 }
 
 
@@ -1180,6 +1193,16 @@ async function dashboardAbrufen() {
 
   );
 
+  // Tageswerte separat abrufen, ohne den gewählten Statistikzeitraum zu ändern.
+  const istHeute = Eltern.zeitraum === "heute" && (!historie || datum === historie.heute());
+  let tagesdaten = ergebnis.daten;
+  if (!istHeute) {
+    const tag = await elternDashboardDatenAbrufen(
+      (aktion, methode = "GET", daten = null) => apiAnfrage(aktion, methode, {...daten, zeitraumOverride: "heute"}),
+      "heute", historie ? historie.heute() : null, historie
+    );
+    tagesdaten = tag.daten;
+  }
   if (historie) {
 
     if (ergebnis.historisch) {
@@ -1194,8 +1217,8 @@ async function dashboardAbrufen() {
 
   }
 
+  Eltern.tagesdaten = tagesdaten;
   Eltern.daten = ergebnis.daten;
-
   return ergebnis.daten;
 
 }
@@ -1252,7 +1275,7 @@ function allesAnzeigen() {
 
   zeitdashboardAnzeigen();
 
-  fachKachelnAnzeigen();
+  fachKachelnAnzeigen($("fachKacheln"), elternKachelZustand());
 
   fachAnzeigen();
 
@@ -1579,10 +1602,8 @@ function fachKachelnAnzeigen(
     button.type = "button";
     button.dataset.fach = fach.id;
 
-    const bild = elementErstellen("img");
-
-    bild.src = fach.bild;
-    bild.alt = "";
+    const bild = elementErstellen(fach.platzhalter ? "div" : "img", fach.platzhalter ? "fach-platzhalterbild" : "", fach.platzhalter ? fach.symbol : undefined);
+    if (!fach.platzhalter) { bild.src = fach.bild; bild.alt = ""; }
 
     const zeit =
       eltern.daten.zeiten.faecher.find(
@@ -1617,11 +1638,19 @@ function fachKachelnAnzeigen(
       "fach-kachel-tagesziele"
     );
 
-    tageszieleAnzeigen(
-      tagesziele,
-      fach.id,
-      eltern
-    );
+    if (fach.platzhalter) {
+      const karte = elementErstellen("div", "tagesziele");
+      for (const [titel, wert] of [["Tagesziel Aufgaben", "0 / 0"], ["Tagesziel Lernzeit", "0:00 / 0 Min."]]) {
+        const eintrag = elementErstellen("div", "tagesziel-eintrag");
+        const kopf = elementErstellen("div", "tagesziel-kopf");
+        kopf.append(elementErstellen("span", "tagesziel-titel", titel), elementErstellen("strong", "tagesziel-wert", wert));
+        eintrag.append(kopf, elementErstellen("div", "tagesziel-balken"), elementErstellen("div", "tagesziel-hinweis", "Noch nicht verfügbar"));
+        karte.append(eintrag);
+      }
+      tagesziele.append(karte);
+    } else {
+      tageszieleAnzeigen(tagesziele, fach.id, eltern);
+    }
 
     if (tagesziele.children.length > 0) {
 
@@ -1638,7 +1667,7 @@ function fachKachelnAnzeigen(
       elementErstellen(
         "div",
         "fach-status",
-        "Statistik und Einstellungen"
+        fach.platzhalter ? "In Arbeit" : "Statistik und Einstellungen"
       )
     );
 
@@ -9609,3 +9638,25 @@ document.addEventListener('DOMContentLoaded', () => {
   const verwaltung = document.getElementById('verwaltungEinstellungen');
   if (verwaltung) new MutationObserver(elternBereicheVorbereiten).observe(verwaltung, {childList:true});
 });
+
+// Fachkacheln verwenden ausschließlich den separat geladenen heutigen Stand.
+const ELTERN_PLATZHALTER = [
+  {id:"deutsch", name:"Deutsch", symbol:"📚", platzhalter:true},
+  {id:"englisch", name:"Englisch", symbol:"🇬🇧", platzhalter:true},
+  {id:"hsu", name:"HSU", symbol:"🌍", platzhalter:true}
+];
+function elternKachelZustand() {
+  const daten = Eltern.tagesdaten || Eltern.daten;
+  return {...Eltern, zeitraum:"heute", daten:{...daten, faecher:[...daten.faecher,
+    ...ELTERN_PLATZHALTER.filter(f => !daten.faecher.some(v => v.id === f.id))]}};
+}
+function elternMenueZeitraumZuruecksetzen() {
+  if (!Eltern.daten || !Eltern.schluessel || Eltern.beschaeftigt) return;
+  const h = typeof ElternHistorie !== "undefined" ? ElternHistorie : null;
+  if (Eltern.zeitraum !== "heute" || (h && h.datum && h.datum !== h.heute())) {
+    void zeitraumWaehlen("heute");
+  } else if (h && h.auswahl) {
+    h.auswahl = null;
+    h.anzeigen();
+  }
+}
