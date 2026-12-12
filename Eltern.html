@@ -1,51 +1,58 @@
 
 <!DOCTYPE html>
+<html lang="de">
 
-<!-- =====================================================
-     LERNTRAINER – ELTERNZENTRALE
-     VERSION 1.6.3
+<!-- ======================================================
+     LERNTRAINER – BENUTZEROBERFLÄCHE
+     VERSION 1.5.1
 
      INHALTSVERZEICHNIS
 
-     01 – Dokumentkopf und Ressourcen
+     01 – Dokumentkopf und Metadaten
      02 – Anmeldung
-     03 – Hauptanwendung
-     04 – Kopfzeile und Navigation
-     05 – Ladeanzeige und Meldungen
-     06 – Startseite
-          06.1 – Zeitdashboard
-          06.2 – Gesamte Nutzungszeit
-          06.3 – Aktive Lernzeit
-          06.4 – Sonstige Nutzungszeit
-          06.5 – Anteil aktiver Lernzeit
-          06.6 – Schulfachübersicht
-     07 – Fachansicht
-          07.1 – Fachkopf
-          07.2 – Fachnavigation
-          07.3 – Tagesfortschritt
-               07.3.1 – Tagestraining
-               07.3.2 – Gesamte Lernzeit
-               07.3.3 – Übungsbonus
-          07.4 – Lernzeit
-          07.5 – Leistungsübersicht
-          07.6 – Schwächenanalyse
-          07.7 – Fachbezogene Einstellungen
-     08 – Allgemeine Verwaltung
-          08.1 – Benutzerprofil
-          08.2 – Dynamische Einstellungskarten
-          08.3 – Zugangssicherheit
-          08.4 – Datenverwaltung
-          08.5 – Systeminformationen
-     09 – Fußzeile
+     03 - Fächerübersicht    
+          03.3 – Fächerauswahl
+          03.3.1 – Fach Mathematik
+                   03.3.1.1 – Gemeinsame Tageszielanzeige
+                   03.3.1.2 – Tagesziel Aufgaben
+                   03.3.1.3 – Tagesziel Lernzeit
+          03.3.2 – Weitere Fächer
+     04 – Mathematik-Menü
+          04.1 – Fachübersicht
+                 04.1.1 – Begrüßung
+                 04.1.2 – Goldkonto
+          04.2 – Tagestraining
+          04.3 – Freies Üben
+                 04.3.1 – Tagesziel Lernzeit
+                 04.3.2 – Übungsbonus
+                 04.3.3 – Training starten
+          04.4 – Navigation
+     05 – Trainingsseite
+          05.1 – Live-Statistik
+          05.2 – Verdientes Gold
+          05.3 – Trainingsfortschritt
+                 05.3.1 – Gesamte Lernzeit
+                 05.3.2 – Aufgabenfortschritt
+          05.4 – Kopfzeile und Stoppuhr
+          05.5 – Rechenaufgabe
+          05.6 – Zahlenblock
+          05.7 – Haupttaste und Speicherstatus
+          05.8 – Training beenden
+     06 – Pausenbildschirm
+     07 – Bestätigungsdialog
+     08 – Abschlussseite
+     09 – Programmmodule
+          09.1 – Mathematische Aufgaben
+          09.2 – Zeiterfassung
+          09.3 – Antwortspeicherung
+          09.4 – Trainingssteuerung
+          09.5 – Zentrale Programmsteuerung
+     ====================================================== -->
 
-     ===================================================== -->
 
-<html lang="de" data-theme="dark">
-
-
-<!-- =====================================================
-     01 – DOKUMENTKOPF UND RESSOURCEN
-     ===================================================== -->
+<!-- ======================================================
+     01 – DOKUMENTKOPF UND METADATEN
+     ====================================================== -->
 
 <head>
 
@@ -54,1084 +61,1302 @@
   <meta name="viewport"
         content="width=device-width, initial-scale=1.0">
 
-  <meta name="referrer"
-        content="no-referrer">
+  <title>Lerntrainer</title>
 
-  <meta name="theme-color"
-        content="#111827">
 
-  <meta name="apple-mobile-web-app-capable"
-        content="yes">
-
-  <meta name="apple-mobile-web-app-title"
-        content="Elternzentrale">
-
-  <meta name="application-name"
-        content="Elternzentrale">
-
-  <title>Lerntrainer – Elternzentrale</title>
+  <!-- App-Symbol -->
 
   <link rel="icon"
+        type="image/png"
         href="lerntrainer.png">
 
   <link rel="apple-touch-icon"
         href="lerntrainer.png">
 
+
+  <!-- Vorschau und App-Informationen -->
+
+  <meta property="og:title"
+        content="Lerntrainer">
+
+  <meta property="og:site_name"
+        content="Lerntrainer">
+
+  <meta property="og:description"
+        content="Dein tägliches Lernabenteuer!">
+
+  <meta property="og:image"
+        content="https://lerntraining.github.io/lerntrainer.png">
+
+  <meta name="application-name"
+        content="Lerntrainer">
+
+  <meta name="apple-mobile-web-app-title"
+        content="Lerntrainer">
+
+  <meta name="theme-color"
+        content="#14243c">
+
+
+  <!-- Externe Designdatei -->
+
   <link rel="stylesheet"
-        href="eltern.css?v=1.5.7">
-  
-     <script src="eltern-historie.js?v=1.5.7" defer></script>
-     <script src="eltern-tagesziele.js?v=1.5.2" defer></script>
-     <script src="eltern-lernzeitziel.js?v=1.5.2" defer></script>
-     <script src="eltern.js?v=1.6.3" defer></script>
+        href="lerntrainer.css?v=1.7.0">
 
-<style>
-#fachVerwaltungListe { display:grid; gap:8px; margin:12px 0; }
-#fachVerwaltungListe .fachverwaltung-zeile { display:grid; grid-template-columns:44px minmax(0,1fr) minmax(108px,auto); align-items:center; gap:8px; padding:8px; border:1px solid #77839a55; border-radius:12px; background:#77839a18; }
-#fachVerwaltungListe .fach-griff, #fachVerwaltungListe .fach-sichtbar { box-sizing:border-box; min-width:0; margin:0; min-height:44px; border-radius:8px; }
-#fachVerwaltungListe .fach-griff { width:44px; padding:0; cursor:grab; touch-action:none; user-select:none; -webkit-user-select:none; font-size:24px; }
-#fachVerwaltungListe .fach-sichtbar { padding:8px; color:white; background:#41454c; border:1px solid #77839a; font-weight:600; }
-#fachVerwaltungListe .fach-sichtbar[aria-pressed="true"] { background:#194c36; border-color:#438568; }
-#fachVerwaltungListe .fach-sichtbar:disabled { opacity:.65; }
-#fachVerwaltungListe .fach-gezogen { opacity:.65; outline:2px solid #709cff; }
-
-/* Gut sichtbare Aufklappgriffe und Zeitübersicht-Schaltfläche */
-.eltern-klappbereich > summary::after {
-  content: ''; box-sizing: border-box; width: 15px; height: 15px;
-  border-right: 3px solid currentColor; border-bottom: 3px solid currentColor;
-  transform: rotate(45deg); margin: 0 7px 7px 0; flex-shrink: 0;
-}
-.eltern-klappbereich[open] > summary::after {
-  content: ''; transform: rotate(225deg); margin: 7px 7px 0 0;
-}
-#zeituebersicht > summary.zeituebersicht-hinweis {
-  box-sizing: border-box; display: flex; flex-direction: row;
-  align-items: center; justify-content: center; gap: 12px;
-  min-height: 44px; padding: 10px 16px; margin-top: 12px;
-  border: 1px solid #77839a; border-radius: 10px;
-  background: #77839a26; color: inherit; font-size: 14px; font-weight: 600;
-}
-#zeituebersicht > summary.zeituebersicht-hinweis::after {
-  content: ''; width: 9px; height: 9px; box-sizing: border-box;
-  border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
-  transform: rotate(45deg); margin-bottom: 4px;
-}
-#zeituebersicht[open] > summary.zeituebersicht-hinweis::after {
-  transform: rotate(225deg); margin-bottom: 0; margin-top: 4px;
-}
-#zeituebersicht > summary.zeituebersicht-hinweis:active { background: #77839a55; }
-</style>
 </head>
 
 
 <body>
 
+<div class="container">
 
-  <!-- ===================================================
+
+  <!-- ====================================================
        02 – ANMELDUNG
-       =================================================== -->
+       ==================================================== -->
 
-  <section id="anmeldung"
-           class="anmeldung">
+  <section id="anmeldung" hidden>
 
-    <div class="login-karte">
+    <img src="icon.png"
+         class="logo"
+         alt="Lerntrainer">
 
-      <img src="lerntrainer.png"
-           class="login-logo"
-           alt="Lerntrainer">
+    <h1>Lerntrainer</h1>
 
-      <h1>Elternzentrale</h1>
+    <div class="karte">
 
-      <p class="untertitel">
-        Lernfortschritt im Überblick
-      </p>
+      <h2>Willkommen an Bord!</h2>
 
-      <form id="loginForm">
+      <p>Bitte gib deinen Zugangsschlüssel ein.</p>
 
-        <label for="elternSchluessel">
-          Eltern-Zugangsschlüssel
-        </label>
+      <input id="schluessel"
+             type="password"
+             placeholder="Zugangsschlüssel"
+             autocomplete="off"
+             autocapitalize="off"
+             spellcheck="false">
 
-        <input
-          id="elternSchluessel"
-          type="password"
-          placeholder="Zugangsschlüssel eingeben"
-          autocomplete="current-password"
-          autocapitalize="off"
-          spellcheck="false"
-          required>
+      <button class="blau"
+              onclick="verbinden()">
 
-        <label class="checkbox-zeile">
+        ⚓ Verbinden
 
-          <input type="checkbox"
-                 id="zugangMerken">
-
-          Auf diesem Gerät angemeldet bleiben
-
-        </label>
-
-        <button type="submit"
-                id="loginButton"
-                class="button primaer">
-
-          Anmelden
-
-        </button>
-
-        <p id="loginMeldung"
-           class="meldung"
-           role="status"></p>
-
-      </form>
-
-      <div class="version">
-        Elternzentrale · Version 1.6.3
-      </div>
+      </button>
 
     </div>
 
   </section>
 
 
-  <!-- ===================================================
-       03 – HAUPTANWENDUNG
-       =================================================== -->
+  <!-- Allgemeine Statusmeldungen -->
 
-  <div id="elternApp" hidden>
+  <p id="meldung">
+
+    Verbindung wird geprüft...
+
+  </p>
+
+
+  <!-- ====================================================
+       03 – FÄCHERÜBERSICHT
+       ==================================================== -->
+
+  <section id="faecherseite" hidden>
+
+
+    <!-- 03.1 – Piratenbanner -->
+
+    <div class="banner">
+
+      <img src="banner.png"
+           alt="Piraten-Abenteuerinsel">
+
+      <div class="bannerTitel">
+
+        Lerntrainer
+
+      </div>
+
+      <div class="bannerUntertitel">
+
+        Dein nächstes Abenteuer wartet!
+
+      </div>
+
+    </div>
+
+
+    <!-- 03.2 – Piratenprofil -->
+
+    <div class="piratenProfil">
+
+      <div class="profilKopf">
+
+        <div id="rangSymbol"
+             class="rangSymbol">
+
+          🛶
+
+        </div>
+
+        <div class="profilName">
+
+          <strong>Kapitän Jonas</strong>
+
+          <div id="piratenRang"
+               class="rangText">
+
+            Rang 1 – Schiffsjunge
+
+          </div>
+
+        </div>
+
+        <div class="goldAnzeige">
+
+          <span class="goldMuenze">★</span>
+
+          <span id="goldStand">0</span>
+
+        </div>
+
+      </div>
+
+
+      <!-- Rangfortschritt -->
+
+      <div class="rangBalken">
+
+        <div id="rangBalken"
+             class="rangBalkenFuellung">
+        </div>
+
+      </div>
+
+      <div class="rangInfo">
+
+        <span id="naechsterRang">
+
+          Nächster Rang: Matrose
+
+        </span>
+
+        <span id="rangFortschritt">
+
+          0 / 1.000
+
+        </span>
+
+      </div>
+
+      <p class="goldHinweis">
+
+        Sammle Gold und steige im Piratenrang auf!
+
+      </p>
+
+    </div>
+
 
 
     <!-- =================================================
-         04 – KOPFZEILE UND NAVIGATION
+         03.3 – FÄCHERAUSWAHL
          ================================================= -->
 
-    <header class="kopfzeile">
+    <h2 class="abschnittTitel">
 
-      <div class="kopf-inhalt">
+      🗺️ Wähle dein Abenteuer
 
-        <button type="button"
-                id="zurueckButton"
-                class="icon-button"
-                aria-label="Zurück"
-                hidden>
+    </h2>
 
-          &#8592;
+    <div class="faecherRaster">
 
-        </button>
 
-        <img src="lerntrainer.png"
-             class="kopf-logo"
-             alt="">
+      <!-- 03.3.1 – Fach Mathematik -->
 
-        <div class="kopf-titel">
+      <button class="fachKachel"
+              data-fach-id="mathe" onclick="fachOeffnen('mathe')">
 
-          <h1 id="seitenTitel">
-            Lerntrainer
-          </h1>
 
-          <p>Elternzentrale · Jonas</p>
+        <!-- Fachgrafik -->
 
-        </div>
+        <img src="mathe.png"
+             alt="Mathematik">
 
-        <button type="button"
-                id="aktualisierenButton"
-                class="icon-button"
-                aria-label="Aktualisieren"
-                title="Aktualisieren">
 
-          &#8635;
+        <!-- Fachbeschreibung -->
 
-        </button>
+        <div class="fachKachelText">
 
-        <button type="button"
-                id="verwaltungButton"
-                class="icon-button"
-                aria-label="Verwaltung"
-                title="Verwaltung">
+          🧮 Mathematik
 
-          &#9881;
+          <small id="fachStatus" hidden>
 
-        </button>
+            Bereit für deine nächste Mission?
 
-      </div>
-
-    </header>
-
-
-    <main class="hauptinhalt">
-
-
-      <!-- ===============================================
-           05 – LADEANZEIGE UND MELDUNGEN
-           =============================================== -->
-
-      <div id="ladeAnzeige"
-           class="ladeanzeige"
-           role="status"
-           hidden>
-
-        Daten werden geladen ...
-
-      </div>
-
-      <div id="appMeldung"
-           class="meldung"
-           role="status"
-           hidden></div>
-
-
-<!-- ===============================================
-           06 – STARTSEITE
-           =============================================== -->
-
-      <section id="startseite"
-               class="seite">
-
-
-        <!-- ---------------------------------------------
-             06.1 – Einklappbares Zeitdashboard
-             --------------------------------------------- -->
-
-        <article class="karte zeituebersicht">
-
-          <div class="zeituebersicht-kopf zeituebersicht-statisch">
-
-            <div class="zeituebersicht-titel">
-
-              <h2>Zeitübersicht</h2>
-
-
-
-            </div>
-
-            <span id="zeitraumAnzeige"
-                  class="kleintext"></span>
-
-
-            <!-- -----------------------------------------
-                 06.2 – Kompakte Zeitübersicht
-                 ----------------------------------------- -->
-
-            <div class="zeituebersicht-kennzahlen">
-
-              <div class="zeituebersicht-kennzahl">
-
-                <span class="wert-bezeichnung">
-                  Gesamtnutzungszeit
-                </span>
-
-                <strong id="overallTime"
-                        class="overall-wert">
-                  0 Sek.
-                </strong>
-
-              </div>
-
-              <div class="zeituebersicht-kennzahl">
-
-                <span class="wert-bezeichnung">
-                  Aktive Lernzeit
-                </span>
-
-                <strong id="aktiveLernzeit"
-                        class="zeituebersicht-lernzeit">
-                  0 Sek.
-                </strong>
-
-              </div>
-
-            </div>
-
-          </div>
-            <div class="zeitraum-auswahl"
-                 id="zeitraumStartseite">
-
-              <button type="button"
-                      data-zeitraum="heute"
-                      class="aktiv">
-                Heute
-              </button>
-
-              <button type="button"
-                      data-zeitraum="woche">
-                Woche
-              </button>
-
-              <button type="button"
-                      data-zeitraum="monat">
-                Monat
-              </button>
-
-              <button type="button"
-                      data-zeitraum="jahr">
-                Jahr
-              </button>
-
-              <button type="button"
-                      data-zeitraum="gesamt">
-                Gesamt
-              </button>
-
-            </div>
-
-          <details id="zeituebersicht">
-            <summary class="zeituebersicht-kopf zeituebersicht-hinweis"></summary>
-            <div class="zeituebersicht-details">
-            <h3 class="zeituebersicht-abschnitt">
-              Aktive Lernzeit nach Schulfach
-            </h3>
-
-            <div id="fachZeitBalken"
-                 class="balken-liste">
-
-              <p class="leertext">
-                Noch keine Nutzungsdaten vorhanden.
-              </p>
-
-            </div>
-
-
-            <!-- -----------------------------------------
-                 06.4 – Sonstige Nutzungszeit
-                 ----------------------------------------- -->
-
-            <div class="trennlinie"></div>
-
-            <h3>Sonstige Nutzungszeit</h3>
-
-            <div class="zeit-zeile">
-
-              <span>Menüzeit</span>
-
-              <strong id="menueZeit">
-                0 Sek.
-              </strong>
-
-            </div>
-
-            <div class="zeit-zeile">
-
-              <span>Pausenzeit</span>
-
-              <strong id="pausenZeit">
-                0 Sek.
-              </strong>
-
-            </div>
-
-
-            <!-- -----------------------------------------
-                 06.5 – Anteil aktiver Lernzeit
-                 ----------------------------------------- -->
-
-            <div class="trennlinie"></div>
-
-            <div class="zeit-zeile">
-
-              <span>Anteil aktiver Lernzeit</span>
-
-              <strong id="aktivAnteil">
-                0 %
-              </strong>
-
-            </div>
-
-            <div class="fortschritt">
-
-              <div id="aktivBalken"
-                   class="fortschritt-innen gruen"
-                   style="width:0%"></div>
-
-            </div>
-
-          </div>
-
-          </details>
-        </article>
-
-
-        <!-- ---------------------------------------------
-             06.6 – Schulfachübersicht
-             --------------------------------------------- -->
-
-        <div class="abschnitt-kopf">
-
-          <h2>Schulfächer</h2>
-
-          <span id="fachAnzahl"
-                class="kleintext"></span>
-
-        </div>
-
-        <div id="fachKacheln"
-             class="fach-raster">
-
-          <!-- Fachkacheln werden durch
-               eltern.js dynamisch erzeugt. -->
-
-        </div>
-
-      </section>
-
-      </section>
-
-
-      <!-- ===============================================
-           07 – FACHANSICHT
-           =============================================== -->
-
-      <section id="fachseite"
-               class="seite"
-               hidden>
-
-
-        <!-- ---------------------------------------------
-             07.1 – Fachkopf
-             --------------------------------------------- -->
-
-        <div class="fach-kopf karte">
-
-          <img id="fachBild"
-               alt=""
-               class="fach-bild">
-
-          <div>
-
-            <h2 id="fachName"></h2>
-
-            <p class="kleintext">
-              Statistik und Einstellungen
-            </p>
-
-          </div>
+          </small>
 
         </div>
 
 
-        <!-- ---------------------------------------------
-             07.2 – Fachnavigation
-             --------------------------------------------- -->
+        <!-- 03.3.1.1 – Gemeinsame Tageszielanzeige -->
 
-        <nav id="fachNavigation"
-             class="fach-navigation">
-
-          <button type="button"
-                  data-fachansicht="statistik"
-                  class="aktiv">
-
-            Statistik
-
-          </button>
-
-          <button type="button"
-                  data-fachansicht="schwaechen">
-
-            Schwächen
-
-          </button>
-
-          <button type="button"
-                  data-fachansicht="einstellungen">
-
-            Einstellungen
-
-          </button>
-
-        </nav>
+        <div class="fachTagesziele">
 
 
-        <div id="fachStatistik"
-             class="fach-ansicht">
+          <!-- 03.3.1.2 – Tagesziel Aufgaben -->
+
+          <div
+            class="fachLernzeit"
+            id="fachTagesmissionMathematik"
+            data-fach="mathematik"
+            data-anzeige="aufgaben"
+            hidden
+          >
 
 
+            <!-- Überschrift und Aufgabenfortschritt -->
 
-                <!-- -------------------------------------------
-               07.3 – Tagesfortschritt
-               ------------------------------------------- -->
+            <div class="fachLernzeitKopf">
 
-          <article class="karte" data-immer-sichtbar="true">
+              <span class="fachLernzeitTitel">
 
-            <h2>Heutiger Fortschritt</h2>
+                Tagesziel Aufgaben
 
-
-            <!-- 07.3.1 – Tagestraining -->
-
-            <div class="zeit-zeile">
-
-              <span>Tagestraining</span>
-
-              <strong id="tagesFortschritt">
-                0 / 30
-              </strong>
-
-            </div>
-
-            <div class="fortschritt">
-
-              <div id="tagesFortschrittBalken"
-                   class="fortschritt-innen gold"
-                   style="width:0%"></div>
-
-            </div>
-
-
-            <p id="tagesFortschrittHinweis" class="kleintext" hidden></p>
-
-            <!-- 07.3.2 – Gesamte Lernzeit -->
-
-            <div id="lernzeitFortschrittBereich"
-                 hidden>
-
-              <div class="zeit-zeile">
-
-                <span>Gesamte Lernzeit</span>
-
-                <strong id="lernzeitFortschritt">
-                  –
-                </strong>
-
-              </div>
-
-              <div id="lernzeitFortschrittLeiste"
-                   class="fortschritt"
-                   role="progressbar"
-                   aria-label="Heutiges Lernzeitziel"
-                   aria-valuemin="0"
-                   aria-valuemax="100"
-                   aria-valuenow="0"
-                   hidden>
-
-                <div id="lernzeitFortschrittBalken"
-                     class="fortschritt-innen gold"
-                     style="width:0%"></div>
-
-              </div>
-
-              <p id="lernzeitFortschrittHinweis"
-                 class="kleintext"></p>
-
-            </div>
-
-
-            <!-- 07.3.3 – Übungsbonus -->
-
-            <div class="zeit-zeile">
-
-              <span>Übungsbonus</span>
-
-              <strong id="uebungsFortschritt">
-                0 / 25
-              </strong>
-
-            </div>
-
-            <div class="fortschritt">
-
-              <div id="uebungsFortschrittBalken"
-                   class="fortschritt-innen gold"
-                   style="width:0%"></div>
-
-            </div>
-
-          </article>
-
-
-          <!-- -------------------------------------------
-               07.4 – Lernzeit
-               ------------------------------------------- -->
-
-          <article class="karte">
-
-            <h2>Lernzeit</h2>
-
-            <div class="zeitraum-auswahl"
-                 id="zeitraumFach">
-
-              <button type="button"
-                      data-zeitraum="heute"
-                      class="aktiv">
-                Heute
-              </button>
-
-              <button type="button"
-                      data-zeitraum="woche">
-                Woche
-              </button>
-
-              <button type="button"
-                      data-zeitraum="monat">
-                Monat
-              </button>
-
-              <button type="button"
-                      data-zeitraum="jahr">
-                Jahr
-              </button>
-
-              <button type="button"
-                      data-zeitraum="gesamt">
-                Gesamt
-              </button>
-
-            </div>
-
-            <div class="overall-bereich">
-
-              <span class="wert-bezeichnung">
-                Gesamte Lernzeit
               </span>
 
-              <strong id="fachLernzeit"
-                      class="overall-wert">
-                0 Sek.
-              </strong>
+              <span id="fachTagesmissionMathematikWert"
+                    class="fachLernzeitWert">
+
+                —
+
+              </span>
 
             </div>
 
-            <div class="kennzahlen-raster">
 
-              <div class="kennzahl">
+            <!-- Fortschrittsbalken -->
 
-                <span>Tagestraining</span>
+            <div id="fachTagesmissionMathematikBalken"
+                 class="fachLernzeitBalken"
+                 role="progressbar"
+                 aria-label="Tagesziel Aufgaben Mathematik"
+                 aria-valuemin="0"
+                 aria-valuemax="100"
+                 aria-valuenow="0"
+                 hidden>
 
-                <strong id="fachZeitTag">
-                  0 Sek.
-                </strong>
-
-              </div>
-
-              <div class="kennzahl">
-
-                <span>Freies Üben</span>
-
-                <strong id="fachZeitFrei">
-                  0 Sek.
-                </strong>
-
+              <div id="fachTagesmissionMathematikFuellung"
+                   class="fachLernzeitFuellung"
+                   style="width: 0%">
               </div>
 
             </div>
 
-            <div class="trennlinie"></div>
 
-            <h3>Lernzeit nach Kategorie</h3>
+            <!-- Zielstatus -->
 
-            <div id="kategorieZeitBalken"
-                 class="balken-liste"></div>
+            <div id="fachTagesmissionMathematikHinweis"
+                 class="fachLernzeitHinweis">
 
-          </article>
+              Tagesmission wird geladen …
+
+            </div>
+
+          </div>
 
 
-          <!-- -------------------------------------------
-               07.5 – Leistungsübersicht
-               ------------------------------------------- -->
+          <!-- 03.3.1.3 – Tagesziel Lernzeit -->
 
-          <article class="karte">
+          <div
+            class="fachLernzeit"
+            id="fachLernzeitMathematik"
+            data-fach="mathematik"
+            data-anzeige="lernzeit"
+            hidden
+          >
 
-            <h2>Leistungsübersicht</h2>
 
-            <div class="kennzahlen-raster">
+            <!-- Überschrift und Zeitangabe -->
 
-              <div class="kennzahl">
+            <div class="fachLernzeitKopf">
 
-                <span>Bearbeitete Aufgaben</span>
+              <span class="fachLernzeitTitel">
 
-                <strong id="aufgabenGesamt">0</strong>
+                Tagesziel Lernzeit
 
-              </div>
+              </span>
 
-              <div class="kennzahl">
+              <span id="fachLernzeitMathematikWert"
+                    class="fachLernzeitWert">
 
-                <span>Selbstständig gelöst</span>
+                —
 
-                <strong id="aufgabenGeloest">0</strong>
+              </span>
 
-              </div>
+            </div>
 
-              <div class="kennzahl">
 
-                <span>Erster Versuch richtig</span>
+            <!-- Fortschrittsbalken -->
 
-                <strong id="ersterVersuch">0</strong>
+            <div id="fachLernzeitMathematikBalken"
+                 class="fachLernzeitBalken"
+                 role="progressbar"
+                 aria-label="Lernzeitziel Mathematik"
+                 aria-valuemin="0"
+                 aria-valuemax="100"
+                 aria-valuenow="0"
+                 hidden>
 
-              </div>
-
-              <div class="kennzahl">
-
-                <span>Erfolgsquote</span>
-
-                <strong id="erfolgsquote">0 %</strong>
-
+              <div id="fachLernzeitMathematikFuellung"
+                   class="fachLernzeitFuellung"
+                   style="width: 0%">
               </div>
 
             </div>
 
-            <div class="trennlinie"></div>
 
-            <h3>Erfolgsquote nach Kategorie</h3>
+            <!-- Zielstatus -->
 
-            <div id="erfolgsBalken"
-                 class="balken-liste"></div>
+            <div id="fachLernzeitMathematikHinweis"
+                 class="fachLernzeitHinweis">
 
-          </article>
+              Lernzeit wird geladen …
+
+            </div>
+
+          </div>
 
 
         </div>
 
 
-        <!-- ---------------------------------------------
-             07.6 – Schwächenanalyse
-             --------------------------------------------- -->
+      </button>
 
-        <div id="fachSchwaechen"
-             class="fach-ansicht"
-             hidden>
 
-          <article class="karte">
+      <!-- 03.3.2 – Weitere Fächer -->
 
-            <h2>Schwache Kategorien</h2>
-
-            <div id="schwacheKategorien"
-                 class="balken-liste"></div>
-
-          </article>
-
-          <article class="karte">
-
-            <h2>Problemaufgaben</h2>
-
-            <p class="kleintext">
-              Nach Schwierigkeit sortiert.
-              Je höher der Wert, desto größer
-              der aktuelle Übungsbedarf.
-            </p>
-
-            <div id="problemAufgaben"
-                 class="balken-liste"></div>
-
-          </article>
-
+      <button type="button" class="fachKachel fachPlatzhalter" data-fach-id="deutsch" onclick="fachOeffnen('deutsch')">
+        <div class="fachSymbol" aria-hidden="true">📚</div>
+        <div class="fachKachelText">Deutsch</div>
+        <div class="fachTagesziele" aria-label="Beispielwerte">
+          <div class="fachLernzeit">
+            <div class="fachLernzeitKopf"><span class="fachLernzeitTitel">Tagesziel Aufgaben</span><span class="fachLernzeitWert">0 / 0</span></div>
+            <div class="fachLernzeitBalken" role="progressbar" aria-label="Tagesziel Aufgaben Deutsch (Vorschau)" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="fachLernzeitFuellung" style="width: 0%"></div></div>
+            <div class="fachLernzeitHinweis">Noch nicht verfügbar</div>
+          </div>
+          <div class="fachLernzeit">
+            <div class="fachLernzeitKopf"><span class="fachLernzeitTitel">Tagesziel Lernzeit</span><span class="fachLernzeitWert">0:00 / 0 Min.</span></div>
+            <div class="fachLernzeitBalken" role="progressbar" aria-label="Tagesziel Lernzeit Deutsch (Vorschau)" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="fachLernzeitFuellung" style="width: 0%"></div></div>
+            <div class="fachLernzeitHinweis">Noch nicht verfügbar</div>
+          </div>
         </div>
-
-
-        <!-- ---------------------------------------------
-             07.7 – Fachbezogene Einstellungen
-             --------------------------------------------- -->
-
-        <div id="fachEinstellungen"
-             class="fach-ansicht"
-             hidden>
-
-          <form id="einstellungenForm">
-
-
-            <!-- 07.7.1 – Tagestraining -->
-
-            <article class="karte">
-
-              <h2>Tagestraining</h2>
-
-              <div id="einstellungenTagestraining"
-                   class="einstellungen-liste"></div>
-
-            </article>
-
-<!-- ---------------------------------------------
-     07.7.1a – Tägliches Lernzeitziel
-     Version 1.6.3
-     --------------------------------------------- -->
-
-<article
-  id="lernzeitzielKarte"
-  class="karte"
-  hidden
->
-
-  <h2>Tägliches Lernzeitziel</h2>
-
-  <div
-    id="einstellungenLernzeit"
-    class="einstellungen-liste"
-  ></div>
-
-</article>
-               
-            <!-- 07.7.2 – Freies Üben -->
-
-            <article class="karte">
-
-              <h2>Freies Üben</h2>
-
-              <div id="einstellungenUeben"
-                   class="einstellungen-liste"></div>
-
-            </article>
-
-
-            <!-- 07.7.3 – Rechenarten -->
-
-            <article class="karte">
-
-              <h2>Rechenarten</h2>
-
-              <p class="kleintext">
-                Aktive Kategorien im Tagestraining
-              </p>
-
-              <div id="einstellungenRechenarten"
-                   class="einstellungen-liste"></div>
-
-            </article>
-
-
-            <!-- 07.7.4 – Zahlenräume -->
-
-            <article class="karte">
-
-              <h2>Zahlenräume</h2>
-
-              <div id="einstellungenZahlenraeume"
-                   class="einstellungen-liste"></div>
-
-            </article>
-
-
-            <!-- 07.7.5 – Goldbelohnungen -->
-
-            <article class="karte">
-
-              <h2>Goldbelohnungen</h2>
-
-              <div id="einstellungenGold"
-                   class="einstellungen-liste"></div>
-
-            </article>
-
-
-            <!-- 07.7.6 – Schwächenbewertung -->
-
-            <article class="karte">
-
-              <h2>Schwächenbewertung</h2>
-
-              <p class="kleintext">
-                Die Gewichtung muss insgesamt
-                100 Prozent ergeben.
-              </p>
-
-              <div id="einstellungenGewichtung"
-                   class="einstellungen-liste"></div>
-
-              <div class="zeit-zeile">
-
-                <span>Gesamtgewichtung</span>
-
-                <strong id="gewichtungSumme">
-                  100 %
-                </strong>
-
-              </div>
-
-            </article>
-
-
-            <!-- 07.7.7 – Speichern und Verwerfen -->
-
-            <div class="speicher-bereich">
-
-              <p id="speicherMeldung"
-                 class="meldung"
-                 role="status"></p>
-
-              <button type="submit"
-                      id="speichernButton"
-                      class="button primaer">
-
-                Einstellungen speichern
-
-              </button>
-
-              <button type="button"
-                      id="verwerfenButton"
-                      class="button sekundaer">
-
-                Änderungen verwerfen
-
-              </button>
-
-            </div>
-
-          </form>
-
+      </button>
+<button type="button" class="fachKachel fachPlatzhalter" data-fach-id="englisch" onclick="fachOeffnen('englisch')">
+        <div class="fachSymbol" aria-hidden="true">🇬🇧</div>
+        <div class="fachKachelText">Englisch</div>
+        <div class="fachTagesziele" aria-label="Beispielwerte">
+          <div class="fachLernzeit">
+            <div class="fachLernzeitKopf"><span class="fachLernzeitTitel">Tagesziel Aufgaben</span><span class="fachLernzeitWert">0 / 0</span></div>
+            <div class="fachLernzeitBalken" role="progressbar" aria-label="Tagesziel Aufgaben Englisch (Vorschau)" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="fachLernzeitFuellung" style="width: 0%"></div></div>
+            <div class="fachLernzeitHinweis">Noch nicht verfügbar</div>
+          </div>
+          <div class="fachLernzeit">
+            <div class="fachLernzeitKopf"><span class="fachLernzeitTitel">Tagesziel Lernzeit</span><span class="fachLernzeitWert">0:00 / 0 Min.</span></div>
+            <div class="fachLernzeitBalken" role="progressbar" aria-label="Tagesziel Lernzeit Englisch (Vorschau)" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="fachLernzeitFuellung" style="width: 0%"></div></div>
+            <div class="fachLernzeitHinweis">Noch nicht verfügbar</div>
+          </div>
         </div>
-
-      </section>
-
-
-      <!-- ===============================================
-           08 – ALLGEMEINE VERWALTUNG
-           =============================================== -->
-
-      <section id="platzhalterseite" class="seite" hidden><article class="karte"><h2>Dieses Fach ist noch in Arbeit!</h2><p>Statistik und Einstellungen folgen später.</p></article></section>
-
-      <section id="verwaltungsseite"
-               class="seite"
-               hidden>
-
-
-        <!-- ---------------------------------------------
-             08.1 – Benutzerprofil
-             --------------------------------------------- -->
-
-        <article class="karte">
-
-          <h2>Benutzerprofil</h2>
-
-          <div class="zeit-zeile">
-
-            <span>Name</span>
-
-            <strong>Jonas</strong>
-
+      </button>
+<button type="button" class="fachKachel fachPlatzhalter" data-fach-id="hsu" onclick="fachOeffnen('hsu')">
+        <div class="fachSymbol" aria-hidden="true">🌍</div>
+        <div class="fachKachelText">HSU</div>
+        <div class="fachTagesziele" aria-label="Beispielwerte">
+          <div class="fachLernzeit">
+            <div class="fachLernzeitKopf"><span class="fachLernzeitTitel">Tagesziel Aufgaben</span><span class="fachLernzeitWert">0 / 0</span></div>
+            <div class="fachLernzeitBalken" role="progressbar" aria-label="Tagesziel Aufgaben HSU (Vorschau)" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="fachLernzeitFuellung" style="width: 0%"></div></div>
+            <div class="fachLernzeitHinweis">Noch nicht verfügbar</div>
           </div>
-
-          <div class="zeit-zeile">
-
-            <span>Goldbestand</span>
-
-            <strong id="goldBestand">0</strong>
-
+          <div class="fachLernzeit">
+            <div class="fachLernzeitKopf"><span class="fachLernzeitTitel">Tagesziel Lernzeit</span><span class="fachLernzeitWert">0:00 / 0 Min.</span></div>
+            <div class="fachLernzeitBalken" role="progressbar" aria-label="Tagesziel Lernzeit HSU (Vorschau)" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="fachLernzeitFuellung" style="width: 0%"></div></div>
+            <div class="fachLernzeitHinweis">Noch nicht verfügbar</div>
           </div>
-
-        </article>
-
-
-        <!-- ---------------------------------------------
-             08.2 – Dynamische Einstellungskarten
-
-             Fester Einfügebereich für:
-
-             - Erscheinungsbild
-             - Zeiterfassung
-             - Speicherung und Performance
-             - Zukünftige allgemeine Einstellungen
-
-             Die Karten werden durch eltern.js erzeugt.
-
-             display:contents erhält die bisherige
-             Anordnung der einzelnen Karten.
-             --------------------------------------------- -->
-
-        <article class="karte"><h2>Fachverwaltung</h2><p class="kleintext">Fächer am Griff ziehen, um die Reihenfolge zu ändern. Sichtbarkeit im Lerntrainer festlegen.</p><div id="fachVerwaltungListe"></div><button type="button" class="button" id="fachVerwaltungSpeichern">Speichern</button><p id="fachVerwaltungStatus" role="status"></p></article>
-        <div id="verwaltungEinstellungen"
-             style="display:contents"></div>
+        </div>
+      </button>
 
 
-        <!-- ---------------------------------------------
-             08.3 – Zugangssicherheit
-             --------------------------------------------- -->
-
-        <article class="karte">
-
-          <h2>Zugangssicherheit</h2>
-
-          <p class="kleintext">
-            Die Elternzentrale besitzt einen
-            separaten geschützten Zugang.
-          </p>
-
-          <button type="button"
-                  id="abmeldenButton"
-                  class="button sekundaer">
-
-            Abmelden
-
-          </button>
-
-        </article>
+    </div>
 
 
-        <!-- ---------------------------------------------
-             08.4 – Datenverwaltung
-             --------------------------------------------- -->
 
-        <article class="karte">
+    <!-- 03.4 – Versionsanzeige -->
 
-          <h2>Datenverwaltung</h2>
+    <div class="versionsText">
 
-          <button type="button"
-                  class="button sekundaer"
-                  disabled>
+      Lerntrainer · Version 1.7.0
 
-            Datensicherung – demnächst
+    </div>
 
-          </button>
-
-          <button type="button"
-                  class="button gefahr"
-                  disabled>
-
-            Lerndaten zurücksetzen – demnächst
-
-          </button>
-
-        </article>
+  </section>
 
 
-        <!-- ---------------------------------------------
-             08.5 – Systeminformationen
-             --------------------------------------------- -->
+  <!-- ====================================================
+       04 – MATHEMATIK-MENÜ
+       ==================================================== -->
 
-        <article class="karte">
 
-          <h2>Systeminformationen</h2>
+  <section id="fach-deutsch" hidden>
+    <div class="fachKopf"><div class="fachSymbol" aria-hidden="true">📚</div><h1>Deutsch</h1></div>
+    <div class="karte"><h2>Dieses Abenteuer ist noch in Arbeit!</h2><p>Hier entsteht deine nächste Lernmission.</p></div>
+    <button class="grau" onclick="zurFaecherseite()">← Zur Abenteuerinsel</button>
+  </section>
+<section id="fach-englisch" hidden>
+    <div class="fachKopf"><div class="fachSymbol" aria-hidden="true">🇬🇧</div><h1>Englisch</h1></div>
+    <div class="karte"><h2>Dieses Abenteuer ist noch in Arbeit!</h2><p>Hier entsteht deine nächste Lernmission.</p></div>
+    <button class="grau" onclick="zurFaecherseite()">← Zur Abenteuerinsel</button>
+  </section>
+<section id="fach-hsu" hidden>
+    <div class="fachKopf"><div class="fachSymbol" aria-hidden="true">🌍</div><h1>HSU</h1></div>
+    <div class="karte"><h2>Dieses Abenteuer ist noch in Arbeit!</h2><p>Hier entsteht deine nächste Lernmission.</p></div>
+    <button class="grau" onclick="zurFaecherseite()">← Zur Abenteuerinsel</button>
+  </section>
 
-          <div class="zeit-zeile">
-
-            <span>Eltern-App</span>
-
-            <strong>1.5.7</strong>
-
-          </div>
-
-          <div class="zeit-zeile">
-
-            <span>Eltern-Backend</span>
-
-            <strong id="backendVersion">–</strong>
-
-          </div>
-
-          <div class="zeit-zeile">
-
-            <span>Letzte Aktualisierung</span>
-
-            <strong id="letzteAktualisierung">–</strong>
-
-          </div>
-
-        </article>
-
-      </section>
-
-    </main>
+  <section id="startseite" hidden>
 
 
     <!-- =================================================
-         09 – FUSSZEILE
+         04.1 – FACHÜBERSICHT
          ================================================= -->
 
-    <footer class="fusszeile">
+    <div class="fachKopf">
 
-      Lerntrainer · Elternzentrale · Version 1.6.3
+      <img src="mathe.png"
+           class="fachBild"
+           alt="Mathematik">
 
-    </footer>
+      <h1>Mathematik</h1>
+
+
+
+      <!-- 04.1.1 – Begrüßung -->
+
+      <h2>Ahoi, Kapitän!</h2>
+
+      <p class="missionsHinweis">
+
+        Welche Mission möchtest du starten?
+
+      </p>
+
+
+      <!-- 04.1.2 – Goldkonto -->
+
+      <div class="goldAnzeige">
+
+        <span class="goldMuenze">★</span>
+
+        <span id="matheGoldStand">0</span> Gold
+
+      </div>
+
+    </div>
+
+
+    <!-- =================================================
+         04.2 – TAGESTRAINING
+         ================================================= -->
+
+    <div class="missionsKarte">
+
+      <div class="missionsTitel">
+
+        Deine tägliche Mission
+
+      </div>
+
+      <div id="menuTagesZahl"
+           class="missionsZahl">
+
+        0 / 30
+
+      </div>
+
+      <div class="missionsBalken">
+
+        <div id="menuTagesBalken"
+             class="missionsFuellung">
+        </div>
+
+      </div>
+
+      <div id="menuTagesHinweis"
+           class="missionsText">
+
+        Noch 30 Aufgaben bis zum Tagesziel
+
+      </div>
+
+      <button id="tagesTaste"
+              class="orange menuTaste"
+              onclick="training('tag')">
+
+        <span id="tagesTasteText">
+
+          🎯 Tagestraining
+
+        </span>
+
+        <small id="zieltext">
+
+          30 Aufgaben
+
+        </small>
+
+        <small id="tagesBelohnung">
+
+          Sammle Gold für deine Schatzkammer!
+
+        </small>
+
+      </button>
+
+    </div>
+
+
+
+    <!-- =================================================
+         04.3 – FREIES ÜBEN
+         ================================================= -->
+
+    <div class="missionsKarte">
+
+
+      <!-- 04.3.1 – Tagesziel Lernzeit -->
+
+      <div
+        class="fachLernzeit menuLernzeit"
+        id="menuLernzeitMathematik"
+        data-fach="mathematik"
+        data-anzeige="lernzeit"
+        hidden
+      >
+
+        <div class="fachLernzeitKopf">
+
+          <span class="fachLernzeitTitel">
+
+            Tagesziel Lernzeit
+
+          </span>
+
+          <span id="menuLernzeitMathematikWert"
+                class="fachLernzeitWert">
+
+            —
+
+          </span>
+
+        </div>
+
+        <div id="menuLernzeitMathematikBalken"
+             class="fachLernzeitBalken"
+             role="progressbar"
+             aria-label="Lernzeitziel Mathematik"
+             aria-valuemin="0"
+             aria-valuemax="100"
+             aria-valuenow="0"
+             hidden>
+
+          <div id="menuLernzeitMathematikFuellung"
+               class="fachLernzeitFuellung"
+               style="width: 0%">
+          </div>
+
+        </div>
+
+        <div id="menuLernzeitMathematikHinweis"
+             class="fachLernzeitHinweis">
+
+          Lernzeit wird geladen …
+
+        </div>
+
+      </div>
+
+
+      <!-- 04.3.2 – Übungsbonus -->
+
+      <div class="missionsTitel">
+
+        Dein nächster Bonus-Schatz
+
+      </div>
+
+      <div id="menuUebungsZahl"
+           class="missionsZahl">
+
+        0 / 25
+
+      </div>
+
+      <div class="missionsBalken">
+
+        <div id="menuUebungsBalken"
+             class="missionsFuellung">
+        </div>
+
+      </div>
+
+      <div id="menuUebungsHinweis"
+           class="missionsText">
+
+        Noch 25 Aufgaben für 25 Gold!
+
+      </div>
+
+
+      <!-- 04.3.3 – Training starten -->
+
+      <button id="uebungsTaste"
+              class="blau menuTaste"
+              onclick="training('frei')">
+
+        🧮 Üben
+
+        <small>
+
+          Trainiere ohne Limit!
+
+        </small>
+
+        <small id="uebungsBelohnung">
+
+          25 Aufgaben = 25 Gold
+
+        </small>
+
+      </button>
+
+    </div>
+
+
+
+
+    <!-- =================================================
+         04.4 – NAVIGATION
+         ================================================= -->
+
+    <button class="grau zurueckTaste"
+            onclick="zurFaecherseite()">
+
+      ← Zur Abenteuerinsel
+
+    </button>
+
+  </section>
+
+
+
+  <!-- ====================================================
+       05 – TRAININGSSEITE
+       ==================================================== -->
+
+  <section id="trainingsseite" hidden>
+
+
+    <!-- 05.1 – Live-Statistik -->
+
+    <div class="karte">
+
+      <div id="geloest"
+           class="grosseZahl">0</div>
+
+      <div>Gelöste Aufgaben</div>
+
+      <div class="zaehler">
+
+        <div>
+
+          <strong id="erster"
+                  class="farbe1">0</strong>
+
+          <span>1. Versuch</span>
+
+        </div>
+
+        <div>
+
+          <strong id="zweiter"
+                  class="farbe2">0</strong>
+
+          <span>2. Versuch</span>
+
+        </div>
+
+        <div>
+
+          <strong id="dritter"
+                  class="farbe3">0</strong>
+
+          <span>3. Versuch</span>
+
+        </div>
+
+        <div>
+
+          <strong id="hilfe"
+                  class="farbe4">0</strong>
+
+          <span>Mit Hilfe</span>
+
+        </div>
+
+      </div>
+
+
+      <!-- 05.2 – Verdientes Gold -->
+
+      <div class="trainingGoldZeile">
+
+        <span>In dieser Mission verdient</span>
+
+        <span class="trainingGoldWert">
+
+          <span class="goldMuenze">★</span>
+
+          <span id="trainingGold">0</span>
+
+        </span>
+
+      </div>
+
+
+            <!-- =================================================
+           05.3 – TRAININGSFORTSCHRITT
+           ================================================= -->
+
+
+      <!-- 05.3.1 – Gesamte Lernzeit -->
+
+      <div
+        class="fachLernzeit"
+        id="trainingLernzeitMathematik"
+        data-fach="mathematik"
+        data-anzeige="lernzeit"
+        hidden
+      >
+
+        <!-- Überschrift und Zeitangabe -->
+
+        <div class="fachLernzeitKopf">
+
+          <span class="fachLernzeitTitel">
+
+            Gesamte Lernzeit
+
+          </span>
+
+          <span id="trainingLernzeitMathematikWert"
+                class="fachLernzeitWert">
+
+            —
+
+          </span>
+
+        </div>
+
+
+        <!-- Lernzeit-Fortschrittsbalken -->
+
+        <div id="trainingLernzeitMathematikBalken"
+             class="fachLernzeitBalken"
+             role="progressbar"
+             aria-label="Lernzeitziel Mathematik"
+             aria-valuemin="0"
+             aria-valuemax="100"
+             aria-valuenow="0"
+             hidden>
+
+          <div id="trainingLernzeitMathematikFuellung"
+               class="fachLernzeitFuellung"
+               style="width: 0%">
+          </div>
+
+        </div>
+
+
+        <!-- Lernzeit-Zielstatus -->
+
+        <div id="trainingLernzeitMathematikHinweis"
+             class="fachLernzeitHinweis">
+
+          Lernzeit wird geladen …
+
+        </div>
+
+      </div>
+
+
+      <!-- 05.3.2 – Aufgabenfortschritt -->
+
+      <div id="fortschritt" hidden>
+
+        <div id="fortschrittTitel"></div>
+
+        <div class="balkenHintergrund">
+
+          <div id="balken"></div>
+
+        </div>
+
+        <div id="fortschrittText"></div>
+
+        <div id="fortschrittHinweis"></div>
+
+      </div>
+
+    </div>
+
+
+    <!-- 05.4 – Kopfzeile und Stoppuhr -->
+
+    <div class="kopfzeile">
+
+      <span id="trainingTitel">
+
+        Freies Üben
+
+      </span>
+
+      <div class="zeitbereich">
+
+        <span>
+
+          ⏱ <span id="trainingszeit">00:00</span>
+
+        </span>
+
+        <button class="pauseTaste"
+                aria-label="Training pausieren"
+                onclick="Training.pauseAktivieren()">
+
+          ⏸
+
+        </button>
+
+      </div>
+
+    </div>
+
+
+    <!-- 05.5 – Rechenaufgabe -->
+
+    <div class="karte aufgabenKarte">
+
+      <div id="rechenart"></div>
+
+      <div id="rechenaufgabe"></div>
+
+      <div class="eingaben">
+
+
+        <!-- Ergebnis -->
+
+        <div class="eingabefeld">
+
+          <label for="antwort">
+
+            Ergebnis
+
+          </label>
+
+          <input id="antwort"
+                 type="text"
+                 inputmode="none"
+                 readonly
+                 placeholder="?"
+                 onclick="Training.feldWaehlen('antwort')">
+
+        </div>
+
+
+        <!-- Rest bei Division -->
+
+        <div class="eingabefeld"
+             id="restbereich"
+             hidden>
+
+          <label for="rest">
+
+            Rest
+
+          </label>
+
+          <input id="rest"
+                 type="text"
+                 inputmode="none"
+                 readonly
+                 placeholder="?"
+                 onclick="Training.feldWaehlen('rest')">
+
+        </div>
+
+      </div>
+
+
+      <!-- Rückmeldung -->
+
+      <div id="feedback"
+           aria-live="polite">
+      </div>
+
+
+      <!-- 05.6 – Zahlenblock -->
+
+      <div id="zahlenblock"
+           class="zahlenblock">
+
+        <button onclick="Training.ziffer(1)">1</button>
+        <button onclick="Training.ziffer(2)">2</button>
+        <button onclick="Training.ziffer(3)">3</button>
+
+        <button onclick="Training.ziffer(4)">4</button>
+        <button onclick="Training.ziffer(5)">5</button>
+        <button onclick="Training.ziffer(6)">6</button>
+
+        <button onclick="Training.ziffer(7)">7</button>
+        <button onclick="Training.ziffer(8)">8</button>
+        <button onclick="Training.ziffer(9)">9</button>
+
+        <button class="korrektur"
+                aria-label="Eingabefeld leeren"
+                onclick="Training.feldLeeren()">
+
+          C
+
+        </button>
+
+        <button onclick="Training.ziffer(0)">0</button>
+
+        <button class="korrektur"
+                aria-label="Letzte Ziffer löschen"
+                onclick="Training.loeschen()">
+
+          ⌫
+
+        </button>
+
+      </div>
+
+
+      <!-- 05.7 – Haupttaste und Speicherstatus -->
+
+      <button id="pruefen"
+              class="gruen"
+              onclick="Training.hauptTaste()">
+
+        Überprüfen ✓
+
+      </button>
+
+
+      <!-- Status der Hintergrundspeicherung -->
+
+      <div id="speicherStatus"
+           class="speicherStatus"
+           role="status"
+           aria-live="polite"
+           hidden>
+      </div>
+
+
+    <!-- 05.8 – Training beenden -->
+
+    <button class="grau"
+            onclick="trainingBeenden()">
+
+      Training beenden
+
+    </button>
+
+    </div>
+
+  </section>
+
+
+  <!-- ====================================================
+       06 – PAUSENBILDSCHIRM
+       ==================================================== -->
+
+  <section id="pausenseite" hidden>
+
+    <div class="pausenInhalt">
+
+      <img src="pause.png"
+           class="szenenBild"
+           alt="Schlafender Pirat">
+
+      <h1>Kapitän macht Pause!</h1>
+
+      <p>Auch Piraten brauchen mal eine Pause.</p>
+
+      <div id="pausenzeit">
+
+        00:00
+
+      </div>
+
+      <div class="pausenText">
+
+        Stoppuhr angehalten
+
+      </div>
+
+      <button class="gruen"
+              onclick="Training.pauseBeenden()">
+
+        ▶ Weiter trainieren
+
+      </button>
+
+      <button class="grau"
+              onclick="trainingBeenden()">
+
+        Training beenden
+
+      </button>
+
+    </div>
+
+  </section>
+
+
+  <!-- ====================================================
+       07 – BESTÄTIGUNGSDIALOG
+       ==================================================== -->
+
+  <div id="beendenDialog"
+       class="dialogHintergrund"
+       role="dialog"
+       aria-modal="true"
+       aria-labelledby="dialogTitel"
+       hidden>
+
+    <div class="dialog">
+
+      <img src="mathe.png"
+           class="logo"
+           alt="Mathematik"
+           style="width:90px">
+
+      <h2 id="dialogTitel">
+
+        Mission beenden?
+
+      </h2>
+
+      <p>
+
+        Möchtest du dein Training wirklich
+        beenden oder noch weiterrechnen?
+
+      </p>
+
+     <p>
+
+        Deine Antworten werden noch gespeichert.
+        Dein Fortschritt und dein Gold
+        bleiben nach erfolgreicher Speicherung erhalten.
+
+      </p>
+
+      <button class="gruen"
+              onclick="beendenAbbrechen()">
+
+        ▶ Weiterrechnen
+
+      </button>
+
+      <button class="rot"
+              onclick="beendenBestaetigen()">
+
+        Training beenden
+
+      </button>
+
+    </div>
 
   </div>
 
-</body>
 
-</html>
+  <!-- ====================================================
+       08 – ABSCHLUSSSEITE
+       ==================================================== -->
 
-<!-- =====================================================
-     ENDE – ELTERNZENTRALE VERSION 1.6.3
-     ===================================================== -->
+  <section id="abschlussseite" hidden>
+
+
+    <!-- 08.1 – Erfolgsbild -->
+
+    <img src="erfolg.png"
+         class="szenenBild"
+         alt="Pirat mit Schatztruhe">
+
+    <h1 id="abschlussTitel"></h1>
+
+
+    <!-- 08.2 – Gold-Belohnung -->
+
+    <div class="schatzKarte">
+
+      <span class="goldMuenze goldMuenzeGross">
+
+        ★
+
+      </span>
+
+      <h2>Deine Beute</h2>
+
+      <div class="schatzGold">
+
+        +<span id="abschlussGold">0</span> Gold
+
+      </div>
+
+      <div>
+
+        In dieser Mission verdient
+
+      </div>
+
+      <div class="schatzGesamt">
+
+        Deine Schatzkammer:
+
+        <strong>
+
+          <span id="abschlussGoldGesamt">0</span>
+          Gold
+
+        </strong>
+
+      </div>
+
+    </div>
+
+
+    <!-- 08.3 – Trainingsstatistik -->
+
+    <div class="karte">
+
+      <div id="abschlussAnzahl"
+           class="grosseZahl">0</div>
+
+      <div>Selbstständig gelöste Aufgaben</div>
+
+      <h3>
+
+        ⏱ Trainingszeit:
+
+        <span id="abschlussZeit">00:00</span>
+
+      </h3>
+
+      <div class="zaehler">
+
+        <div>
+
+          <strong id="abschlussErster"
+                  class="farbe1">0</strong>
+
+          <span>1. Versuch</span>
+
+        </div>
+
+        <div>
+
+          <strong id="abschlussZweiter"
+                  class="farbe2">0</strong>
+
+          <span>2. Versuch</span>
+
+        </div>
+
+        <div>
+
+          <strong id="abschlussDritter"
+                  class="farbe3">0</strong>
+
+          <span>3. Versuch</span>
+
+        </div>
+
+        <div>
+
+          <strong id="abschlussHilfe"
+                  class="farbe4">0</strong>
+
+          <span>Mit Hilfe</span>
+
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <!-- 08.4 – Erfolgsquote -->
+
+    <div class="karte">
+
+      <div id="abschlussQuote">0 %</div>
+
+      <p>Auf Anhieb richtig gelöst</p>
+
+    </div>
+
+
+    <!-- 08.5 – Navigation -->
+
+    <button class="blau"
+            onclick="zurStartseite()">
+
+      ← Zurück zu Mathematik
+
+    </button>
+
+    <button class="grau"
+            onclick="zurFaecherseite()">
+
+      🗺️ Zur Abenteuerinsel
+
+    </button>
+
+  </section>
+
+</div>
+
+
+<!-- ======================================================
+     09 – PROGRAMMMODULE
+
+     WICHTIG:
+     Die Reihenfolge der Module beibehalten.
+     Die zentrale Programmsteuerung startet die App
+     erst nach dem Laden aller anderen Module.
+
+     ====================================================== -->
+
+
+<script src="mathe.js?v=1.5.1.5"></script>
+<script src="zeitmessung.js?v=1.5.1.5"></script>
+<script src="lernzeit.js?v=1.5.2"></script>
+<script src="speicherung.js?v=1.5.1.5"></script>
+<script src="training.js?v=1.5.1.5"></script>
+<script src="lerntrainer.js?v=1.6.0"></script>
+
+     
+<!-- ======================================================
+     ENDE – LERNTRAINER VERSION 1.5.1
+     ====================================================== -->
