@@ -101,7 +101,7 @@
   <!-- Externe Designdatei -->
 
   <link rel="stylesheet"
-        href="lerntrainer.css?v=1.7.1">
+        href="lerntrainer.css?v=1.7.2">
 
 </head>
 
@@ -494,7 +494,7 @@
 
     <div class="versionsText">
 
-      Lerntrainer · Version 1.7.1
+      Lerntrainer · Version 1.7.2
 
     </div>
 
@@ -1386,6 +1386,35 @@
     const el = document.getElementById(id);
     if (el) new MutationObserver(schedule).observe(el, {childList:true, characterData:true, subtree:true, attributes:true, attributeFilter:['hidden']});
   }
+  schedule();
+})();
+</script>
+
+<script>
+/* Separate Anpassung der Nebenansichten; Trainingslayout bleibt unverändert. */
+(() => {
+  const views = ['startseite','abschlussseite','pausenseite'].map(id => document.getElementById(id));
+  let pending = false;
+  function fit() {
+    pending = false;
+    const h = window.visualViewport?.height || window.innerHeight;
+    for (const view of views) {
+      if (view.hidden || !view.getClientRects().length) continue;
+      const content = view.id === 'pausenseite' ? view.querySelector('.pausenInhalt') : view;
+      const set = n => view.style.setProperty('--view-fit', n + 'px');
+      const fits = () => content.getBoundingClientRect().height <= h - (view.id === 'pausenseite' ? 16 : view.getBoundingClientRect().top + window.scrollY + 14);
+      set(0);
+      if (!fits()) continue;
+      let low = 0, high = 65;
+      for (let i=0;i<8;i++) { const mid=(low+high)/2; set(mid); if(fits()) low=mid; else high=mid; }
+      set(low);
+    }
+  }
+  function schedule() { if (!pending) { pending=true; requestAnimationFrame(fit); } }
+  window.addEventListener('resize',schedule);
+  window.visualViewport?.addEventListener('resize',schedule);
+  window.addEventListener('load',schedule);
+  for (const view of views) new MutationObserver(schedule).observe(view,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden']});
   schedule();
 })();
 </script>
