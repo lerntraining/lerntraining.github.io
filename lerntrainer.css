@@ -2382,3 +2382,61 @@ input {
 }
 #faecherseite .faecherRaster { grid-auto-rows: 1fr; }
 #faecherseite .fachKachel .fachTagesziele { flex: 1 0 auto; }
+
+/* 1.7.0 – Responsive Trainingsansicht. Scrollen bleibt als sichere Rückfallebene. */
+@media (orientation: portrait) and (max-height: 900px) {
+  #trainingsseite .karte { padding: 6px 9px; margin: 4px 0; }
+  #trainingsseite .grosseZahl { display: inline; font-size: 24px; }
+  #trainingsseite #geloest + div { display: inline; font-size: 13px; }
+  #trainingsseite .zaehler { margin-top: 3px; gap: 4px; }
+  #trainingsseite .zaehler div { padding: 2px; }
+  #trainingsseite .zaehler strong { font-size: 18px; margin: 0; }
+  #trainingsseite .zaehler span { font-size: 11px; }
+  #trainingsseite .trainingGoldZeile { margin-top: 4px; padding: 3px 6px; font-size: 12px; }
+  #trainingsseite .trainingGoldWert { font-size: 15px; }
+  #trainingsseite .fachLernzeit, #trainingsseite #fortschritt { margin-top: 4px; }
+  #trainingsseite .fachLernzeit:not([hidden]) + #fortschritt { padding-top: 4px; }
+  #trainingsseite .fachLernzeitTitel, #trainingsseite .fachLernzeitWert, #trainingsseite #fortschrittTitel, #trainingsseite #fortschrittText { font-size: 12px; }
+  #trainingsseite .fachLernzeitHinweis, #trainingsseite #fortschrittHinweis { font-size: 11px; margin: 1px 0; }
+  #trainingsseite .fachLernzeitBalken, #trainingsseite .balkenHintergrund { height: 7px; margin: 3px 0; }
+  #trainingsseite .kopfzeile { padding: 2px 8px; font-size: 15px; }
+  #trainingsseite .pauseTaste { height: 44px; width: 44px; }
+  #trainingsseite #rechenart { font-size: 12px; }
+  #trainingsseite #rechenaufgabe { font-size: clamp(28px, 4.5vh, 42px); margin: 2px 0; }
+  #trainingsseite .eingabefeld label { font-size: 12px; margin: 1px 0; }
+  #trainingsseite .eingabefeld input { font-size: 24px; padding: 3px; }
+  #trainingsseite #feedback { min-height: 16px; font-size: 14px; margin: 2px 0; }
+  #trainingsseite .zahlenblock { gap: 4px; margin: 4px auto; }
+  #trainingsseite .zahlenblock button { height: clamp(44px, 6vh, 58px); font-size: 24px; padding: 2px; }
+  #trainingsseite #pruefen, #trainingsseite .grau { min-height: 44px; margin: 3px 0; padding: 5px; font-size: 17px; }
+  #trainingsseite .speicherStatus { font-size: 11px; }
+}
+@media (orientation: landscape) {
+  .container:has(#trainingsseite:not([hidden])) { max-width: 1100px; }
+  #trainingsseite:not([hidden]) { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 6px 10px; align-items: start; }
+  #trainingsseite > .kopfzeile { grid-column: 1 / -1; grid-row: 1; }
+  #trainingsseite > .karte:not(.aufgabenKarte) { grid-column: 1; grid-row: 2; }
+  #trainingsseite > .aufgabenKarte { grid-column: 2; grid-row: 2; }
+  #trainingsseite > .karte { margin: 0; min-width: 0; }
+}
+@media (orientation: landscape) and (max-height: 650px) {
+  #trainingsseite .karte { padding: 5px 8px; }
+  #trainingsseite .kopfzeile { padding: 2px 8px; font-size: 15px; }
+  #trainingsseite .pauseTaste { width: 44px; height: 44px; }
+  #trainingsseite .grosseZahl { font-size: 26px; }
+  #trainingsseite .zaehler { gap: 3px; margin-top: 4px; }
+  #trainingsseite .zaehler div { padding: 3px 1px; }
+  #trainingsseite .zaehler strong { font-size: 18px; margin: 0; }
+  #trainingsseite .zaehler span { font-size: 10px; }
+  #trainingsseite .trainingGoldZeile { padding: 4px; font-size: 12px; }
+  #trainingsseite .fachLernzeitTitel, #trainingsseite .fachLernzeitWert, #trainingsseite #fortschrittTitel, #trainingsseite #fortschrittText { font-size: 12px; }
+  #trainingsseite .fachLernzeitHinweis, #trainingsseite #fortschrittHinweis { font-size: 11px; }
+  #trainingsseite #rechenart { font-size: 12px; }
+  #trainingsseite #rechenaufgabe { font-size: 28px; margin: 1px 0; }
+  #trainingsseite .eingabefeld label { font-size: 12px; margin: 0; }
+  #trainingsseite .eingabefeld input { font-size: 22px; padding: 2px; }
+  #trainingsseite #feedback { font-size: 13px; min-height: 15px; margin: 1px 0; }
+  #trainingsseite .zahlenblock { grid-template-columns: repeat(6,minmax(0,1fr)); gap: 4px; margin: 4px auto; max-width: none; }
+  #trainingsseite .zahlenblock button { height: 44px; font-size: 22px; padding: 2px; }
+  #trainingsseite #pruefen, #trainingsseite .grau { min-height: 44px; padding: 4px; margin: 2px 0; font-size: 16px; }
+}
