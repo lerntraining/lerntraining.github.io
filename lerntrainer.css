@@ -2481,3 +2481,49 @@ body:has(#trainingsseite:not([hidden])) { padding: 6px max(6px, env(safe-area-in
   #trainingsseite > .karte { margin:0; }
   #trainingsseite.fit-six .zahlenblock { grid-template-columns:repeat(6,minmax(0,1fr)); max-width:none; }
 }
+
+/* 1.7.2 – Responsive Fachübersicht, Pause und Abschluss. */
+:is(#startseite,#abschlussseite,#pausenseite) { --view-fit: 0px; --view-gap: clamp(4px, calc(4px + var(--view-fit)*.15), 14px); }
+:is(#startseite,#abschlussseite,#pausenseite) h1 { font-size:clamp(20px,calc(20px + var(--view-fit)*.35),32px); margin:var(--view-gap) 0; }
+:is(#startseite,#abschlussseite,#pausenseite) h2 { font-size:clamp(17px,calc(17px + var(--view-fit)*.25),24px); margin:4px 0; }
+:is(#startseite,#abschlussseite,#pausenseite) button { min-height:44px; padding:var(--view-gap) 8px; margin:4px 0; font-size:clamp(16px,calc(16px + var(--view-fit)*.3),25px); }
+#startseite .fachKopf, #startseite .missionsKarte, #abschlussseite .karte, #abschlussseite .schatzKarte { padding:var(--view-gap); margin:4px 0; }
+#startseite .fachBild { width:clamp(60px,calc(60px + var(--view-fit)*2),180px); }
+#startseite .missionsHinweis { margin:3px 0; font-size:13px; }
+#startseite .goldAnzeige { padding:4px; font-size:18px; margin:4px 0; }
+#startseite .missionsTitel { font-size:clamp(15px,calc(15px + var(--view-fit)*.2),20px); }
+#startseite .missionsZahl { font-size:clamp(20px,calc(20px + var(--view-fit)*.3),30px); margin:3px 0; }
+#startseite .missionsBalken { height:9px; margin:4px 0; }
+#startseite .missionsText { font-size:13px; margin:3px 0; }
+#startseite .menuTaste small { font-size:12px; margin-top:2px; }
+#startseite .missionsKarte .fachLernzeit { padding:4px; margin:3px 0; }
+#startseite .missionsKarte .fachLernzeitWert, #startseite .missionsKarte .fachLernzeitTitel { font-size:14px; }
+#startseite .missionsKarte .fachLernzeitHinweis { font-size:12px; }
+#startseite .missionsKarte .fachLernzeitBalken { height:8px; margin:3px 0; }
+#abschlussseite .szenenBild, #pausenseite .szenenBild { height:clamp(75px,calc(75px + var(--view-fit)*4),340px); max-height:none; object-fit:contain; }
+#abschlussseite .schatzGold { font-size:clamp(26px,calc(26px + var(--view-fit)*.5),46px); margin:3px 0; }
+#abschlussseite .goldMuenzeGross { width:36px; height:36px; font-size:25px; }
+#abschlussseite .schatzGesamt { margin-top:5px; padding-top:5px; font-size:14px; }
+#abschlussseite .grosseZahl, #abschlussseite #abschlussQuote { font-size:clamp(25px,calc(25px + var(--view-fit)*.4),38px); }
+#abschlussseite .karte h3, #abschlussseite .karte p { margin:4px 0; }
+#abschlussseite .zaehler { margin-top:4px; gap:4px; }
+#abschlussseite .zaehler div { padding:3px 1px; }
+#abschlussseite .zaehler strong { font-size:22px; margin:0; }
+#abschlussseite .zaehler span { font-size:11px; }
+#pausenseite { padding:8px; }
+#pausenseite .pausenInhalt p { margin:4px 0; }
+#pausenzeit { font-size:clamp(32px,calc(32px + var(--view-fit)*.6),56px); margin:5px 0; }
+#pausenseite .pausenText { margin-bottom:5px; }
+@media (orientation:landscape) {
+ .container:has(#startseite:not([hidden]),#abschlussseite:not([hidden])) { max-width:1100px; }
+ #startseite:not([hidden]), #abschlussseite:not([hidden]) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; align-items:start; }
+ #startseite .fachKopf { grid-column:1/-1; }
+ #startseite .fachBild { float:left; margin:0 10px 0 0; }
+ #startseite .zurueckTaste { grid-column:1/-1; }
+ #abschlussseite > .szenenBild { grid-column:1; grid-row:1/3; height:100%; min-height:75px; max-height:220px; }
+ #abschlussseite > h1 { grid-column:2; grid-row:1; }
+ #abschlussseite > .schatzKarte { grid-column:2; grid-row:2; }
+ #pausenseite .pausenInhalt { max-width:1000px; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px 12px; align-items:center; }
+ #pausenseite .szenenBild { grid-column:1; grid-row:1/7; height:auto; max-height:calc(100dvh - 24px); }
+ #pausenseite .pausenInhalt > :not(img) { grid-column:2; }
+}
