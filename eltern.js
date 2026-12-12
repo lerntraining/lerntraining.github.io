@@ -9655,7 +9655,7 @@ function elternKachelZustand() {
 
 let fachVerwaltungEntwurf=null, fachVerwaltungGespeichert=null;
 const fachVerwaltungNamen={mathe:'Mathematik',deutsch:'Deutsch',englisch:'Englisch',hsu:'HSU'};
-function fachVerwaltungRang(id){ const i=fachVerwaltungGespeichert?.findIndex(f=>f.id===id)??-1; return i<0?999:i; }
+function fachVerwaltungRang(id){ const i=fachVerwaltungGespeichert?.findIndex(f=>f.id===(id==="mathematik"?"mathe":id))??-1; return i<0?999:i; }
 async function fachVerwaltungLaden(){
   try { const r=await apiAnfrage('fachverwaltung'); if(!Array.isArray(r.faecher)) throw Error('Backend noch nicht aktualisiert.'); fachVerwaltungGespeichert=r.faecher; fachVerwaltungEntwurf=r.faecher.map(f=>({...f})); fachVerwaltungZeichnen(); }
   catch(e){ document.getElementById('fachVerwaltungStatus').textContent=e.message; document.getElementById('fachVerwaltungSpeichern').disabled=true; }
@@ -9663,7 +9663,7 @@ async function fachVerwaltungLaden(){
 function fachVerwaltungZeichnen(){
   const box=document.getElementById('fachVerwaltungListe'); box.replaceChildren();
   fachVerwaltungEntwurf.forEach((f,i)=>{
-    const row=document.createElement('div'); row.className='zeit-zeile';
+    const row=document.createElement('div'); row.className='fachverwaltung-zeile';
     const label=document.createElement('label'); const check=document.createElement('input'); check.type='checkbox'; check.checked=f.sichtbar; check.disabled=f.sichtbar&&fachVerwaltungEntwurf.filter(x=>x.sichtbar).length===1;
     check.onchange=()=>{f.sichtbar=check.checked; fachVerwaltungZeichnen();}; label.append(check, ' '+fachVerwaltungNamen[f.id]); row.append(label);
     for(const d of [-1,1]){const btn=document.createElement('button'); btn.type='button'; btn.textContent=d<0?'↑':'↓'; btn.setAttribute('aria-label',fachVerwaltungNamen[f.id]+(d<0?' nach oben':' nach unten')); btn.disabled=i+d<0||i+d>=fachVerwaltungEntwurf.length; btn.onclick=()=>{[fachVerwaltungEntwurf[i],fachVerwaltungEntwurf[i+d]]=[fachVerwaltungEntwurf[i+d],fachVerwaltungEntwurf[i]];fachVerwaltungZeichnen();};row.append(btn);}
