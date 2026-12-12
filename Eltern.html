@@ -3,7 +3,7 @@
 
 <!-- =====================================================
      LERNTRAINER – ELTERNZENTRALE
-     VERSION 1.6.2
+     VERSION 1.6.3
 
      INHALTSVERZEICHNIS
 
@@ -83,7 +83,7 @@
      <script src="eltern-historie.js?v=1.5.7" defer></script>
      <script src="eltern-tagesziele.js?v=1.5.2" defer></script>
      <script src="eltern-lernzeitziel.js?v=1.5.2" defer></script>
-     <script src="eltern.js?v=1.6.2" defer></script>
+     <script src="eltern.js?v=1.6.3" defer></script>
 
 <style>
 #fachVerwaltungListe { display:grid; gap:8px; margin:12px 0; }
@@ -94,6 +94,32 @@
 #fachVerwaltungListe .fach-sichtbar[aria-pressed="true"] { background:#194c36; border-color:#438568; }
 #fachVerwaltungListe .fach-sichtbar:disabled { opacity:.65; }
 #fachVerwaltungListe .fach-gezogen { opacity:.65; outline:2px solid #709cff; }
+
+/* Gut sichtbare Aufklappgriffe und Zeitübersicht-Schaltfläche */
+.eltern-klappbereich > summary::after {
+  content: ''; box-sizing: border-box; width: 15px; height: 15px;
+  border-right: 3px solid currentColor; border-bottom: 3px solid currentColor;
+  transform: rotate(45deg); margin: 0 7px 7px 0; flex-shrink: 0;
+}
+.eltern-klappbereich[open] > summary::after {
+  content: ''; transform: rotate(225deg); margin: 7px 7px 0 0;
+}
+#zeituebersicht > summary.zeituebersicht-hinweis {
+  box-sizing: border-box; display: flex; flex-direction: row;
+  align-items: center; justify-content: center; gap: 12px;
+  min-height: 44px; padding: 10px 16px; margin-top: 12px;
+  border: 1px solid #77839a; border-radius: 10px;
+  background: #77839a26; color: inherit; font-size: 14px; font-weight: 600;
+}
+#zeituebersicht > summary.zeituebersicht-hinweis::after {
+  content: ''; width: 9px; height: 9px; box-sizing: border-box;
+  border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+  transform: rotate(45deg); margin-bottom: 4px;
+}
+#zeituebersicht[open] > summary.zeituebersicht-hinweis::after {
+  transform: rotate(225deg); margin-bottom: 0; margin-top: 4px;
+}
+#zeituebersicht > summary.zeituebersicht-hinweis:active { background: #77839a55; }
 </style>
 </head>
 
@@ -159,7 +185,7 @@
       </form>
 
       <div class="version">
-        Elternzentrale · Version 1.6.2
+        Elternzentrale · Version 1.6.3
       </div>
 
     </div>
@@ -811,7 +837,7 @@
 
 <!-- ---------------------------------------------
      07.7.1a – Tägliches Lernzeitziel
-     Version 1.6.2
+     Version 1.6.3
      --------------------------------------------- -->
 
 <article
@@ -1096,7 +1122,7 @@
 
     <footer class="fusszeile">
 
-      Lerntrainer · Elternzentrale · Version 1.6.2
+      Lerntrainer · Elternzentrale · Version 1.6.3
 
     </footer>
 
@@ -1107,5 +1133,5 @@
 </html>
 
 <!-- =====================================================
-     ENDE – ELTERNZENTRALE VERSION 1.6.2
+     ENDE – ELTERNZENTRALE VERSION 1.6.3
      ===================================================== -->
