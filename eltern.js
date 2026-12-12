@@ -9662,14 +9662,58 @@ async function fachVerwaltungLaden(){
 }
 function fachVerwaltungZeichnen(){
   const box=document.getElementById('fachVerwaltungListe'); box.replaceChildren();
-  fachVerwaltungEntwurf.forEach((f,i)=>{
+  const speichern=document.getElementById('fachVerwaltungSpeichern');
+  fachVerwaltungEntwurf.forEach(f=>{
     const row=document.createElement('div'); row.className='fachverwaltung-zeile';
-    const label=document.createElement('label'); const check=document.createElement('input'); check.type='checkbox'; check.checked=f.sichtbar; check.disabled=f.sichtbar&&fachVerwaltungEntwurf.filter(x=>x.sichtbar).length===1;
-    check.onchange=()=>{f.sichtbar=check.checked; fachVerwaltungZeichnen();}; label.append(check, ' '+fachVerwaltungNamen[f.id]); row.append(label);
-    for(const d of [-1,1]){const btn=document.createElement('button'); btn.type='button'; btn.textContent=d<0?'↑':'↓'; btn.setAttribute('aria-label',fachVerwaltungNamen[f.id]+(d<0?' nach oben':' nach unten')); btn.disabled=i+d<0||i+d>=fachVerwaltungEntwurf.length; btn.onclick=()=>{[fachVerwaltungEntwurf[i],fachVerwaltungEntwurf[i+d]]=[fachVerwaltungEntwurf[i+d],fachVerwaltungEntwurf[i]];fachVerwaltungZeichnen();};row.append(btn);}
-    box.append(row);
+    const griff=document.createElement('button'); griff.type='button'; griff.className='fach-griff'; griff.textContent='⠿';
+    griff.setAttribute('aria-label',fachVerwaltungNamen[f.id]+' verschieben (Pfeiltasten oder ziehen)');
+    const name=document.createElement('strong'); name.textContent=fachVerwaltungNamen[f.id];
+    const sicht=document.createElement('button'); sicht.type='button'; sicht.className='fach-sichtbar';
+    sicht.textContent=f.sichtbar?'Anzeigen':'Ausblenden'; sicht.setAttribute('aria-pressed',String(f.sichtbar));
+    sicht.setAttribute('aria-label',fachVerwaltungNamen[f.id]+': '+(f.sichtbar?'sichtbar':'ausgeblendet'));
+    sicht.disabled=f.sichtbar&&fachVerwaltungEntwurf.filter(x=>x.sichtbar).length===1;
+    sicht.onclick=()=>{f.sichtbar=!f.sichtbar;fachVerwaltungZeichnen();};
+    let pointer=null, original=null;
+    griff.addEventListener('pointerdown',e=>{
+      if(!e.isPrimary||e.button!==0||pointer!==null)return;
+      e.preventDefault(); pointer=e.pointerId; original=fachVerwaltungEntwurf.slice();
+      griff.setPointerCapture(pointer); row.classList.add('fach-gezogen'); speichern.disabled=true;
+    });
+    griff.addEventListener('pointermove',e=>{
+      if(e.pointerId!==pointer)return;
+      const rows=Array.from(box.children); const from=rows.indexOf(row);
+      let to=from;
+      for(let i=0;i<rows.length;i++){
+        if(i===from)continue;
+        const r=rows[i].getBoundingClientRect(); const mid=r.top+r.height/2;
+        if(i<from&&e.clientY<mid){to=i;break;}
+        if(i>from&&e.clientY>mid)to=i;
+      }
+      if(to===from)return;
+      fachVerwaltungEntwurf.splice(from,1); fachVerwaltungEntwurf.splice(to,0,f);
+      // Keep the captured grip mounted: move siblings around the dragged row.
+      if(to<from){for(let i=from-1;i>=to;i--)box.insertBefore(rows[i],row.nextSibling);}
+      else {for(let i=from+1;i<=to;i++)box.insertBefore(rows[i],row);}
+    });
+    function ende(e,abbruch){
+      if(e.pointerId!==pointer)return;
+      const id=pointer; pointer=null;
+      if(griff.hasPointerCapture(id))griff.releasePointerCapture(id);
+      if(abbruch)fachVerwaltungEntwurf=original;
+      fachVerwaltungZeichnen();
+    }
+    griff.addEventListener('pointerup',e=>ende(e,false));
+    griff.addEventListener('pointercancel',e=>ende(e,true));
+    griff.addEventListener('lostpointercapture',e=>ende(e,true));
+    griff.addEventListener('keydown',e=>{
+      if(!['ArrowUp','ArrowDown'].includes(e.key))return;
+      e.preventDefault();const i=fachVerwaltungEntwurf.indexOf(f),j=i+(e.key==='ArrowUp'?-1:1);
+      if(j<0||j>=fachVerwaltungEntwurf.length)return;
+      fachVerwaltungEntwurf.splice(i,1);fachVerwaltungEntwurf.splice(j,0,f);fachVerwaltungZeichnen();box.children[j].firstElementChild.focus();
+    });
+    row.append(griff,name,sicht);box.append(row);
   });
-  document.getElementById('fachVerwaltungSpeichern').disabled=false;
+  speichern.disabled=false;
 }
 document.addEventListener('DOMContentLoaded',()=>{
   const btn=document.getElementById('fachVerwaltungSpeichern'); btn.disabled=true;
