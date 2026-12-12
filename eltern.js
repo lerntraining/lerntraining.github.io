@@ -1166,7 +1166,7 @@ function fachansichtAnzeigen(
    09 – DASHBOARD UND DATENAKTUALISIERUNG
    ========================================================= */
 
-async function dashboardAbrufen() {
+async function dashboardAbrufen(fachlisteAktualisieren = false) {
 
   const historie =
 
@@ -1218,14 +1218,14 @@ async function dashboardAbrufen() {
 
   }
 
-  if (!fachVerwaltungEntwurf) await fachVerwaltungLaden();
+  if (!fachVerwaltungEntwurf || fachlisteAktualisieren) await fachVerwaltungLaden(fachlisteAktualisieren);
   Eltern.tagesdaten = tagesdaten;
   Eltern.daten = ergebnis.daten;
   return ergebnis.daten;
 
 }
 
-async function dashboardLaden() {
+async function dashboardLaden(fachlisteAktualisieren = false) {
 
   if (Eltern.beschaeftigt) return false;
 
@@ -1237,7 +1237,7 @@ async function dashboardLaden() {
 
   try {
 
-    await dashboardAbrufen();
+    await dashboardAbrufen(fachlisteAktualisieren);
 
     allesAnzeigen();
 
@@ -3957,7 +3957,7 @@ function ereignisseEinrichten() {
 
       if (!aenderungenVerwerfen()) return;
 
-      dashboardLaden();
+      dashboardLaden(true);
 
     }
   );
@@ -9656,9 +9656,23 @@ function elternKachelZustand() {
 let fachVerwaltungEntwurf=null, fachVerwaltungGespeichert=null;
 const fachVerwaltungNamen={mathe:'Mathematik',deutsch:'Deutsch',englisch:'Englisch',hsu:'HSU'};
 function fachVerwaltungRang(id){ const i=fachVerwaltungGespeichert?.findIndex(f=>f.id===(id==="mathematik"?"mathe":id))??-1; return i<0?999:i; }
-async function fachVerwaltungLaden(){
-  try { const r=await apiAnfrage('fachverwaltung'); if(!Array.isArray(r.faecher)) throw Error('Backend noch nicht aktualisiert.'); fachVerwaltungGespeichert=r.faecher; fachVerwaltungEntwurf=r.faecher.map(f=>({...f})); fachVerwaltungZeichnen(); }
-  catch(e){ document.getElementById('fachVerwaltungStatus').textContent=e.message; document.getElementById('fachVerwaltungSpeichern').disabled=true; }
+function fachVerwaltungSignatur(liste){return JSON.stringify(liste?.map(f=>[f.id,!!f.sichtbar])??null);}
+async function fachVerwaltungLaden(streng=false){
+  const box=document.getElementById('fachVerwaltungListe');
+  const status=document.getElementById('fachVerwaltungStatus');
+  const btn=document.getElementById('fachVerwaltungSpeichern');
+  try {
+    const r=await apiAnfrage('fachverwaltung');
+    if(!Array.isArray(r.faecher)) throw Error('Backend noch nicht aktualisiert.');
+    const lokal=fachVerwaltungEntwurf!==null && fachVerwaltungSignatur(fachVerwaltungEntwurf)!==fachVerwaltungSignatur(fachVerwaltungGespeichert);
+    fachVerwaltungGespeichert=r.faecher;
+    if(lokal || box.querySelector('.fach-gezogen') || box.inert){
+      status.textContent='Serverdaten abgeglichen. Lokaler Entwurf bleibt erhalten.';
+    }else{
+      fachVerwaltungEntwurf=r.faecher.map(f=>({...f}));
+      fachVerwaltungZeichnen(); status.textContent='';
+    }
+  }catch(e){status.textContent=e.message; if(!fachVerwaltungEntwurf)btn.disabled=true; if(streng)throw e;}
 }
 function fachVerwaltungZeichnen(){
   const box=document.getElementById('fachVerwaltungListe'); box.replaceChildren();
