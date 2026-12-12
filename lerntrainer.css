@@ -2554,3 +2554,32 @@ body:has(#trainingsseite:not([hidden])) { padding: 6px max(6px, env(safe-area-in
   #abschlussseite .zaehler div { padding:1px; }
   #pausenseite .szenenBild { max-height:calc(100dvh - 24px); }
 }
+
+/* 1.7.4 – Nebenansichten: intrinsische Größen statt überlaufender Flex-Elemente. */
+html { background-color: #101e32; }
+#startseite .missionsKarte > * { flex: 0 0 auto; min-width: 0; }
+#startseite .missionsKarte .fachLernzeit { flex: 0 0 auto; }
+#abschlussseite .szenenBild, #pausenseite .szenenBild {
+  width: auto; height: auto; max-width: 100%;
+  max-height: clamp(75px, calc(75px + var(--view-fit)*4), 340px);
+  object-fit: contain; background: transparent;
+}
+@media (orientation: landscape) {
+  #startseite .fachKopf { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; column-gap: 10px; }
+  #startseite .fachKopf .fachBild { float: none; grid-column: 1; grid-row: 1 / 4; margin: 0; max-width: 100%; }
+  #startseite .fachKopf :is(h1,h2,.missionsHinweis) { grid-column: 2; }
+  #startseite .fachKopf .goldAnzeige { grid-column: 1 / -1; }
+  #startseite .missionsKarte .menuTaste { margin-top: auto; }
+  #abschlussseite > .szenenBild { width: auto; height: auto; min-height: 0; max-height: clamp(100px, 30dvh, 300px); max-width: 100%; }
+  #pausenseite .szenenBild { height: auto; max-height: calc(100dvh - 24px); }
+}
+#beendenDialog { padding: 8px; }
+#beendenDialog .dialog { max-height: calc(100dvh - 16px); overflow-y: auto; padding: clamp(8px, 2vh, 25px); }
+#beendenDialog .dialog .logo { max-width: clamp(36px, 12dvh, 90px); }
+#beendenDialog .dialog h2 { margin: 5px 0; font-size: clamp(18px, 4dvh, 24px); }
+#beendenDialog .dialog p { margin: 6px 0; font-size: clamp(12px, 2.8dvh, 16px); line-height: 1.25; }
+#beendenDialog .dialog button { min-height: 44px; padding: 5px 8px; margin: 3px 0; font-size: clamp(15px, 3dvh, 20px); }
+@media (orientation: landscape) and (max-height: 480px) {
+  #beendenDialog .dialog { max-width: 560px; }
+  #startseite .missionsKarte .fachLernzeit:not([hidden]) + .missionsTitel { padding-top: 3px; margin-top: 3px; }
+}
