@@ -2527,3 +2527,30 @@ body:has(#trainingsseite:not([hidden])) { padding: 6px max(6px, env(safe-area-in
  #pausenseite .szenenBild { grid-column:1; grid-row:1/7; height:auto; max-height:calc(100dvh - 24px); }
  #pausenseite .pausenInhalt > :not(img) { grid-column:2; }
 }
+
+/* 1.7.3 – Optischer Feinschliff der Nebenansichten */
+#abschlussseite .szenenBild, #pausenseite .szenenBild {
+  width:auto; max-width:100%; margin-inline:auto; justify-self:center;
+}
+@media (orientation:landscape) {
+  #startseite:not([hidden]), #abschlussseite:not([hidden]) { align-items:stretch; }
+  #startseite .missionsKarte { display:flex; flex-direction:column; }
+  #startseite .missionsKarte .menuTaste { margin-top:auto; }
+  #abschlussseite > .karte { display:flex; flex-direction:column; justify-content:center; }
+  #abschlussseite > .szenenBild { align-self:center; height:clamp(75px,calc(75px + var(--view-fit)*4),220px); }
+  #pausenseite .szenenBild { height:auto; max-width:100%; }
+}
+@media (orientation:landscape) and (max-height:480px) {
+  #startseite .fachBild { width:52px; }
+  #startseite .fachKopf h1, #startseite .fachKopf h2 { margin:2px 0; }
+  #startseite .missionsHinweis { margin:1px 0; }
+  #startseite .missionsKarte .fachLernzeit { padding:2px; margin:1px 0; }
+  #startseite .missionsKarte .fachLernzeit:not([hidden]) + .missionsTitel { padding-top:3px; margin-top:3px; }
+  #startseite .menuTaste small { font-size:11px; margin-top:0; }
+  #startseite .missionsKarte, #abschlussseite .karte, #abschlussseite .schatzKarte { margin:1px 0; }
+  #abschlussseite .goldMuenzeGross { width:28px; height:28px; font-size:20px; }
+  #abschlussseite .schatzGesamt { margin-top:2px; padding-top:2px; }
+  #abschlussseite .zaehler strong { font-size:18px; }
+  #abschlussseite .zaehler div { padding:1px; }
+  #pausenseite .szenenBild { max-height:calc(100dvh - 24px); }
+}
