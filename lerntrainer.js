@@ -1200,6 +1200,8 @@ async function serverAnfrageAusfuehren(key) {
   }
 
 
+  fachListeAnwenden(daten.fachverwaltung);
+
   // Einstellungen übernehmen
 
   einstellungen =
@@ -6827,4 +6829,15 @@ function fortschrittsfarbenTesten() {
   const bestanden = tests.filter(t => t.ok).length;
   console.log(bestanden + "/" + tests.length + " Fortschrittsfarbentests bestanden.");
   return {bestanden, gesamt: tests.length, fehler: tests.filter(t => !t.ok)};
+}
+
+function fachListeAnwenden(liste) {
+  if (!Array.isArray(liste)) return;
+  const raster=document.querySelector('.faecherRaster');
+  if (!raster) return;
+  const kacheln=Array.from(raster.querySelectorAll('[data-fach-id]'));
+  for(const fach of liste) {
+    const k=kacheln.find(e=>e.dataset.fachId===fach.id);
+    if(k){ k.hidden=!fach.sichtbar; raster.append(k); }
+  }
 }
