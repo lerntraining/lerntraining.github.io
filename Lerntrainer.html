@@ -101,7 +101,7 @@
   <!-- Externe Designdatei -->
 
   <link rel="stylesheet"
-        href="lerntrainer.css?v=1.5.4">
+        href="lerntrainer.css?v=1.7.1">
 
 </head>
 
@@ -494,7 +494,7 @@
 
     <div class="versionsText">
 
-      Lerntrainer · Version 1.6.0
+      Lerntrainer · Version 1.7.1
 
     </div>
 
@@ -1348,6 +1348,47 @@
 
      ====================================================== -->
 
+
+<script>
+/* Responsive Darstellung: misst das echte Layout, ohne Trainingszustand zu ändern. */
+(() => {
+  const t = document.getElementById('trainingsseite');
+  let pending = false;
+  function fit() {
+    pending = false;
+    if (t.hidden || !t.getClientRects().length) return;
+    const viewport = window.visualViewport;
+    const h = viewport ? viewport.height : window.innerHeight;
+    const w = viewport ? viewport.width : window.innerWidth;
+    const available = h - t.getBoundingClientRect().top - 8;
+    const set = n => t.style.setProperty('--fit', n + 'px');
+    const fits = () => t.getBoundingClientRect().height <= available;
+    t.classList.remove('fit-six');
+    set(0);
+    if (!fits() && w > h) t.classList.add('fit-six');
+    // Mindestgrößen bleiben erhalten; bei Platzmangel ist Scrollen erlaubt.
+    if (!fits()) return;
+    let low = 0, high = 40;
+    for (let i = 0; i < 7; i++) {
+      const mid = (low + high) / 2;
+      set(mid);
+      if (fits()) low = mid; else high = mid;
+    }
+    set(low);
+  }
+  function schedule() {
+    if (!pending) { pending = true; requestAnimationFrame(fit); }
+  }
+  window.addEventListener('resize', schedule);
+  window.visualViewport?.addEventListener('resize', schedule);
+  new MutationObserver(schedule).observe(t, {attributes:true, attributeFilter:['hidden']});
+  for (const id of ['restbereich','feedback','speicherStatus','fortschritt','trainingLernzeitMathematik']) {
+    const el = document.getElementById(id);
+    if (el) new MutationObserver(schedule).observe(el, {childList:true, characterData:true, subtree:true, attributes:true, attributeFilter:['hidden']});
+  }
+  schedule();
+})();
+</script>
 
 <script src="mathe.js?v=1.5.1.5"></script>
 <script src="zeitmessung.js?v=1.5.1.5"></script>
