@@ -928,6 +928,9 @@ async function anmelden(
 }
 
 function abmelden(erzwungen = false) {
+  fachVerwaltungEntwurf=null; fachVerwaltungGespeichert=null;
+  document.getElementById("fachVerwaltungListe").replaceChildren();
+  document.getElementById("fachVerwaltungSpeichern").disabled=true;
 
   if (
     !erzwungen &&
@@ -1215,6 +1218,7 @@ async function dashboardAbrufen() {
 
   }
 
+  if (!fachVerwaltungEntwurf) await fachVerwaltungLaden();
   Eltern.tagesdaten = tagesdaten;
   Eltern.daten = ergebnis.daten;
   return ergebnis.daten;
@@ -1590,7 +1594,7 @@ function fachKachelnAnzeigen(
         : " Schulfächer")
   );
 
-  faecher.forEach(fach => {
+  [...faecher].sort((a,b)=>fachVerwaltungRang(a.id)-fachVerwaltungRang(b.id)).forEach(fach => {
 
     const button = elementErstellen(
       "button",
@@ -9648,3 +9652,26 @@ function elternKachelZustand() {
   return {...Eltern, zeitraum:"heute", daten:{...daten, faecher:[...daten.faecher,
     ...ELTERN_PLATZHALTER.filter(f => !daten.faecher.some(v => v.id === f.id))]}};
 }
+
+let fachVerwaltungEntwurf=null, fachVerwaltungGespeichert=null;
+const fachVerwaltungNamen={mathe:'Mathematik',deutsch:'Deutsch',englisch:'Englisch',hsu:'HSU'};
+function fachVerwaltungRang(id){ const i=fachVerwaltungGespeichert?.findIndex(f=>f.id===id)??-1; return i<0?999:i; }
+async function fachVerwaltungLaden(){
+  try { const r=await apiAnfrage('fachverwaltung'); if(!Array.isArray(r.faecher)) throw Error('Backend noch nicht aktualisiert.'); fachVerwaltungGespeichert=r.faecher; fachVerwaltungEntwurf=r.faecher.map(f=>({...f})); fachVerwaltungZeichnen(); }
+  catch(e){ document.getElementById('fachVerwaltungStatus').textContent=e.message; document.getElementById('fachVerwaltungSpeichern').disabled=true; }
+}
+function fachVerwaltungZeichnen(){
+  const box=document.getElementById('fachVerwaltungListe'); box.replaceChildren();
+  fachVerwaltungEntwurf.forEach((f,i)=>{
+    const row=document.createElement('div'); row.className='zeit-zeile';
+    const label=document.createElement('label'); const check=document.createElement('input'); check.type='checkbox'; check.checked=f.sichtbar; check.disabled=f.sichtbar&&fachVerwaltungEntwurf.filter(x=>x.sichtbar).length===1;
+    check.onchange=()=>{f.sichtbar=check.checked; fachVerwaltungZeichnen();}; label.append(check, ' '+fachVerwaltungNamen[f.id]); row.append(label);
+    for(const d of [-1,1]){const btn=document.createElement('button'); btn.type='button'; btn.textContent=d<0?'↑':'↓'; btn.setAttribute('aria-label',fachVerwaltungNamen[f.id]+(d<0?' nach oben':' nach unten')); btn.disabled=i+d<0||i+d>=fachVerwaltungEntwurf.length; btn.onclick=()=>{[fachVerwaltungEntwurf[i],fachVerwaltungEntwurf[i+d]]=[fachVerwaltungEntwurf[i+d],fachVerwaltungEntwurf[i]];fachVerwaltungZeichnen();};row.append(btn);}
+    box.append(row);
+  });
+  document.getElementById('fachVerwaltungSpeichern').disabled=false;
+}
+document.addEventListener('DOMContentLoaded',()=>{
+  const btn=document.getElementById('fachVerwaltungSpeichern'); btn.disabled=true;
+  btn.onclick=async()=>{btn.disabled=true;const box=document.getElementById('fachVerwaltungListe');box.inert=true;const status=document.getElementById('fachVerwaltungStatus');try{const r=await apiAnfrage('fachverwaltung','POST',{faecher:fachVerwaltungEntwurf});fachVerwaltungGespeichert=r.faecher;fachVerwaltungEntwurf=r.faecher.map(f=>({...f}));fachVerwaltungZeichnen();fachKachelnAnzeigen($('fachKacheln'),elternKachelZustand());status.textContent='Gespeichert.';}catch(e){status.textContent=e.message;}finally{box.inert=false;btn.disabled=false;}};
+});
