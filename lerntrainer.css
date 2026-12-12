@@ -2440,3 +2440,44 @@ input {
   #trainingsseite .zahlenblock button { height: 44px; font-size: 22px; padding: 2px; }
   #trainingsseite #pruefen, #trainingsseite .grau { min-height: 44px; padding: 4px; margin: 2px 0; font-size: 16px; }
 }
+
+/* 1.7.1 – Viewportbasierte Trainingsdarstellung, ohne Geräteerkennung. */
+body:has(#trainingsseite:not([hidden])) { padding: 6px max(6px, env(safe-area-inset-right)) 6px max(6px, env(safe-area-inset-left)); }
+#trainingsseite {
+  --fit: 0px;
+  --key-height: clamp(44px, calc(44px + var(--fit)), 84px);
+  font-size: clamp(12px, calc(12px + var(--fit) * .22), 18px);
+  line-height: 1.15;
+}
+#trainingsseite .karte { padding: clamp(6px, calc(6px + var(--fit) * .2), 14px); margin: 3px 0; }
+#trainingsseite .grosseZahl { display:inline; font-size:clamp(24px, calc(24px + var(--fit) * .6), 46px); line-height:1; }
+#trainingsseite #geloest + div { display:inline; font-size:inherit; }
+#trainingsseite .zaehler { gap:4px; margin-top:4px; }
+#trainingsseite .zaehler div { padding:clamp(2px, calc(2px + var(--fit) * .12), 8px); }
+#trainingsseite .zaehler strong { font-size:clamp(18px, calc(18px + var(--fit) * .4), 34px); margin:0; }
+#trainingsseite .zaehler span { font-size:clamp(10px, calc(10px + var(--fit) * .16), 16px); }
+#trainingsseite .trainingGoldZeile { margin-top:4px; padding:3px 6px; font-size:inherit; }
+#trainingsseite .trainingGoldWert { font-size:clamp(15px, calc(15px + var(--fit) * .3), 26px); }
+#trainingsseite .fachLernzeit, #trainingsseite #fortschritt { margin-top:4px; }
+#trainingsseite .fachLernzeit:not([hidden]) + #fortschritt { padding-top:4px; }
+#trainingsseite .fachLernzeitTitel, #trainingsseite .fachLernzeitWert, #trainingsseite #fortschrittTitel, #trainingsseite #fortschrittText { font-size:inherit; }
+#trainingsseite .fachLernzeitHinweis, #trainingsseite #fortschrittHinweis { font-size:clamp(11px, calc(11px + var(--fit) * .15), 16px); margin:1px 0; }
+#trainingsseite .fachLernzeitBalken, #trainingsseite .balkenHintergrund { height:clamp(7px, calc(7px + var(--fit) * .2), 15px); margin:3px 0; }
+#trainingsseite .kopfzeile { padding:2px 8px; margin:3px 0; font-size:clamp(15px, calc(15px + var(--fit) * .3), 26px); }
+#trainingsseite .pauseTaste { width:44px; height:44px; }
+#trainingsseite #rechenart { font-size:inherit; }
+#trainingsseite #rechenaufgabe { font-size:clamp(28px, calc(28px + var(--fit) * .7), 56px); margin:2px 0; }
+#trainingsseite .eingabefeld { min-width:0; }
+#trainingsseite .eingabefeld label { font-size:inherit; margin:1px 0; }
+#trainingsseite .eingabefeld input { font-size:clamp(22px, calc(22px + var(--fit) * .5), 42px); padding:3px; }
+#trainingsseite #feedback { min-height:1em; margin:2px 0; font-size:inherit; }
+#trainingsseite .zahlenblock { grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; margin:4px auto; max-width:620px; }
+#trainingsseite .zahlenblock button { height:var(--key-height); font-size:clamp(24px, calc(24px + var(--fit) * .5), 44px); padding:2px; }
+#trainingsseite #pruefen, #trainingsseite .grau { min-height:44px; margin:3px 0; padding:4px; font-size:clamp(16px, calc(16px + var(--fit) * .35), 30px); }
+#trainingsseite .speicherStatus { font-size:11px; line-height:1.1; }
+@media (orientation:landscape) {
+  .container:has(#trainingsseite:not([hidden])) { max-width:1400px; }
+  #trainingsseite:not([hidden]) { align-items:stretch; }
+  #trainingsseite > .karte { margin:0; }
+  #trainingsseite.fit-six .zahlenblock { grid-template-columns:repeat(6,minmax(0,1fr)); max-width:none; }
+}
