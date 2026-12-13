@@ -488,7 +488,7 @@ const ElternHistorie = {
 
     }
 
-    if (!aenderungenVerwerfen()) {
+    if (!(await aenderungenVerwerfen())) {
 
       return false;
 
