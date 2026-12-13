@@ -927,15 +927,15 @@ async function anmelden(
 
 }
 
-function abmelden(erzwungen = false) {
+async function abmelden(erzwungen = false) {
+  if (
+    !erzwungen &&
+    !(await aenderungenVerwerfen())
+  ) return;
+
   fachVerwaltungEntwurf=null; fachVerwaltungGespeichert=null;
   document.getElementById("fachVerwaltungListe").replaceChildren();
   document.getElementById("fachVerwaltungSpeichern").disabled=true;
-
-  if (
-    !erzwungen &&
-    !aenderungenVerwerfen()
-  ) return;
 
   speicherLoeschen(STORAGE.zugang);
 
@@ -997,39 +997,51 @@ function aenderungenVorhanden() {
 
 }
 
-function aenderungenVerwerfen() {
-
-  if (!aenderungenVorhanden()) return true;
-
-  const ok = window.confirm(
-    "Nicht gespeicherte Änderungen verwerfen?"
-  );
-
-  if (ok) {
-
-    Eltern.geaendert = false;
-
-    einstellungenAnzeigen();
-
-    verwaltungsreglerVerwerfen();
-
-  }
-
-  return ok;
-
+function aenderungenZuruecksetzen() {
+  Eltern.geaendert = false;
+  einstellungenAnzeigen();
+  verwaltungsreglerVerwerfen();
+  gewichtungAktualisieren();
 }
 
-function seiteAnzeigen(
+async function aenderungenVerwerfen() {
+  if (!aenderungenVorhanden()) return true;
+  if (Eltern.beschaeftigt) return false;
+  const dialog = $("aenderungenDialog");
+  if (dialog.open) return false;
+  const wahl = await new Promise(resolve => {
+    dialog.returnValue = "cancel";
+    dialog.addEventListener("close", () => resolve(dialog.returnValue), {once:true});
+    dialog.showModal();
+  });
+  if (wahl === "discard") {
+    aenderungenZuruecksetzen();
+    return true;
+  }
+  if (wahl !== "save") return false;
+  if (Eltern.geaendert && !(await einstellungenSpeichern())) return false;
+  for (const regler of Eltern.verwaltungsregler.values()) {
+    if (regler.geaendert()) await regler.speichern();
+  }
+  return !aenderungenVorhanden();
+}
+
+function fachSpeicherleisteAktualisieren() {
+  $("fachSpeicherleiste").hidden = !(Eltern.seite === "fachseite" && Eltern.fachansicht === "einstellungen");
+}
+
+async function seiteAnzeigen(
   seite,
   erzwungen = false
 ) {
 
   if (
     !erzwungen &&
-    !aenderungenVerwerfen()
+    !(await aenderungenVerwerfen())
   ) return;
 
   Eltern.seite = seite;
+  fachSpeicherleisteAktualisieren();
   elternBereicheSchliessen();
 
   [
@@ -1090,11 +1102,11 @@ function aktuellesFach() {
 
 }
 
-function fachOeffnen(id) {
+async function fachOeffnen(id) {
 
   if (Eltern.beschaeftigt) return;
 
-  if (!aenderungenVerwerfen()) return;
+  if (!(await aenderungenVerwerfen())) return;
 
   const platzhalter = ELTERN_PLATZHALTER.find(f => f.id === id);
   if (platzhalter && !Eltern.daten.faecher.some(f => f.id === id)) {
@@ -1118,17 +1130,18 @@ function fachOeffnen(id) {
 
 }
 
-function fachansichtAnzeigen(
+async function fachansichtAnzeigen(
   ansicht,
   erzwungen = false
 ) {
 
   if (
     !erzwungen &&
-    !aenderungenVerwerfen()
+    !(await aenderungenVerwerfen())
   ) return;
 
   Eltern.fachansicht = ansicht;
+  fachSpeicherleisteAktualisieren();
   elternBereicheSchliessen();
 
   $("fachStatistik").hidden =
@@ -1356,7 +1369,7 @@ async function zeitraumWaehlen(zeitraum) {
 
   if (zeitraum === Eltern.zeitraum) return;
 
-  if (!aenderungenVerwerfen()) return;
+  if (!(await aenderungenVerwerfen())) return;
 
   const vorher = Eltern.zeitraum;
 
@@ -2928,6 +2941,7 @@ function gewichtungAktualisieren() {
 
     $("speichernButton").disabled =
 
+      !Eltern.geaendert ||
       summe !== 100 ||
 
       Eltern.beschaeftigt ||
@@ -2936,6 +2950,7 @@ function gewichtungAktualisieren() {
 
   }
 
+  $("verwerfenButton").disabled = !Eltern.geaendert || Eltern.beschaeftigt;
   return summe;
 
 }
@@ -3148,12 +3163,14 @@ async function einstellungenSpeichern() {
 
     textSetzen(
       "speichernButton",
-      "Einstellungen speichern"
+      "Speichern"
     );
 
     beschaeftigtSetzen(false);
 
   }
+
+  return gespeichert;
 
 }
 
@@ -3575,9 +3592,7 @@ function verwaltungsreglerErstellen(
   // Einzelne Einstellung speichern
   // -------------------------------------------------------
 
-  speichern.addEventListener(
-    "click",
-    async () => {
+  async function speichernAusfuehren() {
 
       if (
 
@@ -3683,8 +3698,8 @@ function verwaltungsreglerErstellen(
 
       }
 
-    }
-  );
+  }
+  speichern.addEventListener("click", speichernAusfuehren);
 
 
   // -------------------------------------------------------
@@ -3704,6 +3719,7 @@ function verwaltungsreglerErstellen(
 
       aktualisieren,
       geaendert,
+      speichern: speichernAusfuehren,
       verwerfen,
       zuruecksetzen
 
@@ -3951,11 +3967,11 @@ function ereignisseEinrichten() {
 
   $("aktualisierenButton").addEventListener(
     "click",
-    () => {
+    async () => {
 
       if (Eltern.beschaeftigt) return;
 
-      if (!aenderungenVerwerfen()) return;
+      if (!(await aenderungenVerwerfen())) return;
 
       dashboardLaden(true);
 
@@ -4022,7 +4038,8 @@ function ereignisseEinrichten() {
 
       if (Eltern.beschaeftigt) return;
 
-      if (!aenderungenVerwerfen()) return;
+      if (!window.confirm("Nicht gespeicherte Änderungen verwerfen?")) return;
+      aenderungenZuruecksetzen();
 
       einstellungenAnzeigen();
 
