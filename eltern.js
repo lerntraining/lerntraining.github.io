@@ -1002,6 +1002,7 @@ function aenderungenZuruecksetzen() {
   einstellungenAnzeigen();
   verwaltungsreglerVerwerfen();
   gewichtungAktualisieren();
+  meldung("speicherMeldung", "");
 }
 
 async function aenderungenVerwerfen() {
@@ -2883,15 +2884,7 @@ function einstellungenAnzeigen() {
       "input",
       () => {
 
-        Eltern.geaendert = true;
-
-        gewichtungAktualisieren();
-
-        meldung(
-          "speicherMeldung",
-          "Nicht gespeicherte Änderungen",
-          "hinweis"
-        );
+        einstellungenAenderungsstatusAktualisieren();
 
       }
     );
@@ -2910,6 +2903,25 @@ function einstellungenAnzeigen() {
 // ---------------------------------------------------------
 // 16.2 – Gewichtung prüfen
 // ---------------------------------------------------------
+
+// Aktuelle Eingaben mit den zuletzt gespeicherten Werten vergleichen.
+function einstellungenAenderungsstatusAktualisieren() {
+  if (!Eltern.daten) return;
+  const config = Eltern.daten.einstellungen;
+  Eltern.geaendert = EINSTELLUNGEN.some(def => {
+    const input = $("config_" + def.key);
+    if (!input) return false;
+    if (def.typ === "schalter") {
+      return input.checked !== (config[def.key] === true);
+    }
+    return input.value === "" || !Number.isFinite(Number(input.value)) ||
+      Number(input.value) !== Number(config[def.key]);
+  }) || Boolean(elternLernzeitzielRegler?.geaendert());
+
+  gewichtungAktualisieren();
+  meldung("speicherMeldung", Eltern.geaendert
+    ? "Nicht gespeicherte Änderungen" : "", Eltern.geaendert ? "hinweis" : "");
+}
 
 function gewichtungAktualisieren() {
 
@@ -6171,19 +6183,7 @@ function elternLernzeitzielAenderung() {
 
   if (Eltern.beschaeftigt) return;
 
-  Eltern.geaendert = true;
-
-  gewichtungAktualisieren();
-
-  meldung(
-
-    "speicherMeldung",
-
-    "Nicht gespeicherte Änderungen",
-
-    "hinweis"
-
-  );
+  einstellungenAenderungsstatusAktualisieren();
 
 }
 
@@ -7501,10 +7501,10 @@ function elternLernzeitzielVerbindungTesten() {
 
   );
 
-  test("Änderung setzt Eltern.geaendert", () =>
+  test("Änderung prüft gespeicherten Stand", () =>
 
     elternLernzeitzielAenderung.toString().includes(
-      "Eltern.geaendert = true;"
+      "einstellungenAenderungsstatusAktualisieren();"
     )
 
   );
