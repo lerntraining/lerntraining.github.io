@@ -78,12 +78,12 @@
         href="lerntrainer.png">
 
   <link rel="stylesheet"
-        href="eltern.css?v=1.5.7">
+        href="eltern.css?v=1.8.0-ui4">
   
-     <script src="eltern-historie.js?v=1.5.7" defer></script>
+     <script src="eltern-historie.js?v=1.8.0-ui4" defer></script>
      <script src="eltern-tagesziele.js?v=1.5.2" defer></script>
      <script src="eltern-lernzeitziel.js?v=1.5.2" defer></script>
-     <script src="eltern.js?v=1.6.3" defer></script>
+     <script src="eltern.js?v=1.8.0-ui4" defer></script>
 
 <style>
 #fachVerwaltungListe { display:grid; gap:8px; margin:12px 0; }
@@ -254,6 +254,29 @@
 
       </div>
 
+            <div class="fach-speicherleiste" id="fachSpeicherleiste" hidden>
+
+              <p id="speicherMeldung"
+                 class="meldung"
+                 role="status"></p>
+
+              <button type="submit" form="einstellungenForm"
+                      id="speichernButton"
+                      class="button primaer">
+
+                Speichern
+
+              </button>
+
+              <button type="button"
+                      id="verwerfenButton"
+                      class="button sekundaer">
+
+                Verwerfen
+
+              </button>
+
+            </div>
     </header>
 
 
@@ -936,29 +959,7 @@
 
             <!-- 07.7.7 – Speichern und Verwerfen -->
 
-            <div class="speicher-bereich">
 
-              <p id="speicherMeldung"
-                 class="meldung"
-                 role="status"></p>
-
-              <button type="submit"
-                      id="speichernButton"
-                      class="button primaer">
-
-                Einstellungen speichern
-
-              </button>
-
-              <button type="button"
-                      id="verwerfenButton"
-                      class="button sekundaer">
-
-                Änderungen verwerfen
-
-              </button>
-
-            </div>
 
           </form>
 
@@ -1128,6 +1129,14 @@
 
   </div>
 
+<dialog id="aenderungenDialog" class="aenderungen-dialog" aria-labelledby="aenderungenTitel">
+<h2 id="aenderungenTitel">Nicht gespeicherte Änderungen</h2>
+<p>Wie möchtest du fortfahren?</p>
+<form method="dialog">
+<button class="button primaer" value="save">Speichern und verlassen</button>
+<button class="button sekundaer" value="discard">Verwerfen und verlassen</button>
+<button class="button sekundaer" value="cancel" autofocus>Abbrechen und bleiben</button>
+</form></dialog>
 </body>
 
 </html>
